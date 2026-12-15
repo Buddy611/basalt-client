@@ -1,30 +1,30 @@
-# Bedrock Client
+# Basalt Client
 
-Mod für Minecraft Bedrock auf Windows (Xbox-App / Microsoft Store): Mod-Menü mit FPS, CPS, Keystrokes, Koordinaten, Zoom und Fullbright, dazu Menüs und Chat im Java-Stil.
+A mod for Minecraft Bedrock on Windows (Xbox app / Microsoft Store): a mod menu with FPS, CPS, keystrokes, coordinates, zoom and fullbright, plus Java style menus and chat.
 
-## Installieren, aktualisieren, entfernen
+## Install, update, remove
 
-1. [**Bedrock.Client.cmd** herunterladen](https://github.com/Buddy611/bedrock-client/releases/latest/download/Bedrock.Client.cmd)
-2. Minecraft schließen und die Datei doppelklicken.
-3. `1` eingeben. Danach Minecraft ganz normal starten.
+1. [Download **Basalt.Client.cmd**](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.cmd)
+2. Close Minecraft and double-click the file.
+3. Type `1` and press Enter. Then start Minecraft as usual.
 
-Die Datei holt sich immer die neueste Version. Zum Aktualisieren oder Entfernen einfach nochmal öffnen. Minecraft muss vorher schon einmal gestartet worden sein.
+The file always gets the latest version. To update or remove the mod, just open it again. Minecraft must have been started at least once before.
 
-Windows kann warnen, weil die Datei nicht signiert ist.
+Windows may show a warning because the file is not signed.
 
-## Bedienen
+## Controls
 
-| Taste | Wirkung |
+| Key | What it does |
 |---|---|
-| Rechte Umschalttaste (Shift) | Menü auf / zu |
-| Linksklick auf eine Karte | an / aus |
-| Rechtsklick auf eine Karte | Einstellungen |
-| Strg + Umschalt + F12 | alles schnell aus / an |
-| Umschalt beim Starten halten | Minecraft ohne Mod |
+| Right Shift, or the "Basalt Client" button in the main and pause menu | Open the menu |
+| Left click on a card | On / off |
+| Right click on a card | Settings |
+| Ctrl + Shift + F12 | Everything off / on |
+| Hold Shift while starting | Start Minecraft without the mod |
 
-## Gut zu wissen
+## Good to know
 
-- Manche Server verbieten Zoom, Fullbright oder Koordinaten. Halte dich an ihre Regeln.
-- Nach einem Minecraft-Update können einzelne Teile ausfallen, bis es eine neue Version gibt. Minecraft läuft trotzdem.
-- Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.
-- Schrift: Monocraft (SIL Open Font License 1.1)
+- Some servers do not allow zoom, fullbright or coordinates. Please follow their rules.
+- After a Minecraft update some parts may stop working until there is a new version. Minecraft still runs.
+- Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+- Font: Monocraft (SIL Open Font License 1.1)
