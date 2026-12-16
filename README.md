@@ -11,7 +11,7 @@
 
 <img src="images/menu.png" alt="The Basalt mod menu with all modules" width="760">
 
-<sub>Unofficial fan project. Pictures show the upcoming version 1.0.3.</sub>
+<sub>Unofficial fan project</sub>
 
 </div>
 
@@ -30,6 +30,18 @@
 - **Hotkeys:** turn modules on and off with a key.
 - **Server Safe:** one switch turns all risky modules off.
 - **Basalt UI:** gray, Java style buttons, menus, chat and containers. You can turn it off at any time.
+
+## New in 1.0.3
+
+**Color themes** for the mod menu, Minecraft's menus and the play screen. Eight colors to choose from:
+
+<img src="images/themes.png" alt="The mod menu in Midnight, Forest, Amethyst and Crimson">
+
+**Profiles** remember your modules, colors and, if you like, your Minecraft settings. Click one to switch, changes are saved by themselves:
+
+<img src="images/profiles.png" alt="The profiles page with three profiles">
+
+Also new: a gray play screen, an option to hide ads there, a restart button and a new installer.
 
 ## Install
 
@@ -55,18 +67,6 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 | <kbd>Right click</kbd> on a card | Settings |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F12</kbd> | Everything off / on |
 | Hold <kbd>Shift</kbd> while starting | Start Minecraft without the mod |
-
-## Coming in 1.0.3
-
-**Color themes** for the mod menu, Minecraft's menus and the play screen. Eight colors to choose from:
-
-<img src="images/themes.png" alt="The mod menu in Midnight, Forest, Amethyst and Crimson">
-
-**Profiles** remember your modules, colors and, if you like, your Minecraft settings. Click one to switch, changes are saved by themselves:
-
-<img src="images/profiles.png" alt="The profiles page with three profiles">
-
-Also new: a gray play screen, an option to hide ads there, a restart button and a new installer.
 
 ## Good to know
 
