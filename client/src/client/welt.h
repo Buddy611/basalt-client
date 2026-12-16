@@ -1,0 +1,35 @@
+// Liest, was der Spieler dabeihat, welche Effekte wirken, wo er hinsieht und wie die Oberfläche um ihn herum aussieht.
+// Nur lesen, auf dem Faden des Spiels (im Haken der Kamera). Jede Gruppe fällt für sich aus, ohne die anderen mitzunehmen.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace spiel { struct Wege; }
+
+namespace welt {
+
+enum Gruppe { Items, Effekte, Sicht, Karte, kGruppen };
+
+struct Ding { std::string name; int anzahl = 0, schaden = 0, hoechstens = 0; };  // hoechstens 0 = geht nicht kaputt
+struct Habe { Ding ruestung[4], hand; std::vector<Ding> inventar; };             // Kopf, Brust, Beine, Füße
+struct Effekt { int id = 0, dauer = 0, stufe = 0; };                              // dauer in Zwanzigstelsekunden, < 0 = ohne Ende
+// Auge des Spielers, Blick in Grad (Drehung 0 = Süden, Neigung nach unten positiv), Sichtfeld senkrecht in Bogenmaß
+struct Blick { float x = 0, y = 0, z = 0, drehung = 0, neigung = 0, sichtfeld = 1; int dimension = 0; std::string welt; };
+
+void suchen(const unsigned char* basis, bool dimensionDa);  // Muster suchen, von spiel::suchen gerufen
+const std::string& fehler(Gruppe g);              // leer = alles gefunden
+void an(Gruppe g, bool an);                       // nur was an ist, wird gelesen
+void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld);  // im Haken, jedes Bild
+
+// false = gerade in keiner Welt. Werfen, wenn das Lesen fehlschlägt
+bool habe(Habe& aus);
+bool effekte(std::vector<Effekt>& aus);
+bool blick(Blick& aus);
+constexpr int kKarte = 256;                       // Kantenlänge des Bildes, ein Punkt je Block
+// Bild der Oberfläche um x, z (Mitte = Punkt 128, 128), Norden oben. false = noch nichts gelesen oder Dimension mit Decke
+bool karte(int x, int z, std::uint32_t* aus);
+std::string diagnose();
+std::string stellen(Gruppe g);                    // gefundene Abstände, für spielpruefung
+
+}  // namespace welt

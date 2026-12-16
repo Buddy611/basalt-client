@@ -1,0 +1,8 @@
+{
+  "namespace": "common_buttons",
+
+  // Java: Button-Text hat einen Schatten 1 px rechts unten
+  "new_ui_binding_button_label": {
+    "shadow": true
+  }
+}

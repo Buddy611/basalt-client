@@ -1,15 +1,15 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.png">
-  <img src="images/logo-light.png" alt="Basalt Client" width="440">
+  <source media="(prefers-color-scheme: dark)" srcset="teilen/images/logo-dark.png">
+  <img src="teilen/images/logo-light.png" alt="Basalt Client" width="440">
 </picture>
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
 [![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.4-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
-<img src="images/menu.png" alt="The Basalt mod menu" width="760">
+<img src="teilen/images/menu.png" alt="The Basalt mod menu" width="760">
 
 <sub>Unofficial fan project</sub>
 
@@ -43,7 +43,7 @@
 
 **Nine new modules:** Armor, Item Counter, Effects, Waypoints, Minimap, Clock, Crosshair, Toggle Sprint and Toggle Sneak. They are off at first, turn on the ones you like:
 
-<img src="images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
+<img src="teilen/images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
 
 Also new: more of Minecraft's menus are gray, and the mod tells you when there is an update.
 
@@ -51,11 +51,11 @@ Also new: more of Minecraft's menus are gray, and the mod tells you when there i
 
 **Color themes** for the mod menu, Minecraft's menus and the play screen. Eight colors to choose from:
 
-<img src="images/themes.png" alt="The mod menu in Midnight, Forest, Amethyst and Crimson">
+<img src="teilen/images/themes.png" alt="The mod menu in Midnight, Forest, Amethyst and Crimson">
 
 **Profiles** remember your modules, colors and, if you like, your Minecraft settings. Click one to switch, changes are saved by themselves:
 
-<img src="images/profiles.png" alt="The profiles page with three profiles">
+<img src="teilen/images/profiles.png" alt="The profiles page with three profiles">
 
 ## Install
 
@@ -69,7 +69,7 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 > Minecraft must have been started at least once before. Windows may show a warning because the file is not signed.
 
 <div align="center">
-<img src="images/installer.png" alt="The Basalt Client installer" width="460">
+<img src="teilen/images/installer.png" alt="The Basalt Client installer" width="460">
 </div>
 
 ## Controls
@@ -89,6 +89,11 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 - **Server rules:** some servers do not allow zoom, fullbright, coordinates or a minimap. Please follow their rules.
 - **Minecraft updates:** some parts may stop working until there is a new version. Minecraft still runs.
 - **Made with AI:** most of the code was written with the help of AI (Claude).
+
+## Open source
+
+The code is under the [MIT License](LICENSE). The Monocraft font has its own [license](client/schriften/Monocraft-LICENSE.txt).
+Want to build it yourself? See [BUILDING.md](BUILDING.md).
 
 ---
 

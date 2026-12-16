@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Basalt UI HUD",
+    "description": "Chat unten links",
+    "uuid": "3a7947e7-9c55-44d2-ac26-146cf2cd5a06",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "5f440952-01dc-4b43-8ad9-7f8926b7d083",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

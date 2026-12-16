@@ -1,0 +1,127 @@
+{
+  "namespace": "start",
+
+  // Nur Optik: Werbebild und Werbe-Fähnchen über dem Marketplace-Button ausblenden.
+  // Der normale Button darunter (Text, Klick, Ziel) bleibt unverändert.
+  "store_button_stack/store_button_art": { "ignored": true },
+  "store_button_stack/store_button_banner": { "ignored": true },
+
+  // Aufgeräumt: Mitte = Play, Settings und Basalt Client, unten links = Marketplace und Realms als Symbole, darunter Post und Profil, Social oben rechts wie im Original.
+  "main_buttons_panel/stacked_rows/realms": { "ignored": true },
+  "main_buttons_panel/stacked_rows/store": { "ignored": true },
+  // Öffnet das Mod-Menü: Die Mod erkennt den Klick an der Farbe der Textur, für Minecraft tut der Knopf nichts
+  "main_buttons_panel/stacked_rows": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "client@start.stacked_row": {
+              "controls": [
+                {
+                  "client_button@start.main_button": {
+                    "$pressed_button_name": "button.basalt_client",
+                    "$button_text": "Basalt Client",
+                    "$default_button_texture": "textures/ui/basalt_client_button",
+                    "$hover_button_texture": "textures/ui/basalt_client_button",
+                    "$pressed_button_texture": "textures/ui/basalt_client_button"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  // Marketplace und Realms sind nur kleine Symbole. Die Bilder kommen aus dem Spiel, hier steht nur ihr Pfad.
+  "basalt_store_symbol": {
+    "type": "image",
+    "texture": "textures/ui/marketplace_pause_menu_icon",
+    "size": [ 16, 16 ]
+  },
+  "basalt_realms_symbol": {
+    "type": "image",
+    "texture": "textures/ui/realmsIcon",
+    "size": [ 11, 14 ]
+  },
+  "store_button_stack/store_button": { "$button_content": "start.basalt_store_symbol" },
+  // Das Fähnchen „New“ ist breiter als der kleine Knopf. Der Update-Hinweis bleibt, klein in der Ecke.
+  "store_button_stack/new_offers_icon": { "ignored": true },
+  "store_button_stack/update_icon": { "size": [ 5, 10 ], "offset": [ -2, 2 ] },
+
+  // Mojang-Hinweis klein, Versionen nicht im Hauptmenü. Beide Versionen stehen unten im Basalt-Menü.
+  "copyright/label": {
+    "font_scale_factor": 0.6,
+    "size": [ "default", 6 ],
+    "anchor_from": "bottom_left",
+    "anchor_to": "bottom_left"
+  },
+  "copyright/label_background": {
+    "anchor_from": "bottom_left",
+    "anchor_to": "bottom_left",
+    "offset": [ -1, 1 ]
+  },
+  "text_panel/version": { "ignored": true },
+
+  // offset wirkt in diesem Stapel nicht, deshalb der 4 breite Rand: so beginnt alles auf einer Linie mit Post.
+  "start_screen_content/online_button_stack": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_after",
+        "control_name": "upper_online_buttons_panel",
+        "value": [
+          {
+            "block_links": {
+              "type": "stack_panel",
+              "orientation": "horizontal",
+              "size": [ "100%", 26 ],
+              "controls": [
+                {
+                  "rand": {
+                    "type": "panel",
+                    "size": [ 4, 1 ]
+                  }
+                },
+                {
+                  "store@start.store_button_stack": {
+                    "size": [ 26, 26 ],
+                    "ignored": "(($trial and not $use_single_column_for_buttons) or ($store_ignored))"
+                  }
+                },
+                {
+                  "abstand": {
+                    "type": "panel",
+                    "size": [ 5, 1 ]
+                  }
+                },
+                {
+                  "realms@start.stacked_row": {
+                    "size": [ 26, 26 ],
+                    "ignored": "($trial or $is_preview_app)",
+                    "bindings": [
+                      {
+                        "binding_name": "#realms_promo_visible",
+                        "binding_name_override": "#visible"
+                      }
+                    ],
+                    "controls": [
+                      {
+                        "realms_button@start.main_content_button": {
+                          "$pressed_button_name": "button.menu_realms",
+                          "$button_content": "start.basalt_realms_symbol"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

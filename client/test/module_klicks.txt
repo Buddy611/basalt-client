@@ -1,0 +1,32 @@
+warte 4500
+spielt 1
+dabei an
+ort 5.5 68 10.5 180 plains
+laufe 2500
+taste 4A
+laufe 100
+taste 4A
+laufe 100
+spielt 0
+taste A1
+laufe 500
+maus 1000 600
+rad -8
+laufe 200
+bild testdaten/m4.ppm
+rechts 1200 500
+laufe 400
+maus 1000 600
+rad -8
+laufe 200
+bild testdaten/m5.ppm
+links 710 695
+text Haus
+taste 0D
+links 616 695
+links 1222 695
+links 1346 755
+laufe 200
+links 1346 755
+laufe 300
+bild testdaten/m6.ppm

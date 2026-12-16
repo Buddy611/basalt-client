@@ -1,0 +1,210 @@
+{
+  "namespace": "pause",
+
+  // Maße wie im Hauptmenü: Knöpfe 148 x 30, Abstand 2, Symbole 26 groß mit Abstand 5
+  // Farben: Grau und Schwarz wie im Social-Menü, nicht das helle Java-Grau
+  "pause_button_template@common_buttons.light_text_button": {
+    "size": [ "100%", 30 ],
+    "$default_button_texture": "textures/ui/basalt_grau",
+    "$hover_button_texture": "textures/ui/basalt_grau_hover",
+    "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt",
+    "$locked_button_texture": "textures/ui/basalt_grau_aus"
+  },
+  "grid_button_template@common_buttons.light_text_button": {
+    "size": [ "100%", 30 ],
+    "$default_button_texture": "textures/ui/basalt_grau",
+    "$hover_button_texture": "textures/ui/basalt_grau_hover",
+    "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt",
+    "$locked_button_texture": "textures/ui/basalt_grau_aus"
+  },
+  "achievements_button_small@common_buttons.light_content_button": { "size": [ 26, 26 ], "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "how_to_play_button_small@common_buttons.light_content_button": { "size": [ 26, 26 ], "$button_content": "pause.basalt_frage", "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "settings_button_small@common_buttons.light_content_button": { "size": [ 26, 26 ], "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "take_screenshot_button@common_buttons.light_content_button": { "size": [ 26, 26 ], "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "store_button_small@common_buttons.light_content_button": { "size": [ 26, 26 ], "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "realms_stories_button_small@common_buttons.light_content_button": { "size": [ 26, 26 ], "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "feedback_button@common_buttons.light_content_button": { "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "dressing_room_button@common_buttons.light_text_form_fitting_button": { "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "profile_button@common_buttons.light_content_form_fitting_button": { "$default_button_texture": "textures/ui/basalt_grau", "$hover_button_texture": "textures/ui/basalt_grau_hover", "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt", "$locked_button_texture": "textures/ui/basalt_grau_aus" },
+  "store_button_small_disabled": { "size": [ 26, 26 ] },
+  "achievements_button_small_with_tooltip": { "size": [ 26, 26 ] },
+  "how_to_play_button_small_with_tooltip": { "size": [ 26, 26 ] },
+  "settings_button_small_with_tooltip": { "size": [ 26, 26 ] },
+  "take_screenshot_button_with_tooltip": { "size": [ 26, 26 ] },
+  "realms_stories_button_small_with_tooltip": { "size": [ 26, 26 ] },
+  "realms_stories_button_panel": { "size": [ "100%", 30 ] },
+
+  // Menü oben, etwas links der Mitte, der Versatz steht bei menu_button_control
+  "pause_screen_main_panels": { "size": [ "100%", "100%" ] },
+  "left_buttons_panel@common.screen_background": {
+    "size": [ "100%", "100%" ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left"
+  },
+
+  // Original hat Höhe "fill" außerhalb eines Stapels = 0 → Menü rutschte in die Bildmitte
+  "the_rest_panel": { "size": [ "100%", "100%" ] },
+
+  "menu_the_rest_panel": {
+    "size": [ 164, "100%" ]
+  },
+
+  "menu_button_control@pause.transparent_background": {
+    "size": [ "100%", "100%c" ],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "offset": [ -20, 40 ]
+  },
+
+  "java_padding": {
+    "type": "panel",
+    "size": [ "100%", 2 ]
+  },
+
+  // Das „?“ des Originals ist auf grauem Knopf kaum zu sehen, deshalb als Schrift
+  "basalt_frage": {
+    "type": "label",
+    "text": "?",
+    "color": [ 1.0, 1.0, 1.0 ],
+    "shadow": true,
+    "layer": 3
+  },
+
+  // Add-ons/Marketplace nur als kleines Symbol. Ist der Laden gerade nicht erreichbar, ist es grau wie im Original
+  "basalt_store_klein": {
+    "type": "panel",
+    "size": [ 26, 26 ],
+    "ignored": "($is_secondary_client or $is_editor_mode_enabled or $is_editor_playtest_roundtrip)",
+    "controls": [
+      {
+        "an@pause.store_button_small": {
+          "bindings": [ { "binding_name": "#store_button_visible", "binding_name_override": "#visible", "binding_type": "global" } ]
+        }
+      },
+      {
+        "aus@pause.store_button_small_disabled": {
+          "bindings": [ { "binding_name": "(not #store_button_visible)", "binding_name_override": "#visible", "binding_type": "global" } ]
+        }
+      },
+      { "tooltip_trigger@pause.icon_button_tooltip_trigger": { "$tooltip_text": "menu.store" } }
+    ]
+  },
+
+  // Eine Zeile kleiner Knöpfe mit gleichem Abstand
+  "basalt_luecke": { "type": "panel", "size": [ 5, 26 ] },
+  "basalt_symbole": {
+    "type": "stack_panel",
+    "orientation": "horizontal",
+    "size": [ "100%c", 26 ],
+    "layer": 1,
+    "controls": [
+      { "einstellungen@pause.settings_button_small_with_tooltip": { "ignored": "(not $pause_menu_icon_settings_layout)" } },
+      { "l0@pause.basalt_luecke": { "ignored": "(not $pause_menu_icon_settings_layout)" } },
+      { "erfolge@pause.achievements_button_small_with_tooltip": { "ignored": "$achievements_ignored" } },
+      { "l1@pause.basalt_luecke": { "ignored": "$achievements_ignored" } },
+      { "hilfe@pause.how_to_play_button_small_with_tooltip": {} },
+      { "l2@pause.basalt_luecke": {} },
+      { "laden@pause.basalt_store_klein": {} },
+      {
+        "stories": {
+          "type": "panel",
+          "size": [ 31, 26 ],
+          "bindings": [ { "binding_name": "#realms_stories_button_secondary_visible", "binding_name_override": "#visible", "binding_type": "global" } ],
+          "controls": [ { "knopf@pause.realms_stories_button_small_with_tooltip": { "anchor_from": "right_middle", "anchor_to": "right_middle" } } ]
+        }
+      },
+      {
+        "foto": {
+          "type": "panel",
+          "size": [ 31, 26 ],
+          "bindings": [ { "binding_name": "#screenshot_button_visible", "binding_name_override": "#visible", "binding_type": "global" } ],
+          "controls": [
+            { "maus@pause.take_screenshot_button_with_tooltip": { "anchor_from": "right_middle", "anchor_to": "right_middle" } },
+            { "gamepad@pause.take_screenshot_gamepad_button_with_tooltip": { "anchor_from": "right_middle", "anchor_to": "right_middle" } }
+          ]
+        }
+      }
+    ]
+  },
+
+  // „Game is paused“ ohne dunkles Feld
+  "paused_text": { "shadow": true },
+  "paused_text_panel_grey": { "$screen_background_alpha": 0.0 },
+
+  // Eigenes Layout, kein Kasten dahinter. Alle Bedrock-Buttons bleiben erhalten,
+  // es werden nur die Original-Bausteine (@pause.*) neu angeordnet.
+  "menu_background@pause.transparent_background": {
+    "size": [ "100%", "100%c + 16px" ],
+    "offset": [ 0, 0 ],
+    "alpha": 0,
+    "controls": [
+      {
+        "button_panel": {
+          "type": "stack_panel",
+          "layer": 1,
+          "size": [ "100% - 16px", "100%c" ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "controls": [
+            {
+              "kopf": {
+                "type": "panel",
+                "size": [ "100%", 18 ],
+                "controls": [
+                  {
+                    "java_title": {
+                      "type": "label",
+                      "text": "menu.game",
+                      "color": [ 1.0, 1.0, 1.0 ],
+                      "shadow": true,
+                      "layer": 1
+                    }
+                  }
+                ]
+              }
+            },
+            { "title_padding@pause.java_padding": { "size": [ "100%", 6 ] } },
+
+            { "return_to_game_button@pause.return_to_game_button": {} },
+            { "p1@pause.java_padding": {} },
+            { "settings_button@pause.settings_button": { "ignored": "$pause_menu_icon_settings_layout" } },
+            { "p2@pause.java_padding": { "ignored": "$pause_menu_icon_settings_layout" } },
+
+            // Öffnet das Mod-Menü, siehe start_screen.json
+            {
+              "client_button@pause.pause_button_template": {
+                "$pressed_button_name": "button.basalt_client",
+                "$button_text": "Basalt Client",
+                "$default_button_texture": "textures/ui/basalt_client_button_dunkel",
+                "$hover_button_texture": "textures/ui/basalt_client_button_dunkel",
+                "$pressed_button_texture": "textures/ui/basalt_client_button_dunkel"
+              }
+            },
+            { "p_client@pause.java_padding": { "size": [ "100%", 5 ] } },
+
+            {
+              "symbol_zeile": {
+                "type": "panel",
+                "size": [ "100%", 26 ],
+                "controls": [ { "symbole@pause.basalt_symbole": { "anchor_from": "center", "anchor_to": "center" } } ]
+              }
+            },
+            { "p3@pause.java_padding": { "size": [ "100%", 5 ] } },
+
+            { "feedback_button_primary_panel@pause.feedback_button_primary_panel": {} },
+            { "realms_stories_button_panel@pause.realms_stories_button_panel": {} },
+            { "buy_button@pause.buy_button": {} },
+
+            { "quit_button@pause.quit_button": {} },
+
+            {
+              "pause_panel@pause.pause_announcement_panel_green": {
+                "ignored": "(not $pause_menu_icon_settings_layout)"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+// Java-Oberfläche an/aus: trägt unser Pack in Minecrafts Liste der aktiven Packs ein oder aus. Wirkt nach einem Neustart.
+#pragma once
+#include <string>
+
+namespace packs {
+
+enum class Stand { Fehlt, Aus, An };
+Stand stand();
+std::string thema();  // Farbthema, dessen Bilder gerade im Pack liegen; leer = noch keins gewählt
+std::wstring optionenDatei();  // options.txt des zuletzt benutzten Minecraft-Kontos, leer = keins gefunden
+bool schalten(bool an, const std::string& thema, std::string& grund);  // andere Packs in der Liste bleiben unverändert
+
+}  // namespace packs

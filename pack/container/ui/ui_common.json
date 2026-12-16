@@ -1,0 +1,12 @@
+{
+  "namespace": "common",
+
+  // Java: Slot-Hover ist halbtransparentes Weiß statt Grün
+  "highlight_slot": {
+    "alpha": 0.5
+  },
+
+  // Titel in der dunklen Titelleiste (StoreTopBar, Teil „kern“) weiß statt dunkelgrau
+  "screen_header_title_panel/store_header_title": { "color": [ 1.0, 1.0, 1.0 ] },
+  "back_title_button/panel2/label": { "color": [ 1.0, 1.0, 1.0 ] }
+}

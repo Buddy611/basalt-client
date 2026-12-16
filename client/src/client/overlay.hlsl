@@ -1,0 +1,58 @@
+// Ein Rechteck-Shader für alles (Flächen, Rahmen, Schrift, Symbole) und einer für die Unschärfe.
+cbuffer C : register(b0) { float2 bild; float2 schritt; };
+Texture2D tAtlas : register(t0);
+Texture2D tHinten : register(t1);
+Texture2D tKarte : register(t2);
+SamplerState sPunkt : register(s0);
+SamplerState sWeich : register(s1);
+
+struct E {
+    float4 ort : ORT; float4 uv : UV; float4 farbe : FARBE; float4 rand : RAND; float4 schnitt : SCHNITT;
+    float4 extra : EXTRA;  // Eckenradius, Rahmenbreite, Art (0 Fläche, 1 Atlas, 2 unscharfes Spielbild, 3 Minimap, 4 Pfeil), weich oder Drehung
+};
+struct V { float4 pos : SV_Position; float2 p : P; float2 uv : UV; nointerpolation float2 halb : H; nointerpolation float4 farbe : FARBE;
+           nointerpolation float4 rand : RAND; nointerpolation float4 schnitt : SCHNITT; nointerpolation float4 extra : EXTRA; };
+
+V vs(E e, uint i : SV_VertexID) {
+    float2 k = float2(i & 1, i >> 1);
+    V v; float2 px = e.ort.xy + k * e.ort.zw;
+    v.pos = float4(px / bild * float2(2, -2) + float2(-1, 1), 0, 1);
+    v.halb = e.ort.zw * 0.5; v.p = (k - 0.5) * e.ort.zw; v.uv = lerp(e.uv.xy, e.uv.zw, k);
+    if (e.extra.z > 2.5 && e.extra.z < 3.5) {  // Minimap um ihre Mitte gedreht
+        float2 q = k - 0.5; float a = sin(e.extra.w), c = cos(e.extra.w);
+        v.uv = (e.uv.xy + e.uv.zw) * 0.5 + float2(c * q.x - a * q.y, a * q.x + c * q.y) * (e.uv.zw - e.uv.xy);
+    }
+    v.farbe = e.farbe; v.rand = e.rand; v.schnitt = e.schnitt; v.extra = e.extra;
+    return v;
+}
+float abstand(float2 p, float2 halb, float r) { float2 q = abs(p) - halb + r; return length(max(q, 0)) + min(max(q.x, q.y), 0) - r; }
+
+float4 ps(V v) : SV_Target {
+    clip(v.pos.xy - v.schnitt.xy); clip(v.schnitt.zw - v.pos.xy);
+    float4 f = v.farbe;
+    if (v.extra.z > 3.5) {  // Pfeil, zeigt bei Drehung 0 nach oben
+        float a = sin(v.extra.w), c = cos(v.extra.w);
+        float2 q = float2(c * v.p.x + a * v.p.y, c * v.p.y - a * v.p.x) / v.halb; q.x = abs(q.x);
+        float t = max((2.4 * q.x - 1 - q.y) / 2.6, (q.y - 0.4 - 0.53 * q.x) / 1.13) * v.halb.x;
+        clip(0.5 - t);
+        if (t > -v.extra.y) f = v.rand;
+        f.a *= saturate(0.5 - t); return f;
+    }
+    if (v.extra.z > 2.5) { float4 t = all(v.uv > 0 && v.uv < 1) ? tKarte.SampleLevel(sPunkt, v.uv, 0) : float4(0, 0, 0, 0); f = float4(lerp(f.rgb, t.rgb, t.a), lerp(f.a, v.farbe.a > 0 ? 1 : 0, t.a)); }
+    else if (v.extra.z > 1.5) { f.rgb *= tHinten.SampleLevel(sWeich, v.pos.xy / bild, 0).rgb; return f; }
+    else if (v.extra.z > 0.5) { float4 t = v.extra.w > 0.5 ? tAtlas.SampleLevel(sWeich, v.uv, 0) : tAtlas.SampleLevel(sPunkt, v.uv, 0); return f * t; }
+    float r = min(v.extra.x, min(v.halb.x, v.halb.y));
+    float d = abstand(v.p, v.halb, r);
+    if (v.extra.y > 0 && d > -v.extra.y) f = v.rand;
+    if (r > 0.5) f.a *= saturate(0.5 - d);
+    return f;
+}
+
+struct U { float4 pos : SV_Position; float2 uv : UV; };
+U vsVoll(uint i : SV_VertexID) { U u; u.uv = float2((i << 1) & 2, i & 2); u.pos = float4(u.uv * float2(2, -2) + float2(-1, 1), 0, 1); return u; }
+float4 psUnscharf(U u) : SV_Target {
+    static const float g[5] = { 0.2042, 0.1802, 0.1238, 0.0663, 0.0276 };
+    float3 s = tHinten.SampleLevel(sWeich, u.uv, 0).rgb * g[0];
+    for (int i = 1; i < 5; ++i) s += (tHinten.SampleLevel(sWeich, u.uv + schritt * i, 0).rgb + tHinten.SampleLevel(sWeich, u.uv - schritt * i, 0).rgb) * g[i];
+    return float4(s, 1);
+}

@@ -1,0 +1,29 @@
+{
+  // Java-Stil: weiße Button-Schrift, deaktiviert #A0A0A0
+  "$light_button_default_text_color": [ 1.0, 1.0, 1.0 ],
+  "$light_button_hover_text_color": [ 1.0, 1.0, 1.0 ],
+  "$light_button_pressed_text_color": [ 1.0, 1.0, 1.0 ],
+  "$light_button_locked_text_color": [ 0.627, 0.627, 0.627 ],
+
+  "$dark_button_default_text_color": [ 1.0, 1.0, 1.0 ],
+  "$dark_button_hover_text_color": [ 1.0, 1.0, 1.0 ],
+  "$dark_button_pressed_text_color": [ 1.0, 1.0, 1.0 ],
+  "$dark_button_locked_text_color": [ 0.627, 0.627, 0.627 ],
+
+  "$light_glyph_default_color": [ 1.0, 1.0, 1.0 ],
+
+  // Rand: schwarz, beim Hover weiß (wie Java)
+  "$light_border_default_color": [ 0.0, 0.0, 0.0 ],
+  "$light_border_hover_color": [ 1.0, 1.0, 1.0 ],
+  "$light_border_pressed_color": [ 1.0, 1.0, 1.0 ],
+  "$light_border_locked_color": [ 0.0, 0.0, 0.0 ],
+  "$dark_border_default_color": [ 0.0, 0.0, 0.0 ],
+  "$dark_border_hover_color": [ 1.0, 1.0, 1.0 ],
+  "$dark_border_pressed_color": [ 1.0, 1.0, 1.0 ],
+  "$dark_border_locked_color": [ 0.0, 0.0, 0.0 ],
+
+  // Ältere Menüs: was ausgewählt ist, weiß/grau statt grün oder hellblau (wie im Play-Menü)
+  "$sidebar_selected_bar_color": [ 1.0, 1.0, 1.0 ],
+  "$dropdown_radio_background_hover_color": [ 0.345, 0.345, 0.353 ],
+  "$dressing_room_hover_color": [ 1.0, 1.0, 1.0 ]
+}

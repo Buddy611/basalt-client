@@ -1,0 +1,39 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Basalt UI Pausenmenü",
+    "description": "Pausenmenü",
+    "uuid": "5a6c60f9-e04b-4121-ac2f-5041500791e2",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "e0cc9619-7e97-4a46-a065-d976739af98c",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "e4ea60d8-0e71-4ffa-ab73-e0921898e33c",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

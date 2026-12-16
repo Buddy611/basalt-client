@@ -1,0 +1,46 @@
+// Sammelt Rechtecke, Schrift und Symbole eines Bildes. Gemeinsam für Mod (zeichner.cpp) und Installer.
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+#include "design.h"
+#include "erzeugt/atlas.h"
+
+struct Rechteck { float x = 0, y = 0, b = 0, h = 0;
+    bool drin(float px, float py) const { return px >= x && py >= y && px < x + b && py < y + h; } };
+
+// Sammelt, was in diesem Bild gezeichnet wird. Maße in Menü-Pixeln, faktor rechnet auf den Bildschirm um.
+class Leinwand {
+public:
+    struct Stueck { float ort[4], uv[4], farbe[4], rand[4], schnitt[4], extra[4]; };
+    std::vector<Stueck> stuecke;
+    float faktor = 1, ox = 0, oy = 0, deck = 1, bildB = 0, bildH = 0;
+    Rechteck schnitt;
+    const std::uint32_t* karte = nullptr;  // Bild der Minimap (256 x 256), neu hochgeladen, wenn sich karteNr ändert
+    unsigned karteNr = 0;
+
+    void beginnen(float b, float h) { stuecke.clear(); karte = nullptr; bildB = b; bildH = h; faktor = 1; ox = oy = 0; deck = 1; schnitt = {0, 0, b, h}; }
+    void flaeche(Rechteck r, design::Farbe f, design::Farbe rand = {}, float breite = 0, float ecken = 0);
+    // Java-Anteil des Stils: schwarzer Rand, oben und links Licht, unten Schatten. tief = eingedrückt (Felder, ausgeschaltet)
+    void platte(Rechteck r, design::Farbe f, bool ueber, bool tief = false, float ecken = 0);
+    void hinten(float alpha);  // unscharfes Spielbild über alles
+    void bild(const atlas::Bild& b, float x, float y, float mal, design::Farbe f);
+    // Ausschnitt der Minimap: Mitte und halbe Breite als Anteil des Bildes, Drehung in Bogenmaß
+    void kartenbild(Rechteck r, float u, float v, float halb, float drehung, design::Farbe leer, design::Farbe rand, float breite, float ecken);
+    void pfeil(Rechteck r, float drehung, design::Farbe f, design::Farbe rand);
+    void symbol(const atlas::Bild& b, float x, float y, float mal, design::Farbe f);  // mit Schatten
+    float breite(const std::string& s, bool titel, float mal) const;
+    void text(const std::string& s, float x, float grundlinie, bool titel, float mal, design::Farbe f, bool schatten = true);
+    void schnittSetzen(Rechteck r) { schnitt = {r.x * faktor + ox, r.y * faktor + oy, r.b * faktor, r.h * faktor}; }
+    void schnittWeg() { schnitt = {0, 0, bildB, bildH}; }
+
+private:
+    void dazu(Rechteck r, const float uv[4], design::Farbe f, design::Farbe rand, float ecken, float breite, float art, float weich);
+};
+
+// Bausteine, die Menü und Installer gleich zeichnen
+void mitte(Leinwand& l, const std::string& s, Rechteck r, bool titel, float mal, design::Farbe f, bool schatten = true);
+std::vector<std::string> umbruch(const Leinwand& l, const std::string& s, float breit, size_t zeilen);
+void absatz(Leinwand& l, const std::string& s, float x, float y, float breit, size_t zeilen, design::Farbe f);
+void kreuz(Leinwand& l, Rechteck knopf, design::Farbe f);  // das X zum Schließen, aus Pixeln wie die Schrift
+inline float weich(float t) { return 1 - (1 - t) * (1 - t) * (1 - t); }

@@ -1,0 +1,40 @@
+{
+  "namespace": "host_options",
+
+  // Der „/“-Knopf im Chat, passend zur 12 hohen Java-Eingabezeile
+  "host_main_button": {
+    "size": [ "100%c", 12 ],
+    "$button_content_size_override": [ "100%c", "100%c" ],
+    "$button_offset": [ 0, 0 ],
+    "$button_pressed_offset": [ 0, 0 ]
+  },
+  "host_image_panel": { "size": [ 8, 8 ] },
+
+  // Schnellauswahl: Zeilen 16 statt 30 hoch, 120 statt 160 breit, direkt über der Eingabezeile
+  "host_panel": {
+    "size": [ 120, "100% - 20px" ],
+    "offset": [ 2, -16 ]
+  },
+  "main_light_button": { "$button_size": [ "100%", 16 ] },
+  "main_dark_button": {
+    "$button_size": [ "100%", 16 ],
+    "$glyph_size": [ 12, 12 ]
+  },
+  "host_menu_grid_item": { "size": [ "100%", 16 ] },
+  "host_menu_grid_item/host_option_banner": {
+    "$button_label_offset": [ 5, 0 ],
+    "$button_content_offset_glyph": [ -5, 0 ]
+  },
+  "host_sub_command_grid_item": { "size": [ "100%", 16 ] },
+  "host_sub_command_grid_item/host_option_banner": { "$button_label_offset": [ 18, 0 ] },
+  "host_teleport_grid_item": { "size": [ "100%", 16 ] },
+  "player_pic_panel/player_gamer_pic": { "size": [ 12, 12 ] },
+  "player_pic_panel/player_local_icon": { "size": [ 10, 10 ] },
+  "player_grid_item": { "size": [ "100%", 16 ] },
+  "return_from_sub_command_button": {
+    "$button_label_offset": [ 18, 0 ],
+    "$button_content_offset_glyph": [ 5, 0 ]
+  },
+  "host_time_buttons/sub_tab": { "size": [ "100%", 96 ] },
+  "host_teleport_player_list_buttons/toggle": { "size": [ "100%", 64 ] }
+}

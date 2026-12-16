@@ -1,0 +1,44 @@
+{
+  "namespace": "hud",
+
+  // Java: Chat höchstens 10 Zeilen hoch, wenn er nicht geöffnet ist
+  "chat_panel": {
+    "max_size": [ "100%", 90 ]
+  },
+
+  // Koordinaten, Tage und Tipps bleiben oben links (Bedrock-Funktionen), nur der Chat zieht um
+  "root_panel/chat_stack": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "remove",
+        "control_name": "chat_panel"
+      }
+    ]
+  },
+
+  // Java: unten links, 320 breit, 40 über dem unteren Rand
+  "root_panel": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "java_chat_stack": {
+              "type": "stack_panel",
+              "orientation": "vertical",
+              "size": [ 320, "100%c" ],
+              "anchor_from": "bottom_left",
+              "anchor_to": "bottom_left",
+              "offset": [ 0, -40 ],
+              "controls": [
+                { "chat_panel@hud.chat_panel": {} }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Basalt UI Kern",
+    "description": "Knöpfe, Textfarben und Schriftschatten",
+    "uuid": "e4ea60d8-0e71-4ffa-ab73-e0921898e33c",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "56b54128-2aea-4656-b4f1-aab77363e6f3",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+; Nachbau der beiden Minecraft-Stellen fuer probebild: gleiche Bytes wie in signaturen.h, dahinter nie ausgefuehrt
+EXTERN attrappeBiom:PROC, attrappeGueltig:PROC, attrappeSchaden:PROC, attrappeFest:PROC, attrappeTon:PROC
+PUBLIC attrappeItems, attrappeWelt
+PUBLIC tabelleKreuz, zaehlKreuz, attrappeKreuz, tabelleSicht, tabelleHell, attrappeSicht, attrappeHell, wertSicht, wertHell
+.const
+grad REAL4 0.0174532924
+nameKreuz DB "textures/ui/cross_hair",0
+ALIGN 8
+tabelleSicht DQ attrappeSicht
+tabelleKreuz DQ attrappeKreuz
+tabelleHell DQ attrappeHell
+DQ 0
+DQ attrappeHell
+.data
+wertSicht REAL4 1.0471976
+wertHell REAL4 0.5
+zaehlKreuz DWORD 0
+ALIGN 8
+.code
+attrappeSicht PROC FRAME
+    .endprolog
+    movss xmm0, wertSicht
+    movss REAL4 PTR [rdx], xmm0
+    mov BYTE PTR [rdx+4], 1
+    mov rax, rdx
+    ret
+    mov rcx, QWORD PTR [rcx+8]
+    mov rax, QWORD PTR [rcx]
+    minss xmm0, xmm1
+    mulss xmm0, xmm6
+    mulss xmm0, grad
+    movss REAL4 PTR [rsi], xmm0
+    mov al, 1
+    mov BYTE PTR [rsi+4], al
+    ret
+attrappeSicht ENDP
+attrappeKreuz PROC FRAME
+    .endprolog
+    inc zaehlKreuz
+    ret
+    DB 048h,08Bh,006h,048h,08Bh,080h,0E8h,003h,000h,000h,048h,089h,0F1h,0FFh,015h,000h
+    DB 000h,000h,000h,084h,0C0h,075h,044h,048h,08Bh,006h,048h,08Bh,080h,0A8h,004h,000h
+    DB 000h,048h,089h,0F1h,0FFh,015h,000h,000h,000h,000h,048h,08Bh,008h,048h,08Bh,091h
+    DB 0E8h,002h,000h,000h,048h,089h,0C1h,048h,089h,0D0h,0FFh,015h,000h,000h,000h,000h
+    DB 084h,0C0h,075h,017h,048h,08Bh,006h,048h,08Bh,080h,0B8h,005h,000h,000h,048h,089h
+    DB 0F1h,0FFh,015h,000h,000h,000h,000h,084h,0C0h,074h,01Bh
+    movups xmm0, XMMWORD PTR nameKreuz
+    ret
+attrappeKreuz ENDP
+attrappeHell PROC FRAME
+    .endprolog
+    movss xmm0, wertHell
+    ret
+    DB 048h,08Bh,001h,048h,08Bh,040h,008h,048h,08Dh,054h,024h,028h,041h,0B8h,032h,0,0,0,0FFh,015h,0,0,0,0
+    DB 048h,08Bh,04Ch,024h,028h,048h,089h,0C8h,048h,08Bh,049h,008h,048h,08Bh,089h,038h,002h,0,0,048h,085h,0C9h,075h,0EDh,0F3h,00Fh,010h,040h,018h
+    ret
+attrappeHell ENDP
+attrappeRest PROC FRAME
+    .endprolog
+    ret
+    DB 048h,08Bh,086h,048h,002h,000h,000h,048h,08Bh,08Eh,050h,002h,000h,000h,0F3h,00Fh
+    DB 010h,079h,01Ch,00Fh,057h,0C0h,0F3h,00Fh,010h,070h,008h
+    DB 048h,08Bh,08Eh,068h,011h,000h,000h,048h,08Bh,001h,048h,08Bh,080h,098h,000h,000h
+    DB 000h,0FFh,015h,000h,000h,000h,000h,048h,085h,0C0h,00Fh,084h,000h,000h,000h,000h
+    DB 080h,0B8h,099h,002h,000h,000h,000h,00Fh,085h,000h,000h,000h,000h,048h,08Bh,088h
+    DB 058h,002h,000h,000h,0F3h,00Fh,010h,005h,000h,000h,000h,000h,0F3h,00Fh,010h,049h
+    DB 004h
+    DB 048h,08Bh,09Eh,0F0h,001h,000h,000h,048h,08Bh,0B6h,0F8h,001h,000h,000h,048h,085h
+    DB 0F6h,074h,02Bh,0F0h,0FFh,04Eh,008h,075h,025h,048h,08Bh,006h,048h,08Bh,000h,048h
+    DB 089h,0F1h,0FFh,015h,000h,000h,000h,000h,0F0h,0FFh,04Eh,00Ch,075h,010h,048h,08Bh
+    DB 006h,048h,08Bh,040h,008h,048h,089h,0F1h,0FFh,015h,000h,000h,000h,000h,048h,08Bh
+    DB 003h,048h,08Bh,040h,068h,048h,089h,0D9h,0FFh,015h,000h,000h,000h,000h,048h,089h
+    DB 0C6h,04Ch,08Dh,044h,024h,020h,048h,089h,0F9h,048h,089h,0C2h
+    call attrappeGueltig
+    DB 084h,0C0h,074h,02Eh,048h,08Dh,07Ch,024h,020h,048h,089h,0F1h,048h,089h,0FAh
+    call attrappeBiom
+    DB 048h,08Bh,09Eh,0F0h,001h,000h,000h,048h,08Bh,0B6h,0F8h,001h,000h,000h,048h,085h
+    DB 0F6h,074h,02Bh,0F0h,0FFh,04Eh,008h,075h,025h,048h,08Bh,006h,048h,08Bh,000h,048h
+    DB 089h,0F1h,0FFh,015h,000h,000h,000h,000h,0F0h,0FFh,04Eh,00Ch,075h,010h,048h,08Bh
+    DB 006h,048h,08Bh,040h,008h,048h,089h,0F1h,0FFh,015h,000h,000h,000h,000h,048h,08Bh
+    DB 003h,048h,08Bh,040h,068h,048h,089h,0D9h,0FFh,015h,000h,000h,000h,000h,048h,089h
+    DB 0C6h,04Ch,08Dh,044h,024h,020h,048h,089h,0F9h,048h,089h,0C2h
+    call attrappeGueltig
+    DB 084h,0C0h,074h,02Eh,048h,08Dh,07Ch,024h,020h,048h,089h,0F1h,048h,089h,0FAh
+    call attrappeBiom
+    DB 048h,081h,0C1h,090h,001h,000h,000h,041h,00Fh,010h,000h,00Fh,029h,045h,0B0h,048h
+    DB 08Dh,055h,0B0h,048h,089h,04Dh,0C8h
+    call attrappeGueltig
+    ret
+attrappeRest ENDP
+; Items, Effekte, Weltname, Karte
+attrappeItems PROC FRAME
+    .endprolog
+    ret
+; kFach
+    DB 048h,08Bh,008h,04Ch,08Bh,041h,038h,048h,089h,0C1h,089h,0FAh,04Ch,089h,0C0h,0FFh
+    DB 015h
+; kSchaden
+    DB 048h,089h,0F9h
+    call attrappeSchaden
+    DB 048h,085h,0C0h,074h,00Bh,00Fh,0BFh,040h,008h,00Fh,057h,0F6h,0F3h,00Fh,02Ah,0F0h
+    ret
+attrappeItems ENDP
+attrappeWelt PROC FRAME
+    .endprolog
+    ret
+; kRuestung
+    DB 048h,08Bh,051h,008h,08Bh,041h,010h,048h,08Bh,04Ah,048h,04Ch,08Bh,042h,050h,049h
+    DB 029h,0C8h,049h,0C1h,0E8h,003h,041h,0FFh,0C8h,041h,081h,0E0h,0A9h,041h,061h,0B0h
+    DB 04Eh,08Dh,00Ch,0C1h,048h,08Bh,04Ah,068h,00Fh,01Fh,040h,000h,04Dh,08Bh,001h,049h
+    DB 083h,0F8h,0FFh,00Fh,084h,000h,000h,000h,000h,049h,0C1h,0E0h,005h,04Eh,08Dh,00Ch
+    DB 001h,042h,081h,07Ch,001h,008h,0A9h,041h,061h,0B0h,075h,000h,04Ch,001h,0C1h,048h
+    DB 039h,04Ah,070h,074h,000h,048h,08Bh,049h,010h,048h,085h,0C9h,074h,000h,089h,0C2h
+    DB 081h,0E2h,0FFh,0FFh,003h,000h,041h,089h,0D0h,041h,0C1h,0E8h,00Bh,04Ch,08Bh,049h
+    DB 008h,04Ch,08Bh,051h,010h,04Dh,029h,0CAh,049h,0C1h,0FAh,003h,04Dh,039h,0D0h,073h
+    DB 000h,04Fh,08Bh,004h,0C1h,04Dh,085h,0C0h,074h,000h,081h,0E2h,0FFh,007h,000h,000h
+    DB 025h,000h,000h,0FCh,0FFh,041h,08Bh,014h,090h,031h,0D0h,03Dh,0FEh,0FFh,003h,000h
+    DB 077h,000h,048h,08Bh,041h,050h,089h,0D1h,0C1h,0E9h,004h,081h,0E1h,0F8h,03Fh,000h
+    DB 000h,048h,08Bh,004h,008h,048h,085h,0C0h,074h,000h,081h,0E2h,0FFh,0FFh,003h,000h
+    DB 083h,0E2h,07Fh,0C1h,0E2h,004h,048h,08Bh,044h,010h,008h
+; kHaltbarkeit
+    DB 048h,08Bh,001h,048h,08Bh,080h,018h,001h,000h,000h,0FFh,015h,000h,000h,000h,000h
+    DB 066h,085h,0C0h,00Fh,08Eh,000h,000h,000h,000h,048h,08Bh,04Eh,010h,048h,085h,0C9h
+    DB 074h,000h,048h,08Dh,005h
+; kItemName
+    DB 048h,08Bh,081h,088h,001h,000h,000h,048h,085h,0C0h,074h,008h,048h,005h,090h,000h
+    DB 000h,000h,0EBh,00Ah,048h,081h,0C1h,0D0h,000h,000h,000h,048h,089h,0C8h
+; kHand
+    DB 048h,08Bh,001h,048h,08Bh,080h,068h,002h,000h,000h,0FFh,015h,000h,000h,000h,000h
+    DB 0EBh,05Eh
+; kInventar
+    DB 048h,08Bh,089h,0F8h,005h,000h,000h,048h,08Bh,089h,0B8h,000h,000h,000h,048h,08Bh
+    DB 011h,04Ch,08Bh,082h,098h,001h,000h,000h,048h,089h,0C2h,04Ch,089h,0C0h,0FFh,015h
+; kEffekte
+    DB 048h,08Dh,00Ch,052h,048h,08Bh,014h,0C8h,048h,08Bh,04Ch,0C8h,008h,048h,039h,0CAh
+    DB 074h,000h,044h,08Bh,005h,000h,000h,000h,000h,048h,081h,0C2h,0A8h,000h,000h,000h
+; kEffektFelder
+    DB 041h,089h,040h,004h,045h,089h,070h,008h,041h,0C6h,040h,00Ch,001h,041h,089h,058h
+    DB 010h,041h,0C6h,040h,014h,001h,045h,089h,060h,018h,041h,0C6h,040h,01Ch,001h,08Bh
+    DB 085h,000h,000h,000h,000h,041h,089h,040h,020h
+; kWeltName
+    DB 048h,08Bh,0B8h,000h,002h,000h,000h,048h,08Bh,007h,048h,08Bh,080h,070h,005h,000h
+    DB 000h,048h,089h,0F9h,0FFh,015h,000h,000h,000h,000h,04Ch,08Dh,088h,0B0h,002h,000h
+    DB 000h,048h,08Dh,09Eh,000h,000h,000h,000h,04Ch,039h,0CBh
+; kGrenzen
+    DB 08Bh,04Ch,024h,024h,00Fh,0BFh,050h,038h,039h,0D1h,00Fh,08Dh,000h,000h,000h,000h
+    DB 00Fh,0BFh,050h,03Ah,039h,0D1h,00Fh,08Ch
+; kStueck
+    DB 048h,08Bh,007h,048h,08Bh,080h,048h,001h,000h,000h,048h,08Dh,054h,024h,000h,048h
+    DB 089h,0F9h,0FFh,015h,000h,000h,000h,000h,048h,085h,0C0h,074h,029h,08Bh,04Ch,024h
+    DB 000h,08Bh,054h,024h,000h,083h,0E1h,00Fh,083h,0E2h,00Fh,0C1h,0E2h,005h,048h,001h
+    DB 0C2h,048h,08Bh,040h,058h,00Fh,0B7h,080h,0C8h,000h,000h,000h,066h,003h,084h,04Ah
+    DB 068h,00Ch,000h,000h
+; kGeladen
+    DB 048h,08Bh,085h,000h,000h,000h,000h,048h,085h,0C0h,074h,028h,00Fh,0B6h,080h,0F0h
+    DB 000h,000h,000h,03Ch,00Bh
+; kFarbe
+    DB 048h,08Bh,001h,048h,08Bh,040h,010h,048h,08Dh,095h,000h,000h,000h,000h,0FFh,015h
+    DB 000h,000h,000h,000h,090h,048h,089h,0C6h,048h,089h,0C1h
+    call attrappeFest
+    DB 090h,048h,089h,0C3h,048h,085h,0C0h,074h,07Bh,00Fh,0B6h,04Bh,010h
+    call attrappeTon
+    DB 090h,048h,08Bh,008h,04Ch,08Bh,051h,008h
+; kFarbeSelbst
+    DB 048h,08Bh,04Eh,068h,048h,08Bh,001h,048h,08Bh,080h,008h,004h,000h,000h,04Ch,08Bh
+    DB 015h,000h,000h,000h,000h,048h,089h,074h,024h,020h,048h,08Dh,095h,000h,000h,000h
+    DB 000h,04Ch,08Bh,085h,000h,000h,000h,000h,04Ch,08Dh,08Dh
+    ret
+attrappeWelt ENDP
+END

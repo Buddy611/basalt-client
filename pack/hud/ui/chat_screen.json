@@ -1,0 +1,146 @@
+{
+  "namespace": "chat",
+
+  // Java: kein dunkler Schleier und keine helle Kopfleiste, die Bedienelemente bleiben
+  "chat_background": { "alpha": 0.0 },
+  "chat_header": { "alpha": 0.0 },
+
+  // Java hat im Chat keinen Zurück-Knopf: Esc schließt. Oben links bleibt frei für die Anzeigen der Mod
+  "chat_header/title_panel/back_button_content_panel": { "ignored": true },
+
+  // Positionsleiste (gibt es in Java nicht, bleibt aber benutzbar): klein oben rechts, so hoch wie die Eingabezeile
+  "chat_header/title_panel/chat_header_content_area": {
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
+    "offset": [ -2, 2 ]
+  },
+  // Grau wie die übrigen Knöpfe. Minecraft zieht vom Inhalt eines Knopfs 6 Höhe ab: bei 12 blieben 6, zu wenig für Schrift, das Feld war leer
+  "coordinate_dropdown": {
+    "$option_dropdown_size": [ "100%", 12 ],
+    "$button_content_size": [ "100%", "100%" ],
+    "$default_texture": "textures/ui/basalt_grau",
+    "$hover_texture": "textures/ui/basalt_grau_hover",
+    "$pressed_texture": "textures/ui/basalt_grau_hover",
+    "$pressed_no_hover_texture": "textures/ui/basalt_grau",
+    "$default_chevron": "textures/ui/chevron_white_down",
+    "$default_chevron_nohover": "textures/ui/chevron_white_down",
+    "$default_text_color": [ 1.0, 1.0, 1.0 ],
+    "$default_checked_text_color": [ 1.0, 1.0, 1.0 ],
+    "$options_dropdown_toggle_left_padding": [ 5, "100%" ],
+    "$options_dropdown_toggle_right_padding": [ 5, "100%" ],
+    // Minecraft setzt das Feld 2 höher als die Teile daneben. In einer Reihe (stack_panel) wird "offset" ignoriert,
+    // deshalb den Inhalt verschieben. Gleiches Kind wie in settings_common.option_generic
+    "controls": [
+      { "option_generic_core@settings_common.option_generic_core": { "offset": [ 0, 2 ] } }
+    ]
+  },
+  "chat_header/title_panel/chat_header_content_area/coordinate_dropdown": { "size": [ 104, 12 ] },
+  "chat_header/title_panel/chat_header_content_area/coordinates_panel": { "size": [ "100%c", 12 ] },
+  "chat_header/title_panel/chat_header_content_area/coordinates_panel/coordinates_background_image": {
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "size": [ "100%c + 8px", 12 ],
+    "min_size": [ 0, 12 ],
+    "texture": "textures/ui/Black",
+    "alpha": 0.5
+  },
+  "chat_header/title_panel/chat_header_content_area/coordinates_panel/coordinates_background_image/coordinates_text": { "shadow": true },
+  "chat_header/title_panel/chat_header_content_area/copy_coordinate_button": { "size": [ 12, 12 ] },
+  "chat_header/title_panel/chat_header_content_area/paste_button": { "size": [ 12, 12 ] },
+  "copy_image": { "size": [ 8, 8 ] },
+  "paste_image": { "size": [ 8, 8 ] },
+
+  // Java: Nachrichten 320 breit, 180 hoch, 40 über dem unteren Rand
+  "messages_scrolling_panel": {
+    "size": [ 326, 180 ],
+    "offset": [ 0, -40 ]
+  },
+
+  // Java: jede Zeile hat einen halbdurchsichtigen schwarzen Hintergrund und Schriftschatten
+  "messages_text": {
+    "type": "image",
+    "texture": "textures/ui/Black",
+    "alpha": 0.5
+  },
+  "messages_text/text": {
+    "shadow": true,
+    "offset": [ 2, 0 ]
+  },
+
+  // Java: Eingabezeile 12 hoch, 2 Abstand zum Rand, schwarz halbdurchsichtig
+  "java_input_background": {
+    "type": "image",
+    "texture": "textures/ui/Black",
+    "alpha": 0.5
+  },
+  "text_edit_box": {
+    "size": [ "fill", 12 ],
+    // Der sichtbare Bereich ist von selbst 4 niedriger als die Zeile: bei 12 blieben 8, g, q und y waren unten abgeschnitten
+    "$text_edit_clipping_panel_size": [ "100%", "100% + 4px" ],
+    "$text_background_default": "chat.java_input_background",
+    "$text_background_hover": "chat.java_input_background"
+  },
+  "chat_bottom_panel": {
+    "size": [ "100% - 4px", 12 ],
+    "min_size": [ "100% - 4px", 12 ],
+    "offset": [ 0, -2 ]
+  },
+
+  // Bedrock-Knöpfe bleiben, nur passend zur Zeile verkleinert
+  "small_button": {
+    "size": [ 12, 12 ],
+    "$default_button_texture": "textures/ui/basalt_grau",
+    "$hover_button_texture": "textures/ui/basalt_grau_hover",
+    "$pressed_button_texture": "textures/ui/basalt_grau_gedrueckt",
+    "$locked_button_texture": "textures/ui/basalt_grau_aus"
+  },
+  "gear_image": { "size": [ 8, 8 ] },
+  "send_button": {
+    "size": [ "100%c", 12 ],
+    "$button_content_size_override": [ "100%c", "100%c" ],
+    "$button_offset": [ 0, 0 ],
+    "$button_pressed_offset": [ 0, 0 ]
+  },
+  "send_panel": { "size": [ 12, 8 ] },
+  "send_image": { "size": [ 8, 7 ] },
+
+  // Java: Befehlsvorschläge auf dunklem Grund, sonst vor hellem Himmel nicht lesbar
+  // (nur Zeilen mit Text, Bedrock hält immer 20 Zeilen bereit)
+  "auto_complete_panel_contents_with_item": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": [
+          {
+            "java_suggestion_background": {
+              "type": "image",
+              "texture": "textures/ui/Black",
+              "alpha": 0.8,
+              "size": [ "100%", "100%" ],
+              "bindings": [
+                {
+                  "binding_type": "collection",
+                  "binding_name": "#auto_complete_text",
+                  "binding_collection_name": "auto_complete"
+                },
+                {
+                  "binding_type": "view",
+                  "source_property_name": "(not (#auto_complete_text = ''))",
+                  "target_property_name": "#visible"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "auto_complete_panel_contents_with_item/text": { "layer": 2 },
+
+  "new_messages_button": { "offset": [ 0, -16 ] },
+  "commands_panel": {
+    "offset": [ 0, -14 ],
+    "size": [ "100%", "100% - 40px" ]
+  }
+}
