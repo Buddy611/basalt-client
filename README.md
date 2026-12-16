@@ -1,32 +1,80 @@
-# Basalt Client
+<div align="center">
 
-A free, unofficial mod for Minecraft Bedrock on **Windows PC** (Xbox app / Microsoft Store): a mod menu with FPS, CPS, keystrokes, coordinates, zoom and fullbright, plus Java style menus and chat.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.png">
+  <img src="images/logo-light.png" alt="Basalt Client" width="440">
+</picture>
 
-## Install, update, remove
+**A free mod menu and Java style menus for Minecraft Bedrock on Windows**
 
-1. [Download **Basalt.Client.Installer.exe**](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/github/v/release/Buddy611/basalt-client?style=for-the-badge&label=Version&color=6F6F6F&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+
+<img src="images/menu.png" alt="The Basalt mod menu with all modules" width="760">
+
+<sub>Unofficial fan project. Pictures show the upcoming version 1.0.3.</sub>
+
+</div>
+
+## Features
+
+| Module | What it does |
+|---|---|
+| **FPS** | Shows your frames per second |
+| **CPS** | Counts your clicks per second |
+| **Keystrokes** | Shows the keys you press |
+| **Coordinates** | Shows position, direction and biome |
+| **Zoom** | Hold a key and zoom with the mouse wheel |
+| **Fullbright** | See everything, even in the dark |
+
+- **HUD editor:** drag every display to where you want it and change its size and colors.
+- **Hotkeys:** turn modules on and off with a key.
+- **Server Safe:** one switch turns all risky modules off.
+- **Basalt UI:** gray, Java style buttons, menus, chat and containers. You can turn it off at any time.
+
+## Install
+
+1. **[Download the installer](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe)**
 2. Close Minecraft and open the file.
-3. Click **Install**. Then start Minecraft as usual.
+3. Click **Install**, then start Minecraft as usual.
 
-The installer always gets the latest version. To update, repair or remove the mod, just open it again. Minecraft must have been started at least once before.
+Open the installer again to **update, repair or remove** the mod. It always gets the latest version.
 
-Windows may show a warning because the file is not signed.
+> [!NOTE]
+> Minecraft must have been started at least once before. Windows may show a warning because the file is not signed.
+
+<div align="center">
+<img src="images/installer.png" alt="The Basalt Client installer" width="460">
+</div>
 
 ## Controls
 
 | Key | What it does |
 |---|---|
-| Right Shift, or the "Basalt Client" button in the main and pause menu | Open the mod menu |
-| Left click on a card | On / off |
-| Right click on a card | Settings |
-| Ctrl + Shift + F12 | Everything off / on |
-| Hold Shift while starting | Start Minecraft without the mod |
+| <kbd>Right Shift</kbd> | Open the mod menu. The "Basalt Client" button in the main and pause menu does the same |
+| <kbd>Left click</kbd> on a card | On / off |
+| <kbd>Right click</kbd> on a card | Settings |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F12</kbd> | Everything off / on |
+| Hold <kbd>Shift</kbd> while starting | Start Minecraft without the mod |
+
+## Coming in 1.0.3
+
+**Color themes** for the mod menu, Minecraft's menus and the play screen. Eight colors to choose from:
+
+<img src="images/themes.png" alt="The mod menu in Midnight, Forest, Amethyst and Crimson">
+
+**Profiles** remember your modules, colors and, if you like, your Minecraft settings. Click one to switch, changes are saved by themselves:
+
+<img src="images/profiles.png" alt="The profiles page with three profiles">
+
+Also new: a gray play screen, an option to hide ads there, a restart button and a new installer.
 
 ## Good to know
 
-- Windows PC only. There is no version for phones, tablets or consoles.
+- **Windows PC only.** There is no version for phones, tablets or consoles.
+- **Server rules:** some servers do not allow zoom, fullbright or coordinates. Please follow their rules.
+- **Minecraft updates:** some parts may stop working until there is a new version. Minecraft still runs.
 - **Made with AI:** most of the code was written with the help of AI (Claude).
-- Some servers do not allow zoom, fullbright or coordinates. Please follow their rules.
-- After a Minecraft update some parts may stop working until there is a new version. Minecraft still runs.
-- Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
-- Font: Monocraft (SIL Open Font License 1.1)
+
+---
+
+<sub>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Font: Monocraft (SIL Open Font License 1.1).</sub>
