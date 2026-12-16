@@ -5,11 +5,11 @@
   <img src="images/logo-light.png" alt="Basalt Client" width="440">
 </picture>
 
-**A free mod menu and Java style menus for Minecraft Bedrock on Windows**
+**A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
 [![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/github/v/release/Buddy611/basalt-client?style=for-the-badge&label=Version&color=6F6F6F&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
-<img src="images/menu.png" alt="The Basalt mod menu with all modules" width="760">
+<img src="images/menu.png" alt="The Basalt mod menu" width="760">
 
 <sub>Unofficial fan project</sub>
 
@@ -25,13 +25,29 @@
 | **Coordinates** | Shows position, direction and biome |
 | **Zoom** | Hold a key and zoom with the mouse wheel |
 | **Fullbright** | See everything, even in the dark |
+| **Armor** | Shows your armor and the item in your hand with durability |
+| **Item Counter** | Counts items in your inventory, like arrows and totems |
+| **Effects** | Shows potion effects and time left |
+| **Waypoints** | Marks places in the world and on the map |
+| **Minimap** | Map of the surface around you. No mobs, no players, no caves |
+| **Clock** | Shows the time and how long you play |
+| **Crosshair** | Draw your own crosshair |
+| **Toggle Sprint / Sneak** | Press the key once to keep sprinting or sneaking |
 
 - **HUD editor:** drag every display to where you want it and change its size and colors.
 - **Hotkeys:** turn modules on and off with a key.
 - **Server Safe:** one switch turns all risky modules off.
-- **Basalt UI:** gray, Java style buttons, menus, chat and containers. You can turn it off at any time.
+- **Basalt UI:** gray buttons, menus, chat and containers. You can turn it off at any time.
 
-## New in 1.0.3
+## New in 1.0.4
+
+**Nine new modules:** Armor, Item Counter, Effects, Waypoints, Minimap, Clock, Crosshair, Toggle Sprint and Toggle Sneak. They are off at first, turn on the ones you like:
+
+<img src="images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
+
+Also new: more of Minecraft's menus are gray, and the mod tells you when there is an update.
+
+## Make it yours
 
 **Color themes** for the mod menu, Minecraft's menus and the play screen. Eight colors to choose from:
 
@@ -40,8 +56,6 @@
 **Profiles** remember your modules, colors and, if you like, your Minecraft settings. Click one to switch, changes are saved by themselves:
 
 <img src="images/profiles.png" alt="The profiles page with three profiles">
-
-Also new: a gray play screen, an option to hide ads there, a restart button and a new installer.
 
 ## Install
 
@@ -65,13 +79,14 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 | <kbd>Right Shift</kbd> | Open the mod menu. The "Basalt Client" button in the main and pause menu does the same |
 | <kbd>Left click</kbd> on a card | On / off |
 | <kbd>Right click</kbd> on a card | Settings |
+| <kbd>J</kbd> | New waypoint, when Waypoints is on |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F12</kbd> | Everything off / on |
 | Hold <kbd>Shift</kbd> while starting | Start Minecraft without the mod |
 
 ## Good to know
 
 - **Windows PC only.** There is no version for phones, tablets or consoles.
-- **Server rules:** some servers do not allow zoom, fullbright or coordinates. Please follow their rules.
+- **Server rules:** some servers do not allow zoom, fullbright, coordinates or a minimap. Please follow their rules.
 - **Minecraft updates:** some parts may stop working until there is a new version. Minecraft still runs.
 - **Made with AI:** most of the code was written with the help of AI (Claude).
 
