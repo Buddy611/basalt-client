@@ -132,7 +132,7 @@ bool kameraRoh(void* klient, const float (&fuss)[3], float (&k)[3]) {
     const void* maler = g.kamera ? ruf(klient, g.maler) : nullptr;
     const void* spieler = maler ? lesen<void*>(maler, g.malerSpieler) : nullptr;
     if (!spieler) return false;
-    for (int i = 0; i < 3; ++i) { k[i] = lesen<float>(spieler, g.kamera + 4 * i); if (!(std::abs(k[i] - fuss[i]) < 40)) return false; }  // weiter weg kann sie nicht sein
+    for (int i = 0; i < 3; ++i) { k[i] = lesen<float>(spieler, g.kamera + 4 * i); if (!(std::abs(k[i] - fuss[i]) < 160)) return false; }  // weiter weg kann sie nicht sein
     return true;
 }
 void textRoh(const void* wo, char* aus, size_t platz) {  // std::string des Spiels
@@ -234,6 +234,31 @@ int merke(Gruppe n, EXCEPTION_POINTERS* e) { g_wo[n] = reinterpret_cast<ULONGLON
 void* spielerRoh(void* kamera, const spiel::Wege& w, void*& k) { k = lesen<void*>(kamera, w.klient); return k ? ruf(k, w.spieler) : nullptr; }
 #define SICHER(gruppe, name, parameter, tun) bool name parameter { __try { tun; return true; } __except (merke(gruppe, GetExceptionInformation())) { return false; } }
 SICHER(Sicht, spielerSicher, (void* k, const spiel::Wege& w, void*& klient, void*& s), s = spielerRoh(k, w, klient))
+// Hauptobjekt des Spiels: steht als Zeiger im Klienten. Erkannt wird es daran, dass seine Funktionstabelle genau die gefundene Abfrage enthält
+std::vector<void**> g_realmPlaetze;
+int g_realmVerwaltung, g_realmWeg, g_realmStand, g_realmZahl, g_realmFeld = 0;
+bool istHauptobjekt(const void* p, const std::vector<void**>& plaetze) {
+    __try {
+        if (!p || reinterpret_cast<size_t>(p) % 8) return false;
+        const Byte* tabelle = lesen<const Byte*>(p, 0);
+        for (size_t i = 0; i < plaetze.size(); ++i) if (tabelle + 8 * signaturen::kRealmPlatz == reinterpret_cast<const Byte*>(plaetze[i])) return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    return false;
+}
+int realmRoh(const void* klient) {
+    __try {
+        const void* spiel = g_realmFeld ? lesen<void*>(klient, g_realmFeld) : nullptr;
+        if (!istHauptobjekt(spiel, g_realmPlaetze)) {
+            g_realmFeld = 0;
+            for (int a = 0x100; a < 0x400 && !g_realmFeld; a += 8) if (istHauptobjekt(spiel = lesen<void*>(klient, a), g_realmPlaetze)) g_realmFeld = a;
+            if (!g_realmFeld) return -1;
+        }
+        const void* v = lesen<void*>(spiel, g_realmVerwaltung);
+        if (!v || lesen<unsigned char>(v, g_realmWeg)) return 0;
+        const void* stand = lesen<void*>(v, g_realmStand);
+        return stand && lesen<int>(stand, g_realmZahl) ? 1 : 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+}
 SICHER(Sicht, kameraSicher, (void* klient, const float (&fuss)[3], float (&k)[3], bool& da), da = kameraRoh(klient, fuss, k))
 SICHER(Ziel, zielSicher, (void* klient, void* s, const spiel::Wege& w, RohZiel& r), zielRoh(klient, s, w, r))
 SICHER(Liste, listeSicher, (void* s, RohListe& r), listeRoh(s, r))
@@ -407,17 +432,17 @@ void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld) {
     if (sicht) {
         static int dimension = 0;
         static std::string name;
-        static int oben = 0, unten = 0, kameraFehler = 0;
+        static int oben = 0, unten = 0, kameraFehler = 0, realm = -1;
         const bool mitWelt = jetzt - weltZeit >= 500;
         RohBlick r{};
         if (gezaehlt(Sicht, blickSicher(spieler, w, mitWelt, r), jetzt) && r.da) {
-            if (mitWelt) { weltZeit = jetzt; name = r.welt; oben = r.oben; unten = r.unten; dimension = r.unten < 0 ? 0 : r.oben && r.oben <= 128 ? 1 : 2; }  // Oberwelt reicht unter 0, Nether hört bei 128 auf
+            if (mitWelt) { weltZeit = jetzt; realm = g_realmPlaetze.empty() ? -1 : realmRoh(klient); name = r.welt; oben = r.oben; unten = r.unten; dimension = r.unten < 0 ? 0 : r.oben && r.oben <= 128 ? 1 : 2; }  // Oberwelt reicht unter 0, Nether hört bei 128 auf
             float k[3]{};
             bool mitKamera = false;
             if (kameraFehler < 3) { if (kameraSicher(klient, r.fuss, k, mitKamera)) kameraFehler = 0; else { mitKamera = false; ++kameraFehler; } }
             gleiten(r.fuss);
             std::lock_guard s(g_sperre);
-            g_blick = {r.fuss[0], r.fuss[1] + 1.62f, r.fuss[2], r.drehung, r.neigung, sichtfeld, dimension, name, {r.fuss[0], r.fuss[1] + 1.62f, r.fuss[2]}, oben, unten};
+            g_blick = {r.fuss[0], r.fuss[1] + 1.62f, r.fuss[2], r.drehung, r.neigung, sichtfeld, dimension, name, {r.fuss[0], r.fuss[1] + 1.62f, r.fuss[2]}, oben, unten, realm};
             if (mitKamera) std::memcpy(g_blick.kamera, k, sizeof k);
             g_decke = dimension == 1;
             g_blickZeit = jetzt;
@@ -504,6 +529,13 @@ std::string stellen(Gruppe n) {
     if (n == Ziel) std::snprintf(b, sizeof b, "Level 0x%X, Treffer 0x%X +0x%X, Form +0x%X 0x%X, Name +0x%X, Kamera 0x%X +0x%X +0x%X", g.zielLevel, g.ziel, g.zielOrt, g.formArt, g.form, g.blockName, g.maler, g.malerSpieler, g.kamera);
     if (n == Liste) std::snprintf(b, sizeof b, "Spieler 0x%X", g.liste);
     return b;
+}
+void realmStelle(const std::vector<void**>& plaetze) {
+    g_realmPlaetze = plaetze;
+    if (plaetze.empty()) return;
+    const Byte* f = static_cast<const Byte*>(*plaetze[0]);
+    g_realmVerwaltung = zahl(f + signaturen::kRealmVerwaltung); g_realmWeg = zahl(f + signaturen::kRealmWeg); g_realmStand = f[signaturen::kRealmStand]; g_realmZahl = f[signaturen::kRealmZahl];
+    if (g_realmVerwaltung <= 0 || g_realmVerwaltung > 0x8000 || g_realmWeg <= 0 || g_realmWeg > 0x4000) g_realmPlaetze.clear();
 }
 std::string diagnose() {
     std::lock_guard s(g_sperre);

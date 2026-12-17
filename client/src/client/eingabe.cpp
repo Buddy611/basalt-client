@@ -57,6 +57,10 @@ Halt* haltFuer(int vk) {
     return nullptr;
 }
 
+std::atomic<bool> g_schwebt{false};
+std::atomic<bool> g_unten[256];
+std::bitset<256> g_beimSpiel;  // Tasten, deren Drücken das Spiel bekommen hat. Nur im Faden des Spielfensters
+bool schwebt() { return g_schwebt && g_steuert && GetTickCount64() - g_bild < 1000; }
 bool gesperrt() { return g_offen && GetTickCount64() - g_bild < 1000 && vorn(); }
 
 void melde(Ereignis e) { if (g_stand.neu.size() < 256) g_stand.neu.push_back(e); }
@@ -66,6 +70,7 @@ void klick(int nr) { g_klicks[nr].push_back(GetTickCount64()); if (g_klicks[nr].
 void taste(int vk, bool runter, bool wiederholt) {
     if (vk == VK_CONTROL || vk == VK_LCONTROL || vk == VK_RCONTROL) g_strg = runter;
     if (vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT) g_umsch = runter;
+    if (vk > 0 && vk < 256) g_unten[vk] = runter;
     if (runter && vk == VK_F12 && g_strg && g_umsch && !wiederholt) { melde({Art::Notaus}); g_offen = false; return; }
     // Nur kurzes Antippen zählt. So öffnet Großschreiben im Chat das Menü nicht.
     if (runter && !wiederholt) { g_kandidat = vk == g_taste; g_kandidatZeit = GetTickCount64(); }
@@ -138,11 +143,21 @@ LRESULT CALLBACK fensterProc(HWND w, UINT m, WPARAM a, LPARAM b) {
             case WM_CHAR: if (zu) melde({Art::Text, 0, 0, static_cast<int>(a)}); schlucken = true; break;
             case WM_INPUT: rohLesen(reinterpret_cast<HRAWINPUT>(b)); break;  // GetRawInputData unten leert sie fürs Spiel
             case WM_SETCURSOR: schlucken = LOWORD(b) == HTCLIENT; if (zu && schlucken) { g_setz(nullptr); return TRUE; } break;
-            case WM_KILLFOCUS: melde({Art::SpielHoch, 0, 0, 0}); g_stand.links = g_strg = g_umsch = g_kandidat = false; break;
+            case WM_KILLFOCUS: for (auto& t : g_unten) t = false; melde({Art::SpielHoch, 0, 0, 0}); g_stand.links = g_strg = g_umsch = g_kandidat = false; break;
         }
     }
+    const bool fliegt = !zu && schwebt();
+    if (m == WM_KEYDOWN && a < 256 && !zu && !fliegt && !haltWeg) g_beimSpiel.set(a);
+    if (m == WM_KEYUP && a < 256) g_beimSpiel.reset(a);
+    if (fliegt) {
+        for (int t = 0; t < 256; ++t) if (g_beimSpiel[static_cast<size_t>(t)]) {  // was beim Einschalten noch gedrückt war, für das Spiel loslassen
+            g_beimSpiel.reset(static_cast<size_t>(t));
+            weiter(WM_KEYUP, static_cast<WPARAM>(t), static_cast<LPARAM>(0xC0000001u) | static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(t), MAPVK_VK_TO_VSC)) << 16);
+        }
+        if (schlucken && m != WM_MOUSEMOVE && m != WM_SETCURSOR && !((m == WM_KEYDOWN || m == WM_CHAR) && a == VK_ESCAPE)) haltWeg = true;
+    }
     for (auto& h : g_halt) {
-        const int soll = h.an && !zu && steuert() && vorn() ? h.taste.load() : 0;
+        const int soll = h.an && !zu && !fliegt && steuert() && vorn() ? h.taste.load() : 0;
         const int ist = h.gesendet;
         if (soll == ist) continue;
         h.gesendet = soll;  // vor dem Senden: das Spiel kann dabei selbst neue Meldungen auslösen
@@ -167,12 +182,13 @@ BOOL WINAPI meinePos(LPPOINT p) { if (gesperrt() && p) { *p = g_zeiger; return T
 HCURSOR WINAPI meinSetz(HCURSOR c) { return gesperrt() ? std::exchange(g_spielZeiger, c) : g_setz(c); }
 UINT WINAPI meinRoh(HRAWINPUT h, UINT was, LPVOID d, PUINT n, UINT kopf) {
     const UINT r = g_roh(h, was, d, n, kopf);
-    if (was == RID_INPUT && d && r != static_cast<UINT>(-1) && r >= sizeof(RAWINPUTHEADER) && gesperrt()) {
+    if (was == RID_INPUT && d && r != static_cast<UINT>(-1) && r >= sizeof(RAWINPUTHEADER) && (gesperrt() || schwebt())) {
         auto* e = static_cast<RAWINPUT*>(d);
         if (e->header.dwType == RIM_TYPEMOUSE) {
-            auto& m = e->data.mouse; m.lLastX = m.lLastY = 0; m.usFlags = MOUSE_MOVE_RELATIVE; m.usButtonData = 0;
+            auto& m = e->data.mouse; m.usButtonData = 0;
+            if (gesperrt()) { m.lLastX = m.lLastY = 0; m.usFlags = MOUSE_MOVE_RELATIVE; }
             m.usButtonFlags &= RI_MOUSE_LEFT_BUTTON_UP | RI_MOUSE_RIGHT_BUTTON_UP | RI_MOUSE_MIDDLE_BUTTON_UP | RI_MOUSE_BUTTON_4_UP | RI_MOUSE_BUTTON_5_UP;
-        } else if (e->header.dwType == RIM_TYPEKEYBOARD && !(e->data.keyboard.Flags & RI_KEY_BREAK)) {
+        } else if (e->header.dwType == RIM_TYPEKEYBOARD && !(e->data.keyboard.Flags & RI_KEY_BREAK) && (gesperrt() || e->data.keyboard.VKey != VK_ESCAPE)) {
             e->data.keyboard.VKey = 0xFF; e->data.keyboard.MakeCode = 0; e->data.keyboard.Message = 0;
         }
     }
@@ -231,8 +247,8 @@ bool STDMETHODCALLTYPE meinGiMausAlt(void* r, void* ziel) {
     std::lock_guard l(g_giSperre);
     auto& m = g_maeuse[{0, g}]; auto& s = *static_cast<MausAlt*>(ziel);
     const bool zoomt = g_radUns && steuert();
-    for (int i = 0; i < 4; ++i) m.weg[i].lies(s.weg[i], zu || (i > 1 && zoomt), i < 2 && zoomt ? g_tempo.load() : 1);
-    knoepfe(m, s.knoepfe, zu);
+    for (int i = 0; i < 4; ++i) m.weg[i].lies(s.weg[i], zu || (i > 1 && (zoomt || schwebt())), i < 2 && zoomt ? g_tempo.load() : 1);
+    knoepfe(m, s.knoepfe, zu || schwebt());
     return true;
 }
 bool STDMETHODCALLTYPE meinGiMausNeu(void* r, void* ziel) {
@@ -243,21 +259,22 @@ bool STDMETHODCALLTYPE meinGiMausNeu(void* r, void* ziel) {
     auto& m = g_maeuse[{1, g}]; auto& s = *static_cast<MausNeu*>(ziel);
     const bool zoomt = g_radUns && steuert();
     for (int i = 0; i < 2; ++i) {
-        m.weg[i].lies(s.weg[i], zu, zoomt ? g_tempo.load() : 1); m.weg[i + 2].lies(s.rad[i], zu || zoomt);
+        m.weg[i].lies(s.weg[i], zu, zoomt ? g_tempo.load() : 1); m.weg[i + 2].lies(s.rad[i], zu || zoomt || schwebt());
         if (zu) s.ort[i] = m.ort[i]; else m.ort[i] = s.ort[i];  // Platz auf dem Bildschirm: danach wieder der echte
     }
-    knoepfe(m, s.knoepfe, zu);
+    knoepfe(m, s.knoepfe, zu || schwebt());
     return true;
 }
 uint32_t giTasten(int neu, void* r, GameInputKeyState (&aus)[64]) {
     GameInputKeyState alle[64];
     const uint32_t n = std::min(g_giTasten[neu](r, 64, alle), 64u);
-    const bool zu = gesperrt();
+    const bool fliegt = !gesperrt() && schwebt(), zu = gesperrt() || fliegt;
     std::lock_guard l(g_giSperre);
     std::bitset<256> jetzt;
     for (uint32_t i = 0; i < n; ++i) jetzt.set(alle[i].virtualKey);
     g_giGehalten = zu ? g_giGehalten | jetzt : g_giGehalten & jetzt;
     uint32_t m = 0;
+    if (fliegt) { g_giGehalten.reset(VK_ESCAPE); for (uint32_t i = 0; i < n; ++i) if (alle[i].virtualKey == VK_ESCAPE) aus[m++] = alle[i]; }
     for (uint32_t i = 0; i < n && !zu; ++i) {
         const bool rechts = alle[i].virtualKey == VK_SHIFT && alle[i].scanCode == 0x36;
         if (steuert() && (rechts ? VK_RSHIFT : alle[i].virtualKey) == g_taste) continue;
@@ -389,6 +406,8 @@ void halten(int nr, int taste) {
     h.taste = taste;
     if (g_fenster) PostMessageW(g_fenster, WM_NULL, 0, 0);
 }
+void schweben(bool an) { if (g_schwebt.exchange(an) != an && g_fenster) PostMessageW(g_fenster, WM_NULL, 0, 0); }
+bool unten(int vk) { return vk > 0 && vk < 256 && g_unten[vk]; }
 bool gehalten(int nr) { return g_halt[nr].an; }
 bool vorn() { const HWND v = GetForegroundWindow(); return v && (v == g_fenster || g_test); }
 int klicks(int nr) {

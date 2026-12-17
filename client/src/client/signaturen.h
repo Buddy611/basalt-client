@@ -128,6 +128,17 @@ constexpr const char* kTagListe = "48 8D 4B 40 31 C0 80 7B 68 09 48 0F 44 C1";
 // Hinweistext neben dem Mauszeiger, läuft in jedem Bild
 constexpr const char* kHinweis = "49 8B 41 40 80 B8 80 04 00 00 00 74 07 31 C0 E9 ?? ?? ?? ?? 48 89 CE 4C 89 C1 4C 89 C3 48 89 D7 4D 89 CF E8";
 constexpr const char* kHinweisText = "4C 8D 7E ?? 4C 8B 46 ?? 48 8B 7E ?? 4D 89 FC 48 83 FF 10 72";
+// --- Freecam, gefunden in 1.26.71.1. kSichtfeld steht auf Platz 6 einer Tabelle: alles, was die Kamera beim Spiel erfragt ---
+// Platz 2: Ort der Figur, an der die Kamera hängt (zwischen zwei Takten gerechnet). Platz 14: Strahl von A nach B, liefert den ersten Block
+constexpr int kTabelleSicht = 6, kTabelleOrt = 2, kTabelleStrahl = 14;
+constexpr const char* kOrtAnfang = "0F 28 F3 48 89 D6 C6 42 0C 00";
+constexpr const char* kOrtEnde = "F3 0F 10 45 D8 F2 0F 10 4D D0 F2 0F 11 0E F3 0F 11 46 08 80 7E 0C 00 75 04 C6 46 0C 01";
+constexpr const char* kStrahlAnfang = "4C 89 CB 4C 89 C7 48 89 D6 48 8B 49 08 48 8B 01 48 8B 40 60 FF 15";
+constexpr const char* kStrahlEnde = "8B 84 24 BC 00 00 00 89 46 08 48 8B 84 24 B4 00 00 00 48 89 06 C6 46 0C 01";
+// Steht man in einem Realm? Minecrafts eigene Abfrage (Platz 102 im Hauptobjekt des Spiels) wird nicht gerufen, nur gefunden: daraus die Abstände.
+// Hauptobjekt -> Verwaltung der Mitspieler -> „nicht verbunden“ (Byte), Stand -> Zahl, 0 = kein Realm
+constexpr const char* kRealm = "56 57 48 83 EC 28 48 8B 81 ?? ?? ?? ?? 48 85 C0 74 09 80 B8 ?? ?? ?? ?? 00 74 04 31 C0 EB 2B 48 8B 70 ?? 48 89 F1 E8 ?? ?? ?? ?? 85 C0 75 22 81 7E 4C FF FF FF 7F 74 23 83 7E ?? 00 40 0F 95 C7";
+constexpr int kRealmVerwaltung = 9, kRealmWeg = 20, kRealmStand = 34, kRealmZahl = 58, kRealmPlatz = 102;
 constexpr int kHinweisFeld = 3, kHinweisLaenge = 7, kHinweisPlatz = 11;
 
 }  // namespace signaturen

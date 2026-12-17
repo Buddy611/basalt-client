@@ -17,13 +17,15 @@ struct Effekt { int id = 0, dauer = 0, stufe = 0; };                            
 // Auge des Spielers, Blick in Grad (Drehung 0 = Süden, Neigung nach unten positiv), Sichtfeld senkrecht in Bogenmaß
 struct Blick { float x = 0, y = 0, z = 0, drehung = 0, neigung = 0, sichtfeld = 1; int dimension = 0; std::string welt;
     float kamera[3]{};                            // Ort der Kamera, stimmt auch beim Blick von außen
-    int oben = 0, unten = 0; };                   // Grenzen der Dimension
+    int oben = 0, unten = 0;
+    int realm = -1; };                            // 1 = Realm, 0 = nein, -1 = nicht erkennbar                   // Grenzen der Dimension
 // Block, auf den man zeigt: Ort, Seite (0 unten, 1 oben, 2 Norden, 3 Süden, 4 Westen, 5 Osten), Umriss in der Welt (kleinste, größte Ecke)
 struct Zielblock { int ort[3]{}, seite = 0; float umriss[6]{}; std::string name;
     bool frei[6]{};                               // Seiten ohne verdeckenden Nachbarn: -x, +x, unten, oben, -z, +z
 };
 
 void suchen(const unsigned char* basis, bool dimensionDa);  // Muster suchen, von spiel::suchen gerufen
+void realmStelle(const std::vector<void**>& plaetze);      // Plätze der Abfrage „Realm?“ in den Funktionstabellen, leer = nicht gefunden
 const std::string& fehler(Gruppe g);              // leer = alles gefunden
 void an(Gruppe g, bool an);                       // nur was an ist, wird gelesen
 void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld);  // im Haken, jedes Bild

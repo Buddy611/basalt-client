@@ -104,6 +104,7 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("waypoints", "Waypoints", false, lesbar(welt::Sicht), spiel::sichtfeldEinhaengen);
     teil("minimap", "Minimap", false, lesbar(welt::Karte), spiel::sichtfeldEinhaengen);
     teil("freelook", "Freelook", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::freelookDa(g); }, spiel::freelookEinhaengen);
+    teil("freecam", "Freecam", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::freecamDa(g) && (g = welt::fehler(welt::Sicht)).empty(); }, spiel::freecamEinhaengen);
     teil("f3", "F3 Screen", false, lesbar(welt::Sicht), spiel::ortEinhaengen);
     teil("playerlist", "Player List", false, lesbar(welt::Liste), spiel::sichtfeldEinhaengen);
     teil("outline", "Block Outline", false, lesbar(welt::Ziel), spiel::sichtfeldEinhaengen);

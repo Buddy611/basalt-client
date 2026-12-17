@@ -25,6 +25,8 @@ bool vorn();                       // Spielfenster im Vordergrund?
 constexpr int kHalten = 2;         // 0 Rennen, 1 Schleichen
 void halten(int nr, int taste);    // jedes Bild: diese Taste (VK, ohne links/rechts) schaltet um statt gehalten zu werden. 0 = aus, lässt los
 bool gehalten(int nr);             // gerade für den Spieler gedrückt?
+void schweben(bool an);            // Freecam: Tasten und Klicks bekommt das Spiel nicht, nur Umsehen, Esc und F11 gehen weiter
+bool unten(int vk);                // echte Taste gerade gedrückt?
 int klicks(int taste);             // Klicks in der letzten Sekunde: 0 links, 1 rechts
 
 }  // namespace eingabe

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <mutex>
+#include <utility>
 #include "shulker.h"
 #include "signaturen.h"
 #include "suche.h"
@@ -163,6 +164,101 @@ void __fastcall meineFigur(void* selbst, void* spiel) {
     if (GetTickCount64() - g_frei >= kNachlauf) g_figur(selbst, spiel);
 }
 
+// ---------- Freecam ----------
+using OrtFn = float*(__fastcall*)(void*, float*, void*, float);  // aus: x y z, dann ein Byte „vorhanden“
+using StrahlFn = float*(__fastcall*)(void*, float*, const float*, const float*);
+OrtFn g_kameraOrt;
+void** g_kameraTabelle = nullptr;
+std::atomic<unsigned> g_fragenKamera{0};
+std::mutex g_flugSperre;  // schützt alles Folgende
+Flug g_flug;
+ULONGLONG g_flugZeit = 0;
+float g_weg[3]{};         // Verschiebung der Kamera
+std::string g_flugEnde;
+std::atomic<bool> g_flugKaputt{false};
+constexpr float kAbstand = .35f;  // so weit bleibt die Kamera von Blöcken weg
+
+// Wie weit kommt man von p aus auf dieser Achse? false = Zugriff fehlgeschlagen
+bool strahlSicher(void* selbst, const float* p, int achse, float& d) {
+    __try {
+        const auto strahl = reinterpret_cast<StrahlFn>(g_kameraTabelle[signaturen::kTabelleStrahl]);
+        const float richtung = d < 0 ? -1.f : 1.f;
+        const int u = (achse + 1) % 3, v = (achse + 2) % 3;
+        float frei = std::abs(d);
+        for (int i = 0; i < 5; ++i) {  // Mitte und vier Ecken, damit die Kamera nicht halb in einer Kante steckt
+            float von[4]{p[0], p[1], p[2], 0}, bis[4], aus[8]{};
+            if (i) { von[u] += i & 1 ? .2f : -.2f; von[v] += i & 2 ? .2f : -.2f; }
+            std::memcpy(bis, von, sizeof bis);
+            bis[achse] += d + richtung * kAbstand;
+            strahl(selbst, aus, von, bis);
+            if (*(reinterpret_cast<const Byte*>(aus) + 12) && std::abs(aus[achse]) < 1e8f) frei = std::min(frei, std::max(0.f, std::abs(aus[achse] - von[achse]) - kAbstand));
+        }
+        d = richtung * frei;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+void fliege(void* selbst, float* aus) {
+    static bool lief = false;
+    static float start[3];
+    static ULONGLONG beginn = 0;
+    static LARGE_INTEGER vorher{};
+    std::lock_guard s(g_flugSperre);
+    const ULONGLONG jetzt = GetTickCount64();
+    LARGE_INTEGER z, takt;
+    QueryPerformanceCounter(&z);
+    QueryPerformanceFrequency(&takt);
+    const float dt = std::min(.05f, static_cast<float>(z.QuadPart - vorher.QuadPart) / static_cast<float>(takt.QuadPart));
+    vorher = z;
+    if (!g_flug.an || g_flugKaputt || jetzt - g_flugZeit > 250) { lief = false; return; }
+    float fuss[3], drehung;
+    {
+        std::lock_guard o(g_ortSperre);
+        if (!g_ortZeit || jetzt - g_ortZeit > 1000) return;
+        fuss[0] = g_ort.x; fuss[1] = g_ort.y; fuss[2] = g_ort.z; drehung = g_ort.drehung * .0174533f;
+    }
+    for (int i = 0; i < 3; ++i) if (!(std::abs(aus[i] - fuss[i]) < 6)) return;  // Kamera hängt gerade an etwas anderem
+    if (!lief) { lief = true; beginn = jetzt; std::memset(g_weg, 0, sizeof g_weg); }
+    if (jetzt - beginn < 500) std::memcpy(start, fuss, sizeof start);  // beim Einschalten rutscht man noch ein Stück
+    if (std::hypot(fuss[0] - start[0], fuss[2] - start[2]) > .6f || std::abs(fuss[1] - start[1]) > .6f) { g_flug.an = lief = false; g_flugEnde = "Off, you were moved"; return; }
+    const float si = std::sin(drehung), co = std::cos(drehung), lang = std::max(1.f, std::hypot(g_flug.rechts, g_flug.vor)), w = g_flug.tempo * dt;
+    const float schritt[3]{(-si * g_flug.vor - co * g_flug.rechts) / lang * w, g_flug.hoch * w, (co * g_flug.vor - si * g_flug.rechts) / lang * w};
+    auto laenge = [](const float* v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); };
+    for (int i : {0, 2, 1}) {
+        float d = schritt[i];
+        if (std::abs(d) < 1e-5f) continue;
+        const float p[3]{aus[0] + g_weg[0], fuss[1] + 1.62f + g_weg[1], aus[2] + g_weg[2]};
+        if (g_flug.waende && !strahlSicher(selbst, p, i, d)) { g_flugKaputt = true; lief = false; return; }
+        float neu[3]{g_weg[0], g_weg[1], g_weg[2]};
+        neu[i] += d;
+        if (laenge(neu) <= g_flug.weite || laenge(neu) < laenge(g_weg)) g_weg[i] = neu[i];
+    }
+    for (int i = 0; i < 3; ++i) aus[i] += g_weg[i];
+}
+float* __fastcall meinKameraOrt(void* selbst, float* aus, void* figur, float anteil) {
+    float* r = g_kameraOrt(selbst, aus, figur, anteil);
+    ++g_fragenKamera;
+    if (*(reinterpret_cast<const Byte*>(aus) + 12)) fliege(selbst, aus);
+    return r;
+}
+// Die Plätze werden nur benutzt, wenn beide Funktionen genau so aussehen wie erwartet
+Fund kameraFinden(const Byte* basis, const Fund& sichtfeld) {
+    Fund f;
+    f.fehler = "camera not found in this Minecraft version";
+    if (sichtfeld.plaetze.size() != 1) return f;
+    void** t = sichtfeld.plaetze[0] - signaturen::kTabelleSicht;
+    const auto* nt = kopf(basis);
+    auto passt = [&](int platz, std::initializer_list<const char*> sig) {
+        const Byte* p = static_cast<const Byte*>(t[platz]);
+        if (p < basis || p + 0x180 > basis + nt->OptionalHeader.SizeOfImage) return false;
+        for (auto* m : sig) if (treffer({p, p + 0x180}, muster(m), 1).empty()) return false;
+        return true;
+    };
+    if (!passt(signaturen::kTabelleOrt, {signaturen::kOrtAnfang, signaturen::kOrtEnde}) || !passt(signaturen::kTabelleStrahl, {signaturen::kStrahlAnfang, signaturen::kStrahlEnde})) return f;
+    f.plaetze.push_back(t + signaturen::kTabelleOrt);
+    f.fehler.clear();
+    return f;
+}
+
 }  // namespace
 
 Fund finde(const Byte* basis, const char* sig, size_t hoechstens, bool (*pruefe)(const Byte*)) {
@@ -201,7 +297,10 @@ void einhaengen(const Fund& f, void* neu, void** alt) {
 
 Funde suchen(const unsigned char* basis) {
     Funde f{finde(basis, signaturen::kSichtfeld, 1, gradPruefen), finde(basis, signaturen::kHelligkeit, 4, nullptr), finde(basis, signaturen::kKreuz, 1, kreuzPruefen),
-            finde(basis, signaturen::kAnsicht, 4, nullptr), finde(basis, signaturen::kFigur, 1, nullptr), {}};
+            finde(basis, signaturen::kAnsicht, 4, nullptr), finde(basis, signaturen::kFigur, 1, nullptr), {}, {}, {}};
+    f.kameraOrt = kameraFinden(basis, f.sichtfeld);
+    f.realm = finde(basis, signaturen::kRealm, 2, nullptr);
+    welt::realmStelle(f.realm.plaetze);
     f.wege = wegeFinden(basis, f.sichtfeld.plaetze.empty() ? nullptr : static_cast<const Byte*>(*f.sichtfeld.plaetze[0]));
     welt::suchen(basis, f.wege.biom != nullptr);
     shulker::suchen(basis);
@@ -235,6 +334,23 @@ void freelookEinhaengen() {
     einhaengen(g_funde.ansicht, reinterpret_cast<void*>(meineAnsicht), reinterpret_cast<void**>(&g_ansicht));
     einhaengen(g_funde.figur, reinterpret_cast<void*>(meineFigur), reinterpret_cast<void**>(&g_figur));
 }
+bool freecamDa(std::string& grund) { return ortDa(grund) && (grund = g_funde.kameraOrt.fehler).empty(); }
+void freecamEinhaengen() {
+    g_flugKaputt = false;
+    ortEinhaengen();
+    g_kameraTabelle = g_funde.kameraOrt.plaetze[0] - signaturen::kTabelleOrt;
+    einhaengen(g_funde.kameraOrt, reinterpret_cast<void*>(meinKameraOrt), reinterpret_cast<void**>(&g_kameraOrt));
+}
+void freecam(const Flug& f) {
+    std::lock_guard s(g_flugSperre);
+    g_flug = f;
+    g_flugZeit = GetTickCount64();
+}
+std::string freecamEnde() {
+    if (g_flugKaputt) throw std::exception("asking the game for blocks failed");
+    std::lock_guard s(g_flugSperre);
+    return std::exchange(g_flugEnde, {});
+}
 void freelook(bool an) { if (an) g_frei = GetTickCount64(); }
 int ansicht() { return g_ansichtEcht; }
 bool freelookLaeuft() { return GetTickCount64() - g_frei < kNachlauf; }
@@ -244,7 +360,7 @@ void zoom(float f) { g_zeit = GetTickCount64(); g_zoom = f; }
 void helligkeit(float w) { g_hell = w; }
 std::string diagnose() {
     char b[320];
-    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Ort %u-mal gelesen%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_orte.load(),
+    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Kamera %u-mal, Ort %u-mal gelesen%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_fragenKamera.load(), g_orte.load(),
                   g_ortKaputt ? " (abgebrochen)" : "", biomDa() ? "" : ", Biom nicht gefunden");
     return b;
 }

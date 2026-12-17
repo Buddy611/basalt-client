@@ -83,6 +83,23 @@ std::string thema() {
     std::string s;
     return version(v, &o) && dateien::lesen(o + L"\\farben\\aktiv.txt", s) ? s : "";
 }
+// Die laufende Welt hält Minecraft zum Schreiben offen. Beitreten (Server, Realm, Freunde) legt hier nichts an
+bool eigeneWelt() {
+    for (auto& n : ordnerIn(nutzerOrdner())) for (auto& w : ordnerIn(n + L"\\games\\com.mojang\\minecraftWorlds")) for (auto* art : {L"\\db\\MANIFEST-*", L"\\db\\*.log"}) {
+        WIN32_FIND_DATAW d;
+        const HANDLE s = FindFirstFileW((w + art).c_str(), &d);
+        if (s == INVALID_HANDLE_VALUE) continue;
+        bool offen = false;
+        do {
+            const HANDLE h = CreateFileW((w + L"\\db\\" + d.cFileName).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+            if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+            else offen = GetLastError() == ERROR_SHARING_VIOLATION;
+        } while (!offen && FindNextFileW(s, &d));
+        FindClose(s);
+        if (offen) return true;
+    }
+    return false;
+}
 std::wstring optionenDatei() { const std::wstring o = kontoOrdner(); return o.empty() ? o : o + L"options.txt"; }
 bool schalten(bool an, const std::string& thema, std::string& grund) {
     json::Wert v, l;

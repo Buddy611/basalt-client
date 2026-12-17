@@ -19,13 +19,26 @@ extern "C" __declspec(dllimport) BOOL WINAPI WTSRegisterSessionNotification(HWND
 // Nachgebautes Spiel -> Spieler -> Dimension -> Biom, mit den Abständen aus 1.26.71.1
 static float g_koerper[8], g_drehung[2];
 static unsigned char g_spieler[0x700], g_biom[0x200], g_weltDing[0x100];
-static void* g_tabSpiel[0x200], *g_tabWelt[0x40], *g_spiel[1]{g_tabSpiel}, *g_kamera[2]{nullptr, g_spiel};
+static void* g_tabSpiel[0x200], *g_tabWelt[0x40], *g_spiel[0x90]{g_tabSpiel}, *g_kamera[2]{nullptr, g_spiel};
 static bool g_inWelt = false; static int g_biomOrt[3];
 static void* holeSpieler(void*) { return g_inWelt ? g_spieler : nullptr; }
 static void* holeWelt(void* w) { return w; }
 extern "C" void* attrappeBiom(void*, const int* ort) { std::memcpy(g_biomOrt, ort, sizeof g_biomOrt); return g_biom; }
 extern "C" bool attrappeGueltig() { return true; }
 template <class T> static void setzeFeld(void* p, int a, T w) { std::memcpy(static_cast<unsigned char*>(p) + a, &w, sizeof w); }
+// Kamera für die Freecam: Wand bei x = g_wand, Boden bei y = Füße. Prüft, dass alle Angaben ankommen
+extern "C" { extern void* volatile tabelleKamera[]; extern void* volatile tabelleRealm[]; }
+static unsigned char g_hauptobjekt[0x1700], g_verwaltung[0x200], g_stand[0x80];
+static float g_wand = 1e9f, g_boden = -1e9f; static bool g_strahlKaputt = false, g_kameraFalsch = false;
+extern "C" float* kameraOrt(void*, float* aus, void* figur, float anteil) {
+    g_kameraFalsch |= figur != reinterpret_cast<void*>(0x5678) || anteil != .25f;
+    aus[0] = (g_koerper[0] + g_koerper[3]) / 2; aus[1] = g_koerper[1] + 1.62f; aus[2] = (g_koerper[2] + g_koerper[5]) / 2; reinterpret_cast<unsigned char*>(aus)[12] = 1; return aus; }
+extern "C" float* kameraStrahl(void*, float* aus, const float* von, const float* bis) {
+    if (g_strahlKaputt) *reinterpret_cast<volatile int*>(16) = 0;
+    auto* da = reinterpret_cast<unsigned char*>(aus) + 12; std::memcpy(aus, bis, 12); *da = 0;
+    if (von[0] < g_wand && bis[0] >= g_wand) { aus[0] = g_wand; *da = 1; } if (von[1] > g_boden && bis[1] <= g_boden) { aus[1] = g_boden; *da = 1; } return aus; }
+static float g_kameraJetzt[4];
+static void kameraFragen() { reinterpret_cast<float*(*)(void*, float*, void*, float)>(tabelleKamera[2])(g_kamera, g_kameraJetzt, reinterpret_cast<void*>(0x5678), .25f); }
 extern "C" { extern void* volatile tabelleSicht; extern void* volatile tabelleHell; extern void* volatile tabelleKreuz; extern int volatile zaehlKreuz; }  // spielattrappe.asm
 
 // Nachgebaute Items, Effekte und Landschaft, mit den Abständen aus 1.26.71.1
@@ -292,7 +305,17 @@ int main(int n, char** arg) {
             static std::string ganz; ganz = "\xC2\xA7" "fShulker Box\xC2\xA7r\n" + aus + "\n"; std::memcpy(g_hinweisDing + 0x10, &ganz, sizeof ganz); bilder(3); }
         else if (b == "weltname") { std::string a; int o, u; i >> a >> o >> u; weltName(a, o, u); }
         else if (b == "neigung") i >> g_drehung[0];
-        else if (b == "laufe") { int m; i >> m; const ULONGLONG t = GetTickCount64(); while (GetTickCount64() - t < static_cast<ULONGLONG>(m)) { float ist[2]; reinterpret_cast<float*(*)(void*, float*)>(tabelleSicht)(g_kamera, ist); bilder(1); } }
+        else if (b == "wand") i >> g_wand >> g_boden;
+        else if (b == "realm") {  // Zahl, 0 = kein Realm; "realm kaputt" = Lesen schlägt fehl
+            std::string a; i >> a; const void* tab = const_cast<void**>(tabelleRealm); std::memcpy(g_hauptobjekt, &tab, 8); setzeFeld<void*>(g_hauptobjekt, 0x1688, a == "kaputt" ? reinterpret_cast<void*>(16) : g_verwaltung);
+            setzeFeld<void*>(g_verwaltung, 0x68, g_stand); setzeFeld<int>(g_stand, 0x58, a == "kaputt" ? 1 : std::stoi(a)); g_spiel[0x1D0 / 8] = g_hauptobjekt; }
+        else if (b == "strahlkaputt") g_strahlKaputt = true;
+        else if (b == "schiebe") { float v[3]; for (float& w : v) i >> w; for (int j = 0; j < 6; ++j) g_koerper[j] += v[j % 3]; }
+        else if (b == "kamera") {  // x y z: Kamera steht (auf 0,1 genau) dort gegenüber den Augen. "-" = egal
+            kameraFragen(); std::string soll; bool gut = !g_kameraFalsch; const float a[3]{(g_koerper[0] + g_koerper[3]) / 2, g_koerper[1] + 1.62f, (g_koerper[2] + g_koerper[5]) / 2};
+            for (int j = 0; j < 3; ++j) { i >> soll; const float w = g_kameraJetzt[j] - a[j]; if (soll == "+") gut &= w > 1; else if (soll != "-") gut &= std::abs(w - std::stof(soll)) < std::max(.1f, std::abs(std::stof(soll)) * .01f); }
+            std::printf("%s: Kamera %.2f %.2f %.2f%s (soll %s)\n", gut ? "ok" : "FEHLER", g_kameraJetzt[0] - a[0], g_kameraJetzt[1] - a[1], g_kameraJetzt[2] - a[2], g_kameraFalsch ? " Angaben falsch" : "", z.c_str() + 7); }
+        else if (b == "laufe") { int m; i >> m; const ULONGLONG t = GetTickCount64(); while (GetTickCount64() - t < static_cast<ULONGLONG>(m)) { float ist[2]; kameraFragen(); reinterpret_cast<float*(*)(void*, float*)>(tabelleSicht)(g_kamera, ist); bilder(1); } }
         else if (b == "biomort") { int v[3]; for (int& w : v) i >> w; const bool ok = !std::memcmp(v, g_biomOrt, sizeof v); std::printf("%s: Biom gefragt bei %d %d %d\n", ok ? "ok" : "FEHLER", g_biomOrt[0], g_biomOrt[1], g_biomOrt[2]); }
         else if (b == "seite") {  // Play-Bildschirm öffnen wie das Spiel: "unser" oder "original" soll kommen, Größe muss zum Inhalt passen
             std::string soll; i >> soll; wchar_t p[MAX_PATH]; GetModuleFileNameW(nullptr, p, MAX_PATH); std::wstring o = p; o = o.substr(0, o.find_last_of(L'\\')) + L"/data/gui/dist/hbui/index.html";

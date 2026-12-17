@@ -62,11 +62,12 @@ Modul g_module[]{
     {"playerlist", "Player List", "Hold a key to see who is in the world", atlas::liste, atlas::liste_klein, 0, false, false, true},
     {"outline", "Block Outline", "Colored frame around the block you look at", atlas::rahmen, atlas::rahmen_klein, 0, false, false, true},
     {"shulker", "Shulker Preview", "Point at a shulker box to see what is inside", atlas::shulker, atlas::shulker_klein, 0, false, false, true},
+    {"freecam", "Freecam", "Fly the camera around, you stay where you are", atlas::flug, atlas::flug_klein, 0, false, false, true, true},
     {"sprint", "Toggle Sprint", "Press your sprint key once to keep sprinting", atlas::rennen, atlas::rennen_klein, 474, false, true, true},
     {"sneak", "Toggle Sneak", "Press your sneak key once to keep sneaking", atlas::schleichen, atlas::schleichen_klein, 516, false, true, true},
 };
-constexpr int kAnzahl = 20, kOrt = 3, kZoom = 4, kHell = 5, kUhr = 6, kKreuz = 7, kRuestung = 8, kZaehler = 9, kEffekte = 10, kWege = 11, kKarte = 12, kFrei = 13, kF3 = 14, kListe = 15, kUmriss = 16, kShulker = 17, kRennen = 18,
-              kAussehen = 20, kMenueTaste = 21, kSicher = 22, kJava = 23, kSpielen = 24, kWerbung = 25, kUpdate = 26;
+constexpr int kAnzahl = 21, kOrt = 3, kZoom = 4, kHell = 5, kUhr = 6, kKreuz = 7, kRuestung = 8, kZaehler = 9, kEffekte = 10, kWege = 11, kKarte = 12, kFrei = 13, kF3 = 14, kListe = 15, kUmriss = 16, kShulker = 17, kFlug = 18, kRennen = 19,
+              kAussehen = 21, kMenueTaste = 22, kSicher = 23, kJava = 24, kSpielen = 25, kWerbung = 26, kUpdate = 27;
 static_assert(std::size(g_module) == kAnzahl);
 
 struct ZoomWerte { int taste = 'C', staerke = 4; bool halten = true, weich = true, ruhig = true; } g_zoom;
@@ -88,6 +89,8 @@ struct F3Werte { int taste = VK_F3, groesse = 100; bool allein = true; } g_f3;  
 struct ListeWerte { int taste = VK_TAB, groesse = 100; bool zahl = true; } g_liste;
 struct UmrissWerte { int dick = 3, deckkraft = 100; unsigned farbe = 0xFFFFFF; bool regenbogen = false; int tempo = 5; } g_umriss;
 int g_shulkerGroesse = 100;
+struct FlugWerte { int taste = 'G', tempo = 10, weite = 48; } g_flug;
+bool g_flugAn = false, g_flugHinweis = false;  // Hinweis schon einmal gezeigt?
 bool g_freiAn = false, g_f3An = false, g_listeAn = false;
 ULONGLONG g_spielStart = 0;
 // Toggle Sprint/Sneak benutzen die Taste, die in Minecraft eingestellt ist. Geht das nicht, steht der Grund dabei
@@ -245,6 +248,11 @@ void merken() {
     mk["ort"] = json::Wert(g_karte.ort);
     mk["punkte"] = json::Wert(g_karte.punkte);
     mk["bloecke"] = json::Wert(g_karte.bloecke);
+    auto& fl = g_einst["teile"]["freecam"];
+    fl["flugtaste"] = json::Wert(g_flug.taste);
+    fl["tempo"] = json::Wert(g_flug.tempo);
+    fl["weite"] = json::Wert(g_flug.weite);
+    fl["hinweis"] = json::Wert(g_flugHinweis);
     auto& fr = g_einst["teile"]["freelook"];
     fr["blicktaste"] = json::Wert(g_frei.taste);
     fr["halten"] = json::Wert(g_frei.halten);
@@ -902,7 +910,7 @@ Farbe regenbogen(float w, float a) {  // w = Stelle im Farbkreis, 1 = einmal her
 void umrissMalen(Leinwand& l, float B, float H) {
     welt::Blick b;
     welt::Zielblock z;
-    if (!blickPasst() || !welt::blick(b) || !welt::ziel(z)) return;
+    if (g_flugAn || !blickPasst() || !welt::blick(b) || !welt::ziel(z)) return;
     const Kamera kam(b, B, H);
     constexpr float kNah = .05f, kLuft = .003f;
     float e[6];
@@ -1213,7 +1221,7 @@ float karten(Leinwand& l, float x, float y) {
     };
     const Seite seite = g_seite;
     if (seite != Seite::Client || !s.empty())
-        for (int i = 0; i < kAnzahl; ++i) if (seite != Seite::Hud || g_module[i].hud || i == kKreuz || (i >= kWege && i <= kShulker) || !s.empty()) {
+        for (int i = 0; i < kAnzahl; ++i) if (seite != Seite::Hud || g_module[i].hud || i == kKreuz || (i >= kWege && i <= kFlug) || !s.empty()) {
             const std::string g = defektGrund(g_module[i].id);
             eine(g_module[i].gross, g_module[i].name, !g.empty() ? "Click to try again: " + g : i >= kRennen && !g_umschalter[i - kRennen].grund.empty() ? g_umschalter[i - kRennen].grund : g_module[i].text, zustand(g_module[i]), i);
         }
@@ -1452,6 +1460,10 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
         z.haken("Rainbow", g_umriss.regenbogen);
         if (g_umriss.regenbogen) z.regler("Rainbow Speed", g_umriss.tempo, 1, 20, 1, 5);
         else z.farbe("Color", g_umriss.farbe, {0xFFFFFF, 0x111111, 0xFFD84A, 0x10B981, 0x00B9E8, 0x4F8EFF, 0xEC4899, 0xEF4444});
+    } else if (g_offen == kFlug) {
+        z.taste("Freecam Key", g_flug.taste, false);
+        z.regler("Speed (Blocks per Second)", g_flug.tempo, 2, 40, 1, 10);
+        z.regler("Range", g_flug.weite, 16, 96, 8, 48);
     } else if (g_offen == kShulker) {
         z.regler("Size", g_shulkerGroesse, 50, 150, 10, 100);
     } else if (g_offen < kAussehen) {
@@ -1637,6 +1649,7 @@ void zuruecksetzen() {
         if (g_offen == kListe) g_liste = {};
         if (g_offen == kUmriss) g_umriss = {};
         if (g_offen == kShulker) g_shulkerGroesse = 100;
+        if (g_offen == kFlug) g_flug = {};
         if (g_offen >= kRennen) g_umschalter[g_offen - kRennen].zeigen = true;
     }
     else if (g_offen == kAussehen) { const int t = g_aus.taste; g_aus = {}; g_aus.taste = t; setzeThema(0); }
@@ -1804,6 +1817,27 @@ void buchstabe(int c) {
     }
 }
 // ---------- Beim Spielen: Hotkeys, Zoom, Fullbright ----------
+// Freecam zeigt mehr, als man sonst sieht. Auf fremden Welten entscheidet deshalb der Besitzer: [freecam] im Namen der Welt
+void flugSchalten() {
+    if (g_flugAn) { g_flugAn = false; return; }
+    welt::Blick b;
+    if (!welt::blick(b)) return;
+    std::string n = b.welt;
+    for (char& c : n) if (c >= 'A' && c <= 'Z') c += 32;
+    const bool name = n.find("[freecam]") != std::string::npos, eigen = packs::eigeneWelt(), frei = name || eigen || b.realm == 1;
+    dateien::log(dateien::datenOrdner(), std::string("Freecam ") + (frei ? "erlaubt" : "gesperrt") + ": Welt \"" + b.welt + "\", [freecam] im Namen " + (name ? "ja" : "nein") + ", eigene Welt " + (eigen ? "ja" : "nein") + ", Realm " + (b.realm < 0 ? "nicht erkennbar" : b.realm ? "ja" : "nein"));
+    if (!frei) { melde("Freecam locked", "Needs [freecam] in name", &atlas::flug_klein); return; }
+    g_flugAn = true;
+    melde("Freecam", g_flugHinweis ? "Same key to go back" : "Only if the owner agrees", &atlas::flug_klein);
+    if (!g_flugHinweis) { g_flugHinweis = true; merken(); }
+}
+void flugWerte() {
+    if (!g_flugAn) { spiel::freecam({}); return; }
+    auto richtung = [](int plus, int minus) { return static_cast<float>(eingabe::unten(plus)) - static_cast<float>(eingabe::unten(minus)); };
+    spiel::Flug f{true, true, richtung('D', 'A'), richtung(VK_SPACE, VK_LSHIFT), richtung('W', 'S'), static_cast<float>(g_flug.tempo), static_cast<float>(g_flug.weite)};
+    if (eingabe::unten(VK_LCONTROL)) f.tempo *= 2;
+    spiel::freecam(f);
+}
 void spielTaste(int vk, bool runter) {  // vk 0 = Fenster verlassen, alles losgelassen
     if (zustand(g_module[kZoom]) == Zustand::An) {
         if (runter && vk == g_zoom.taste) {
@@ -1815,6 +1849,8 @@ void spielTaste(int vk, bool runter) {  // vk 0 = Fenster verlassen, alles losge
         if (runter && vk == g_frei.taste) g_freiAn = g_frei.halten || !g_freiAn;
         else if (!runter && (!vk || (vk == g_frei.taste && g_frei.halten))) g_freiAn = false;
     }
+    if (!vk) g_flugAn = false;
+    if (runter && vk == g_flug.taste && zustand(g_module[kFlug]) == Zustand::An) flugSchalten();
     if (vk == g_liste.taste || !vk) g_listeAn = runter;
     if (runter && vk == g_f3.taste && zustand(g_module[kF3]) == Zustand::An) g_f3An = !g_f3An;
     if (runter && vk == g_wege.taste && zustand(g_module[kWege]) == Zustand::An) punktHinzu();
@@ -1861,10 +1897,14 @@ void spielWerte(float dt) {
     auto an = [](int nr) { return !g_alleAus && zustand(g_module[nr]) == Zustand::An; };
     welt::an(welt::Items, an(kRuestung) || an(kZaehler));
     welt::an(welt::Effekte, an(kEffekte));
+    if (!laeuft || !an(kFlug)) g_flugAn = false;
+    if (g_flugAn) g_freiAn = false;
+    flugWerte();
+    eingabe::schweben(g_flugAn);
     if (!laeuft) g_freiAn = g_listeAn = false;
     spiel::freelook(g_freiAn && an(kFrei));
     const bool f3 = g_f3An && an(kF3);
-    welt::an(welt::Sicht, an(kWege) || an(kKarte) || an(kUmriss) || f3);
+    welt::an(welt::Sicht, an(kWege) || an(kKarte) || an(kUmriss) || an(kFlug) || f3);
     welt::an(welt::Ziel, an(kUmriss) || f3);
     welt::an(welt::Liste, g_listeAn && an(kListe));
     welt::an(welt::Karte, an(kKarte));
@@ -1918,6 +1958,8 @@ void einlesen(const json::Wert& e) {
     if (auto* w = t ? t->finde("waypoints") : nullptr)
         g_wege = {std::clamp(w->zahl("neutaste", 'J'), 0, 254), std::clamp(w->zahl("groesse", 100), 50, 200), std::clamp(w->zahl("weit"), 0, 5000), w->wahr("name", true), w->wahr("entfernung", true)};
     if (auto* w = t ? t->finde("minimap") : nullptr) g_karte = {w->wahr("rund"), w->wahr("drehen"), w->wahr("ort", true), w->wahr("punkte", true), std::clamp(w->zahl("bloecke", 48), 24, 96)};
+    g_flug = {}; g_flugAn = g_flugHinweis = false;
+    if (auto* w = t ? t->finde("freecam") : nullptr) g_flugHinweis = w->wahr("hinweis", false), g_flug = {std::clamp(w->zahl("flugtaste", 'G'), 1, 254), std::clamp(w->zahl("tempo", 10), 2, 40), std::clamp(w->zahl("weite", 48), 16, 96)};
     g_frei = {}; g_f3 = {}; g_liste = {}; g_umriss = {}; g_shulkerGroesse = 100;
     if (auto* w = t ? t->finde("freelook") : nullptr) g_frei = {std::clamp(w->zahl("blicktaste", 'V'), 1, 254), w->wahr("halten", true)};
     if (auto* w = t ? t->finde("f3") : nullptr) g_f3 = {std::clamp(w->zahl("zeigtaste", VK_F3), 1, 254), std::clamp(w->zahl("groesse", 100), 50, 200), w->wahr("allein", true)};
@@ -2053,6 +2095,7 @@ bool zeichne(Leinwand& l) {
     kreuzHud(l, B, H);
     frei(l, kF3, f3, [&] { f3Malen(l, B); });
     frei(l, kListe, draussen && g_listeAn, [&] { listeMalen(l, B, H); });
+    frei(l, kFlug, true, [&] { if (const std::string e = spiel::freecamEnde(); !e.empty()) { g_flugAn = false; melde("Freecam", e, &atlas::flug_klein); } });
     frei(l, kShulker, !draussen, [&] { shulkerMalen(l, B, H); });
 
     // Fehler im Menü: Menü schließen und abschalten, das Spiel läuft weiter

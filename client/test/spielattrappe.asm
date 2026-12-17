@@ -1,6 +1,8 @@
 ; Nachbau der beiden Minecraft-Stellen fuer probebild: gleiche Bytes wie in signaturen.h, dahinter nie ausgefuehrt
 EXTERN attrappeBiom:PROC, attrappeGueltig:PROC, attrappeSchaden:PROC, attrappeFest:PROC, attrappeTon:PROC
 EXTERN kisteText:PROC, kisteHinweis:PROC, kisteByte:PROC, kisteName:PROC, kisteListe:PROC
+EXTERN kameraOrt:PROC, kameraStrahl:PROC
+PUBLIC tabelleKamera, tabelleRealm
 PUBLIC tabelleAnsicht, tabelleFigur, tabelleKiste, tabelleHinweis, wertAnsicht, zaehlFigur
 PUBLIC attrappeItems, attrappeWelt
 PUBLIC tabelleKreuz, zaehlKreuz, attrappeKreuz, tabelleSicht, tabelleHell, attrappeSicht, attrappeHell, wertSicht, wertHell
@@ -8,7 +10,10 @@ PUBLIC tabelleKreuz, zaehlKreuz, attrappeKreuz, tabelleSicht, tabelleHell, attra
 grad REAL4 0.0174532924
 nameKreuz DB "textures/ui/cross_hair",0
 ALIGN 8
+tabelleKamera DQ 0, 0, attrappeOrt, 0, 0, 0
 tabelleSicht DQ attrappeSicht
+DQ 0, 0, 0, 0, 0, 0, 0, attrappeStrahl
+tabelleRealm DQ 102 DUP(0), attrappeRealm
 tabelleKreuz DQ attrappeKreuz
 tabelleHell DQ attrappeHell
 DQ 0
@@ -42,6 +47,26 @@ attrappeSicht PROC FRAME
     mov BYTE PTR [rsi+4], al
     ret
 attrappeSicht ENDP
+attrappeRealm PROC FRAME
+    .endprolog
+    DB 056h,057h,048h,083h,0ECh,028h,048h,08Bh,081h,088h,016h,0,0,048h,085h,0C0h,074h,009h,080h,0B8h,098h,001h,0,0,0,074h,004h,031h,0C0h,0EBh,02Bh
+    DB 048h,08Bh,070h,068h,048h,089h,0F1h,0E8h,0,0,0,0,085h,0C0h,075h,022h,081h,07Eh,04Ch,0FFh,0FFh,0FFh,07Fh,074h,023h,083h,07Eh,058h,0,040h,00Fh,095h,0C7h
+    ret
+attrappeRealm ENDP
+attrappeOrt PROC FRAME
+    .endprolog
+    jmp kameraOrt
+    DB 00Fh,028h,0F3h,048h,089h,0D6h,0C6h,042h,00Ch,000h
+    DB 0F3h,00Fh,010h,045h,0D8h,0F2h,00Fh,010h,04Dh,0D0h,0F2h,00Fh,011h,00Eh,0F3h,00Fh,011h,046h,008h,080h,07Eh,00Ch,000h,075h,004h,0C6h,046h,00Ch,001h
+    ret
+attrappeOrt ENDP
+attrappeStrahl PROC FRAME
+    .endprolog
+    jmp kameraStrahl
+    DB 04Ch,089h,0CBh,04Ch,089h,0C7h,048h,089h,0D6h,048h,08Bh,049h,008h,048h,08Bh,001h,048h,08Bh,040h,060h,0FFh,015h
+    DB 08Bh,084h,024h,0BCh,0,0,0,089h,046h,008h,048h,08Bh,084h,024h,0B4h,0,0,0,048h,089h,006h,0C6h,046h,00Ch,001h
+    ret
+attrappeStrahl ENDP
 attrappeKreuz PROC FRAME
     .endprolog
     inc zaehlKreuz

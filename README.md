@@ -7,7 +7,7 @@
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
-[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.5-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.6-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
 <img src="teilen/images/menu.png" alt="The Basalt mod menu" width="760">
 
@@ -34,6 +34,7 @@
 | **Crosshair** | Draw your own crosshair |
 | **Toggle Sprint / Sneak** | Press the key once to keep sprinting or sneaking |
 | **Freelook** | Hold a key and look around without turning |
+| **Freecam** | Fly the camera around while you stay where you are. Great for looking at builds |
 | **F3 Screen** | Position, biome, chunk, the block you look at and more in one place |
 | **Player List** | Hold a key to see who is online |
 | **Block Outline** | Your own outline around the block you look at, with color, thickness and rainbow |
@@ -46,9 +47,9 @@
 
 <img src="teilen/images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
 
-## New in 1.0.5
+## New in 1.0.6
 
-**Five new modules:** Freelook, F3 Screen, Player List, Block Outline and Shulker Preview. They are off at first, turn on the ones you like. Armor now uses Minecraft's own item pictures.
+**Freecam:** press <kbd>G</kbd> and look at your build from the air. The camera stops at blocks, you stay where you are. It works in your own worlds and in Realms. On servers it only works if the owner puts `[freecam]` in the world name.
 
 ## Make it yours
 
@@ -83,13 +84,14 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 | <kbd>Left click</kbd> on a card | On / off |
 | <kbd>Right click</kbd> on a card | Settings |
 | <kbd>J</kbd> | New waypoint, when Waypoints is on |
+| <kbd>G</kbd> | Freecam on / off, when Freecam is on. Fly with W A S D, Space and Left Shift, Left Ctrl is faster |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F12</kbd> | Everything off / on |
 | Hold <kbd>Shift</kbd> while starting | Start Minecraft without the mod |
 
 ## Good to know
 
 - **Windows PC only.** There is no version for phones, tablets or consoles.
-- **Server rules:** some servers do not allow zoom, freelook, fullbright, coordinates or a minimap. Please follow their rules.
+- **Server rules:** some servers do not allow zoom, freelook, freecam, fullbright, coordinates or a minimap. Please follow their rules.
 - **Minecraft updates:** some parts may stop working until there is a new version. Minecraft still runs.
 - **Made with AI:** most of the code was written with the help of AI (Claude).
 
