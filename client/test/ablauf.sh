@@ -88,5 +88,6 @@ bash ../test/umschalten.sh || F=1
 bash ../test/module.sh || F=1
 bash ../test/stufe3.sh || F=1
 bash ../test/freecam.sh || F=1
+bash ../test/packliste.sh || F=1
 [ $F = 0 ] && echo "ABLAUF BESTANDEN" || { echo "ABLAUF FEHLERHAFT"; cat "$D/log.txt"; }
 exit $F

@@ -1,25 +1,11 @@
 #include "packs.h"
-#include "../gemeinsam/dateien.h"
+#include "../gemeinsam/packliste.h"
 
 namespace packs {
 namespace {
 
-const std::string kPack = "b0dd71c1-7a3e-4c52-9d1f-5e2a8c6f4b10";  // wie in pack/tools/bauen.py
+using namespace packliste;  // kPack, nutzerOrdner, ordnerIn
 
-std::wstring nutzerOrdner() {
-    const std::wstring test = dateien::umgebung(L"JAVACLIENT_TESTORDNER");
-    return (test.empty() ? dateien::umgebung(L"APPDATA") + L"\\Minecraft Bedrock" : test) + L"\\Users";
-}
-std::vector<std::wstring> ordnerIn(const std::wstring& p) {
-    std::vector<std::wstring> r;
-    WIN32_FIND_DATAW d;
-    HANDLE f = FindFirstFileW((p + L"\\*").c_str(), &d);
-    if (f == INVALID_HANDLE_VALUE) return r;
-    do if ((d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && d.cFileName[0] != L'.') r.push_back(p + L"\\" + d.cFileName);
-    while (FindNextFileW(f, &d));
-    FindClose(f);
-    return r;
-}
 std::wstring kontoOrdner() {  // zuletzt benutztes Minecraft-Konto
     std::wstring beste;
     ULONGLONG zeit = 0;

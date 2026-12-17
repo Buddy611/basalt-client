@@ -1,6 +1,7 @@
 // Lader: liegt als wtsapi32.dll im Spielordner. Alle echten Funktionen gehen per Weiterleitung
 // (siehe erzeugte weiterleitung.def) an das Original in System32. Nebenbei lädt er javaclient\client.dll.
 #include "../gemeinsam/absturzschutz.h"
+#include "../gemeinsam/packliste.h"
 #include "../gemeinsam/schnittstelle.h"
 
 namespace {
@@ -8,7 +9,7 @@ namespace {
 HMODULE g_selbst;
 
 bool umschaltGehalten() {  // kurz beobachten, damit auch spätes Drücken zählt
-    if (GetEnvironmentVariableW(L"JAVACLIENT_TESTORDNER", nullptr, 0)) return false;  // im Test tippt der Nutzer vielleicht nebenbei
+    if (GetEnvironmentVariableW(L"JAVACLIENT_TESTORDNER", nullptr, 0)) return GetEnvironmentVariableW(L"PROBE_UMSCHALT", nullptr, 0) > 0;  // im Test tippt man vielleicht nebenbei
     for (int i = 0; i < 30; ++i) {
         if (GetAsyncKeyState(VK_SHIFT) & 0x8000) return true;
         Sleep(50);
@@ -23,9 +24,12 @@ int startenGeschuetzt(ClientStartFn f, const StartInfo* i) {
 void arbeiten() {
     const std::wstring ordner = dateien::datenOrdner();
     if (ordner.empty()) return;
+    packliste::pruefen(ordner);  // zuerst: gleich liest Minecraft die Liste
     schutz::Absturzschutz s(ordner);
 
-    if (umschaltGehalten()) {
+    const bool ohne = umschaltGehalten();
+    packliste::ohneClient(ordner, ohne);
+    if (ohne) {
         s.aus();
         dateien::log(ordner, "Lader: Umschalt gehalten, Minecraft startet ohne Client");
         return;
