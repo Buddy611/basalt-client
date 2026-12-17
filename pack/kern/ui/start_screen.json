@@ -73,45 +73,61 @@
         "operation": "insert_after",
         "control_name": "upper_online_buttons_panel",
         "value": [
+          // Oben 4 Abstand zum Event-Knopf („Gathering“), zusammen so viel wie zwischen den Symbolen und Post
           {
-            "block_links": {
+            "basalt_symbolreihe": {
               "type": "stack_panel",
-              "orientation": "horizontal",
-              "size": [ "100%", 26 ],
+              "orientation": "vertical",
+              "size": [ "100%", "100%c" ],
               "controls": [
                 {
-                  "rand": {
+                  "abstand_event": {
                     "type": "panel",
-                    "size": [ 4, 1 ]
+                    "size": [ "100%", 4 ]
                   }
                 },
                 {
-                  "store@start.store_button_stack": {
-                    "size": [ 26, 26 ],
-                    "ignored": "(($trial and not $use_single_column_for_buttons) or ($store_ignored))"
-                  }
-                },
-                {
-                  "abstand": {
-                    "type": "panel",
-                    "size": [ 5, 1 ]
-                  }
-                },
-                {
-                  "realms@start.stacked_row": {
-                    "size": [ 26, 26 ],
-                    "ignored": "($trial or $is_preview_app)",
-                    "bindings": [
-                      {
-                        "binding_name": "#realms_promo_visible",
-                        "binding_name_override": "#visible"
-                      }
-                    ],
+                  "block_links": {
+                    "type": "stack_panel",
+                    "orientation": "horizontal",
+                    "size": [ "100%", 26 ],
                     "controls": [
                       {
-                        "realms_button@start.main_content_button": {
-                          "$pressed_button_name": "button.menu_realms",
-                          "$button_content": "start.basalt_realms_symbol"
+                        "rand": {
+                          "type": "panel",
+                          "size": [ 4, 1 ]
+                        }
+                      },
+                      {
+                        "store@start.store_button_stack": {
+                          "size": [ 26, 26 ],
+                          "ignored": "(($trial and not $use_single_column_for_buttons) or ($store_ignored))"
+                        }
+                      },
+                      {
+                        "abstand": {
+                          "type": "panel",
+                          "size": [ 5, 1 ]
+                        }
+                      },
+                      {
+                        "realms@start.stacked_row": {
+                          "size": [ 26, 26 ],
+                          "ignored": "($trial or $is_preview_app)",
+                          "bindings": [
+                            {
+                              "binding_name": "#realms_promo_visible",
+                              "binding_name_override": "#visible"
+                            }
+                          ],
+                          "controls": [
+                            {
+                              "realms_button@start.main_content_button": {
+                                "$pressed_button_name": "button.menu_realms",
+                                "$button_content": "start.basalt_realms_symbol"
+                              }
+                            }
+                          ]
                         }
                       }
                     ]
