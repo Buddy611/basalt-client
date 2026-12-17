@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <mutex>
+#include "shulker.h"
 #include "signaturen.h"
 #include "suche.h"
 #include "welt.h"
@@ -12,29 +13,6 @@
 namespace spiel {
 namespace {
 using namespace suche;
-
-Fund finde(const Byte* basis, const char* sig, size_t hoechstens, bool (*pruefe)(const Byte*)) {
-    const auto* nt = kopf(basis);
-    const auto* s = IMAGE_FIRST_SECTION(nt);
-    const auto m = muster(sig);
-    std::vector<const Byte*> t;
-    std::vector<Bereich> daten;
-    for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++s) {
-        const Bereich b{basis + s->VirtualAddress, basis + s->VirtualAddress + s->Misc.VirtualSize};
-        if (s->Characteristics & IMAGE_SCN_MEM_EXECUTE) { auto n = treffer(b, m); t.insert(t.end(), n.begin(), n.end()); }
-        else if ((s->Characteristics & IMAGE_SCN_CNT_INITIALIZED_DATA) && !(s->Characteristics & IMAGE_SCN_MEM_WRITE)) daten.push_back(b);
-    }
-    if (t.empty()) return {{}, "not found in this Minecraft version"};
-    if (t.size() > 1) return {{}, "found more than once in this Minecraft version"};
-    const Byte* f = anfang(basis, t[0]);
-    if (!f || (pruefe && !pruefe(t[0]))) return {{}, "looks different in this Minecraft version"};
-    Fund r;
-    for (auto& b : daten)
-        for (auto* p = reinterpret_cast<void* const*>(b.von); reinterpret_cast<const Byte*>(p + 1) <= b.bis; ++p)
-            if (*p == f) r.plaetze.push_back(const_cast<void**>(p));
-    r.fehler = r.plaetze.empty() || r.plaetze.size() > hoechstens ? "function table not found" : "";
-    return r;
-}
 
 Wege wegeFinden(const Byte* basis, const Byte* sichtfeld) {
     Wege w{};
@@ -83,6 +61,14 @@ SichtfeldFn g_sichtfeld;
 HelligkeitFn g_helligkeit;
 using KreuzFn = void(__fastcall*)(void*, void*, void*, void*, void*, void*);
 KreuzFn g_kreuz;
+using AnsichtFn = int(__fastcall*)(void*);
+using FigurFn = void(__fastcall*)(void*, void*);  // zweite Angabe: Verweis auf das Spiel. Minecraft braucht sie erst eine Funktion tiefer
+AnsichtFn g_ansicht;
+FigurFn g_figur;
+constexpr ULONGLONG kNachlauf = 450;  // nach Freelook dreht erst die Kamera zurück, dann darf die Figur ihr wieder folgen
+std::atomic<ULONGLONG> g_frei{0};
+std::atomic<int> g_ansichtEcht{0};
+std::atomic<unsigned> g_fragenAnsicht{0}, g_fragenFigur{0};
 std::atomic<ULONGLONG> g_kreuzWeg{0}, g_kreuzZeit{0};
 std::atomic<unsigned> g_fragenKreuz{0};
 std::atomic<float> g_zoom{1}, g_hell{0}, g_letztes{0};
@@ -166,6 +152,42 @@ void __fastcall meinKreuz(void* selbst, void* bild, void* klient, void* feld, vo
     g_kreuzZeit = jetzt;
     if (jetzt - g_kreuzWeg >= 500) g_kreuz(selbst, bild, klient, feld, e, f);
 }
+int __fastcall meineAnsicht(void* selbst) {
+    const int echt = g_ansicht(selbst);
+    ++g_fragenAnsicht;
+    g_ansichtEcht = echt;
+    return echt == 0 && GetTickCount64() - g_frei < 250 ? 1 : echt;
+}
+void __fastcall meineFigur(void* selbst, void* spiel) {
+    ++g_fragenFigur;
+    if (GetTickCount64() - g_frei >= kNachlauf) g_figur(selbst, spiel);
+}
+
+}  // namespace
+
+Fund finde(const Byte* basis, const char* sig, size_t hoechstens, bool (*pruefe)(const Byte*)) {
+    const auto* nt = kopf(basis);
+    const auto* s = IMAGE_FIRST_SECTION(nt);
+    const auto m = muster(sig);
+    std::vector<const Byte*> t;
+    std::vector<Bereich> daten;
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++s) {
+        const Bereich b{basis + s->VirtualAddress, basis + s->VirtualAddress + s->Misc.VirtualSize};
+        if (s->Characteristics & IMAGE_SCN_MEM_EXECUTE) { auto n = treffer(b, m); t.insert(t.end(), n.begin(), n.end()); }
+        else if ((s->Characteristics & IMAGE_SCN_CNT_INITIALIZED_DATA) && !(s->Characteristics & IMAGE_SCN_MEM_WRITE)) daten.push_back(b);
+    }
+    if (t.empty()) return {{}, "not found in this Minecraft version"};
+    if (t.size() > 1) return {{}, "found more than once in this Minecraft version"};
+    const Byte* f = anfang(basis, t[0]);
+    if (!f || (pruefe && !pruefe(t[0]))) return {{}, "looks different in this Minecraft version"};
+    Fund r;
+    for (auto& b : daten)
+        for (auto* p = reinterpret_cast<void* const*>(b.von); reinterpret_cast<const Byte*>(p + 1) <= b.bis; ++p)
+            if (*p == f) r.plaetze.push_back(const_cast<void**>(p));
+    r.fehler = r.plaetze.empty() || r.plaetze.size() > hoechstens ? "function table not found" : "";
+    return r;
+}
+
 void einhaengen(const Fund& f, void* neu, void** alt) {
     if (*alt) return;  // bleibt eingehängt, ausgeschaltet reicht sie nur durch
     *alt = *f.plaetze[0];
@@ -177,18 +199,19 @@ void einhaengen(const Fund& f, void* neu, void** alt) {
     }
 }
 
-}  // namespace
-
 Funde suchen(const unsigned char* basis) {
-    Funde f{finde(basis, signaturen::kSichtfeld, 1, gradPruefen), finde(basis, signaturen::kHelligkeit, 4, nullptr), finde(basis, signaturen::kKreuz, 1, kreuzPruefen), {}};
+    Funde f{finde(basis, signaturen::kSichtfeld, 1, gradPruefen), finde(basis, signaturen::kHelligkeit, 4, nullptr), finde(basis, signaturen::kKreuz, 1, kreuzPruefen),
+            finde(basis, signaturen::kAnsicht, 4, nullptr), finde(basis, signaturen::kFigur, 1, nullptr), {}};
     f.wege = wegeFinden(basis, f.sichtfeld.plaetze.empty() ? nullptr : static_cast<const Byte*>(*f.sichtfeld.plaetze[0]));
     welt::suchen(basis, f.wege.biom != nullptr);
+    shulker::suchen(basis);
     return f;
 }
 void vorbereiten() { g_funde = suchen(reinterpret_cast<const Byte*>(GetModuleHandleW(nullptr))); }
 bool sichtfeldDa(std::string& grund) { grund = g_funde.sichtfeld.fehler; return grund.empty(); }
 bool helligkeitDa(std::string& grund) { grund = g_funde.helligkeit.fehler; return grund.empty(); }
 bool kreuzDa(std::string& grund) { grund = g_funde.kreuz.fehler; return grund.empty(); }
+bool freelookDa(std::string& grund) { return (grund = g_funde.ansicht.fehler).empty() && (grund = g_funde.figur.fehler).empty(); }
 bool ortDa(std::string& grund) { return sichtfeldDa(grund) && (grund = g_funde.wege.fehler).empty(); }
 bool biomDa() { return g_funde.wege.biom != nullptr; }
 void ortEinhaengen() { g_ortKaputt = false; sichtfeldEinhaengen(); g_ortAn = true; }
@@ -208,13 +231,20 @@ bool ort(Ort& aus) {
 void sichtfeldEinhaengen() { einhaengen(g_funde.sichtfeld, reinterpret_cast<void*>(meinSichtfeld), reinterpret_cast<void**>(&g_sichtfeld)); }
 void helligkeitEinhaengen() { einhaengen(g_funde.helligkeit, reinterpret_cast<void*>(meineHelligkeit), reinterpret_cast<void**>(&g_helligkeit)); }
 void kreuzEinhaengen() { einhaengen(g_funde.kreuz, reinterpret_cast<void*>(meinKreuz), reinterpret_cast<void**>(&g_kreuz)); }
+void freelookEinhaengen() {
+    einhaengen(g_funde.ansicht, reinterpret_cast<void*>(meineAnsicht), reinterpret_cast<void**>(&g_ansicht));
+    einhaengen(g_funde.figur, reinterpret_cast<void*>(meineFigur), reinterpret_cast<void**>(&g_figur));
+}
+void freelook(bool an) { if (an) g_frei = GetTickCount64(); }
+int ansicht() { return g_ansichtEcht; }
+bool freelookLaeuft() { return GetTickCount64() - g_frei < kNachlauf; }
 void kreuzWeg(bool weg) { g_kreuzWeg = weg ? GetTickCount64() : 0; }
 bool kreuzGefragt() { return GetTickCount64() - g_kreuzZeit < 250; }
 void zoom(float f) { g_zeit = GetTickCount64(); g_zoom = f; }
 void helligkeit(float w) { g_hell = w; }
 std::string diagnose() {
-    char b[260];
-    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ort %u-mal gelesen%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_orte.load(),
+    char b[320];
+    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Ort %u-mal gelesen%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_orte.load(),
                   g_ortKaputt ? " (abgebrochen)" : "", biomDa() ? "" : ", Biom nicht gefunden");
     return b;
 }

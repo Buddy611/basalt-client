@@ -11,23 +11,31 @@ namespace spiel {
 struct Fund { std::vector<void**> plaetze; std::string fehler = "not searched yet"; };  // Tabellenplätze, die auf die Funktion zeigen
 // Abstände und Plätze, um vom Spiel zum Spieler und zum Biom zu kommen. biom = nullptr: Biom nicht gefunden
 struct Wege { int klient, spieler, drehung, koerper, dimension, welt, biomName; void* biom; std::string fehler, biomFehler; };
-struct Funde { Fund sichtfeld, helligkeit, kreuz; Wege wege; };
+struct Funde { Fund sichtfeld, helligkeit, kreuz, ansicht, figur; Wege wege; };
+// Funktion mit diesem Muster und alle Tabellenplätze, die auf sie zeigen. pruefe bekommt die Fundstelle
+Fund finde(const unsigned char* basis, const char* sig, size_t hoechstens, bool (*pruefe)(const unsigned char*));
+void einhaengen(const Fund& f, void* neu, void** alt);  // bleibt eingehängt, ausgeschaltet reicht sie nur durch
 Funde suchen(const unsigned char* basis);  // basis = Anfang einer geladenen Programmdatei
 
 void vorbereiten();                         // einmal beim Start, dauert einen Moment
 bool sichtfeldDa(std::string& grund);
 bool helligkeitDa(std::string& grund);
 bool kreuzDa(std::string& grund);
+bool freelookDa(std::string& grund);
 bool ortDa(std::string& grund);
 bool biomDa();
 void sichtfeldEinhaengen();
 void helligkeitEinhaengen();
 void kreuzEinhaengen();
+void freelookEinhaengen();
 void ortEinhaengen();
 
 void zoom(float faktor);                    // jedes Bild; 1 = normal. Bleibt der Aufruf aus, gilt nach 1 s wieder 1
 void helligkeit(float wert);                // 0 = Einstellung des Spiels
 void kreuzWeg(bool weg);                    // jedes Bild; true = Minecraft zeichnet sein Fadenkreuz nicht. Bleibt der Aufruf aus, ist es nach 0,5 s wieder da
+void freelook(bool an);                     // jedes Bild; true = Blick von außen, die Maus dreht nur die Kamera. Bleibt der Aufruf aus, ist sofort alles wieder normal
+int ansicht();                              // 0 = eigene Augen, 1 = von hinten, 2 = von vorn, was Minecraft eingestellt hat. Unbekannt = 0
+bool freelookLaeuft();                      // Kamera zeigt noch woanders hin als die Figur
 bool kreuzGefragt();                        // false = Minecraft zeigt gerade keines (Anzeigen versteckt, Hauptmenü)
 struct Ort { float x = 0, y = 0, z = 0, drehung = 0; std::string biom; };  // Füße des Spielers, Drehung wie in Java (0 = Süden)
 bool ort(Ort& aus);                         // false = gerade in keiner Welt. Wirft, wenn das Lesen fehlschlägt

@@ -1,9 +1,11 @@
 // client.dll: startet alle Teile der Reihe nach und speichert Einstellungen.
 #include "../gemeinsam/schnittstelle.h"
 #include "eingabe.h"
+#include "itembilder.h"
 #include "menue.h"
 #include "oreui.h"
 #include "overlay.h"
+#include "shulker.h"
 #include "spiel.h"
 #include "teile.h"
 #include "update.h"
@@ -101,6 +103,11 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("effects", "Effects", false, lesbar(welt::Effekte), spiel::sichtfeldEinhaengen);
     teil("waypoints", "Waypoints", false, lesbar(welt::Sicht), spiel::sichtfeldEinhaengen);
     teil("minimap", "Minimap", false, lesbar(welt::Karte), spiel::sichtfeldEinhaengen);
+    teil("freelook", "Freelook", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::freelookDa(g); }, spiel::freelookEinhaengen);
+    teil("f3", "F3 Screen", false, lesbar(welt::Sicht), spiel::ortEinhaengen);
+    teil("playerlist", "Player List", false, lesbar(welt::Liste), spiel::sichtfeldEinhaengen);
+    teil("outline", "Block Outline", false, lesbar(welt::Ziel), spiel::sichtfeldEinhaengen);
+    teil("shulker", "Shulker Preview", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && shulker::da(g); }, shulker::einhaengen);
     teil("crosshair", "Crosshair", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::kreuzDa(g); }, spiel::kreuzEinhaengen);
     teil("fullbright", "Fullbright", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::helligkeitDa(g); }, spiel::helligkeitEinhaengen);
     teil("update", "Update Check", false, [](std::string&) { return true; }, [] { update::pruefen([](const std::string& grund) { g_teile->defekt("update", grund); }); });
@@ -118,7 +125,7 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
             if (takt == 60 && !gameInput) meldung = "Eingabe: GameInput liefert noch keine Maus, wird weiter versucht";
             if (!meldung.empty()) dateien::log(ordner, meldung);
         }
-        if (takt == kStabilNachSekunden * 10) { dateien::log(ordner, spiel::diagnose()); dateien::log(ordner, welt::diagnose()); }
+        if (takt == kStabilNachSekunden * 10) for (auto& z : {spiel::diagnose(), welt::diagnose(), shulker::diagnose(), itembilder::diagnose()}) dateien::log(ordner, z);
         if (takt == kStabilNachSekunden * 2) {
             { std::lock_guard s(g_teile->sperre); g_schutz->stabil(); }
             dateien::log(ordner, "Client läuft stabil, " + std::to_string(overlay::bilder()) + " Bilder gezeichnet");

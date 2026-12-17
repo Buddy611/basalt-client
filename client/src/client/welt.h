@@ -9,13 +9,19 @@ namespace spiel { struct Wege; }
 
 namespace welt {
 
-enum Gruppe { Items, Effekte, Sicht, Karte, kGruppen };
+enum Gruppe { Items, Effekte, Sicht, Karte, Ziel, Liste, kGruppen };
 
 struct Ding { std::string name; int anzahl = 0, schaden = 0, hoechstens = 0; };  // hoechstens 0 = geht nicht kaputt
 struct Habe { Ding ruestung[4], hand; std::vector<Ding> inventar; };             // Kopf, Brust, Beine, Füße
 struct Effekt { int id = 0, dauer = 0, stufe = 0; };                              // dauer in Zwanzigstelsekunden, < 0 = ohne Ende
 // Auge des Spielers, Blick in Grad (Drehung 0 = Süden, Neigung nach unten positiv), Sichtfeld senkrecht in Bogenmaß
-struct Blick { float x = 0, y = 0, z = 0, drehung = 0, neigung = 0, sichtfeld = 1; int dimension = 0; std::string welt; };
+struct Blick { float x = 0, y = 0, z = 0, drehung = 0, neigung = 0, sichtfeld = 1; int dimension = 0; std::string welt;
+    float kamera[3]{};                            // Ort der Kamera, stimmt auch beim Blick von außen
+    int oben = 0, unten = 0; };                   // Grenzen der Dimension
+// Block, auf den man zeigt: Ort, Seite (0 unten, 1 oben, 2 Norden, 3 Süden, 4 Westen, 5 Osten), Umriss in der Welt (kleinste, größte Ecke)
+struct Zielblock { int ort[3]{}, seite = 0; float umriss[6]{}; std::string name;
+    bool frei[6]{};                               // Seiten ohne verdeckenden Nachbarn: -x, +x, unten, oben, -z, +z
+};
 
 void suchen(const unsigned char* basis, bool dimensionDa);  // Muster suchen, von spiel::suchen gerufen
 const std::string& fehler(Gruppe g);              // leer = alles gefunden
@@ -26,6 +32,8 @@ void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld);  // im Haken
 bool habe(Habe& aus);
 bool effekte(std::vector<Effekt>& aus);
 bool blick(Blick& aus);
+bool ziel(Zielblock& aus);                        // false = man zeigt auf keinen Block
+bool spieler(std::vector<std::string>& aus);      // Namen aller Spieler der Welt
 constexpr int kKarte = 256;                       // Kantenlänge des Bildes, ein Punkt je Block
 // Bild der Oberfläche um x, z (Mitte = Punkt 128, 128), Norden oben. false = noch nichts gelesen oder Dimension mit Decke
 bool karte(int x, int z, std::uint32_t* aus);

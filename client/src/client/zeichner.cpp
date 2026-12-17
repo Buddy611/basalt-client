@@ -82,14 +82,14 @@ void Zeichner::einrichten(IDXGISwapChain3* kette, ID3D12CommandQueue* schlange) 
         D3D12_RESOURCE_DESC rd{D3D12_RESOURCE_DIMENSION_BUFFER, 0, kMax * sizeof(Leinwand::Stueck), 1, 1, 1, DXGI_FORMAT_UNKNOWN, {1, 0}, D3D12_TEXTURE_LAYOUT_ROW_MAJOR};
         pruefe(geraet_->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &rd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&b.daten)), "Memory");
         D3D12_RANGE nichts{}; pruefe(b.daten->Map(0, &nichts, &b.ziel), "Memory");
-        rd.Width = kKarteZeile * kKarte;
+        rd.Width = kKarteZeile * kKarte * 2;
         pruefe(geraet_->CreateCommittedResource(&hp, D3D12_HEAP_FLAG_NONE, &rd, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&b.karte)), "Memory");
         pruefe(b.karte->Map(0, &nichts, &b.karteZiel), "Memory");
     }
     pruefe(geraet_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, bilder_[0].speicher.Get(), nullptr, IID_PPV_ARGS(&liste_)), "Command list");
     atlasLaden();
     D3D12_HEAP_PROPERTIES hk{D3D12_HEAP_TYPE_DEFAULT};
-    D3D12_RESOURCE_DESC kd{D3D12_RESOURCE_DIMENSION_TEXTURE2D, 0, kKarte, kKarte, 1, 1, DXGI_FORMAT_R8G8B8A8_UNORM, {1, 0}, D3D12_TEXTURE_LAYOUT_UNKNOWN};
+    D3D12_RESOURCE_DESC kd{D3D12_RESOURCE_DIMENSION_TEXTURE2D, 0, kKarte, kKarte * 2, 1, 1, DXGI_FORMAT_R8G8B8A8_UNORM, {1, 0}, D3D12_TEXTURE_LAYOUT_UNKNOWN};
     pruefe(geraet_->CreateCommittedResource(&hk, D3D12_HEAP_FLAG_NONE, &kd, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&karte_)), "Map");
     auto platz = srv_->GetCPUDescriptorHandleForHeapStart(); platz.ptr += static_cast<SIZE_T>(srvSchritt_) * 4;
     geraet_->CreateShaderResourceView(karte_.Get(), nullptr, platz);
@@ -199,15 +199,19 @@ void Zeichner::zeichnen(IDXGISwapChain3* kette, const Leinwand& l, bool unscharf
     liste_->SetDescriptorHeaps(1, heaps); liste_->SetGraphicsRootSignature(wurzel_.Get());
     liste_->SetGraphicsRootDescriptorTable(1, srv(0));
     liste_->SetGraphicsRootDescriptorTable(3, srv(4));
-    if (l.karte && l.karteNr != karteNr_) {
-        std::memcpy(b.karteZiel, l.karte, kKarteZeile * kKarte);
+    auto hochladen = [&](const std::uint32_t* bild, unsigned nr, unsigned& schon, UINT haelfte) {
+        if (!bild || nr == schon) return;
+        const UINT ab = kKarteZeile * kKarte * haelfte;
+        std::memcpy(static_cast<char*>(b.karteZiel) + ab, bild, kKarteZeile * kKarte);
         D3D12_TEXTURE_COPY_LOCATION nach{karte_.Get(), D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX, {}}, von{b.karte.Get(), D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT, {}};
-        von.PlacedFootprint = {0, {DXGI_FORMAT_R8G8B8A8_UNORM, kKarte, kKarte, 1, kKarteZeile}};
+        von.PlacedFootprint = {ab, {DXGI_FORMAT_R8G8B8A8_UNORM, kKarte, kKarte, 1, kKarteZeile}};
         barriere(karte_.Get(), kLesen, D3D12_RESOURCE_STATE_COPY_DEST);
-        liste_->CopyTextureRegion(&nach, 0, 0, 0, &von, nullptr);
+        liste_->CopyTextureRegion(&nach, 0, kKarte * haelfte, 0, &von, nullptr);
         barriere(karte_.Get(), D3D12_RESOURCE_STATE_COPY_DEST, kLesen);
-        karteNr_ = l.karteNr;
-    }
+        schon = nr;
+    };
+    hochladen(l.karte, l.karteNr, karteNr_, 0);
+    hochladen(l.kacheln, l.kachelnNr, kachelnNr_, 1);
 
     if (unscharf) {
         barriere(ziel.Get(), D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_COPY_SOURCE); barriere(kopie_.Get(), kLesen, D3D12_RESOURCE_STATE_COPY_DEST);

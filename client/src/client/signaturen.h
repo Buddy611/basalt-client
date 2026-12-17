@@ -88,4 +88,46 @@ constexpr const char* kFarbe =
 constexpr const char* kFarbeSelbst = "48 8B 4E ?? 48 8B 01 48 8B 80 ?? ?? ?? ?? 4C 8B 15 ?? ?? ?? ?? 48 89 74 24 20 48 8D 95 ?? ?? ?? ?? 4C 8B 85 ?? ?? ?? ?? 4C 8D 8D";
 constexpr int kFarbeBlock = 6, kFarbeFest = 28, kFarbeTonFeld = 44, kFarbeTon = 46, kFarbeTonPlatz = 57, kFarbeArt = 3, kFarbeSelbstPlatz = 10;
 
+// --- Stufe 3: Freelook, angesehener Block, Spielerliste, Shulkerkisten, gefunden in 1.26.71.1 ---
+// Optionen::ansicht(): Option 3, 0 = eigene Augen, 1 = von hinten, 2 = von vorn
+constexpr const char* kAnsicht =
+    "48 8B 01 48 8B 40 08 48 8D 54 24 ?? 41 B8 03 00 00 00 FF 15 ?? ?? ?? ?? 48 8B 4C 24 ?? 48 89 C8 48 8B 49 08 "
+    "48 8B 89 ?? ?? ?? ?? 48 85 C9 75 ?? 8B 40 18";
+// Dreht die Figur mit der Kamera mit
+constexpr const char* kFigur =
+    "80 B9 88 00 00 00 00 75 08 48 89 F1 E8 ?? ?? ?? ?? 48 8D 7E 08 48 89 F9 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 0F E8 ?? ?? ?? ?? 48 8B 08 48 8B 01 48 8B 40 28 "
+    "FF 15 ?? ?? ?? ?? 48 85 C0 74 ?? 48 89 C7 48 8D 48 08 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8D 4E 50 C6 44 24 2F 00";
+// Minecraft zeichnet seinen eigenen Rahmen: Spiel -> Level -> Treffer der Blickrichtung. Beide Stellen stehen in derselben Funktion
+constexpr const char* kZielLevel = "48 8B 01 48 8B 80 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 49 89 C7 48 8B 86 88 01 00 00";
+constexpr const char* kZiel = "49 8B 07 48 8B 80 ?? ?? ?? ?? 4C 89 F9 FF 15 ?? ?? ?? ?? 90 48 83 C0 ?? 45 84 E4 0F 95 44 24 20";
+constexpr int kZielLevelPlatz = 6, kZielPlatz = 6, kZielOrt = 23;
+// Ebenda: Spiel -> Bildmaler -> Maler des Spielers -> Ort der Kamera in der Welt
+constexpr const char* kMaler =
+    "48 8B 01 48 8B 80 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 4D 85 F6 0F 84 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 41 80 BE 99 02 00 00 00 0F 85 ?? ?? ?? ?? "
+    "48 89 BD ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 48 8B 98 ?? ?? ?? ??";
+constexpr int kMalerPlatz = 6, kMalerSpieler = 65;
+constexpr const char* kKamera = "4C 8D A3 ?? ?? ?? ?? F2 0F 10 86 ?? ?? ?? ?? 0F 57 05 ?? ?? ?? ?? B8 00 00 00 80 33 86";
+constexpr int kKameraFeld = 11;
+// Umriss eines Blocks (Funktion der Blockart) und Name der Blockart
+constexpr const char* kForm = "49 8B 48 ?? 48 8B 01 48 8B 40 ?? 48 8D 95 ?? ?? ?? ?? 48 89 54 24 20 4C 89 C2 4D 89 C8 4D 89 E1 FF 15";
+constexpr int kFormArt = 3, kFormPlatz = 10;
+constexpr const char* kBlockName = "48 8B 43 ?? 48 8D B0 ?? ?? ?? ?? 0F B6 88 ?? ?? ?? ?? 85 C9 4C 8D 8D";
+constexpr int kBlockNameFeld = 7;
+// Spieler -> Level -> Liste aller Spieler. Kommt mehrmals vor, alle Treffer müssen dasselbe ergeben
+constexpr const char* kListe = "48 8B 8E ?? ?? ?? ?? 48 8B 01 48 8B 80 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 4C 8B 70 08 4D 8B 3E EB";
+constexpr int kListeLevel = 3, kListePlatz = 13;
+// Hinweistext der Shulkerkiste: zählt auf, was darin ist
+constexpr const char* kKisteText = "4C 89 CE 48 89 D7 0F B6 45 70 88 44 24 20 E8 ?? ?? ?? ?? 48 8B 57 ?? 48 8D 7D B8 48 89 F9 E8";
+constexpr int kKisteZusatz = 22;
+constexpr const char* kTagArt = "4C 8B 24 C8 49 8B 04 24 48 8B 40 ?? 4C 89 E1 FF 15 ?? ?? ?? ?? 90 3C 0A 75";
+constexpr int kTagArtPlatz = 11;
+// Zusatzdaten lesen: Zahl (Byte), Text und Liste nach ihrem Namen
+constexpr const char* kTagByte = "48 8D 4B 40 31 C0 80 7B 68 01 48 0F 44 C1";
+constexpr const char* kTagText = "48 8D 4B 40 31 C0 80 7B 68 08 48 0F 44 C1";
+constexpr const char* kTagListe = "48 8D 4B 40 31 C0 80 7B 68 09 48 0F 44 C1";
+// Hinweistext neben dem Mauszeiger, läuft in jedem Bild
+constexpr const char* kHinweis = "49 8B 41 40 80 B8 80 04 00 00 00 74 07 31 C0 E9 ?? ?? ?? ?? 48 89 CE 4C 89 C1 4C 89 C3 48 89 D7 4D 89 CF E8";
+constexpr const char* kHinweisText = "4C 8D 7E ?? 4C 8B 46 ?? 48 8B 7E ?? 4D 89 FC 48 83 FF 10 72";
+constexpr int kHinweisFeld = 3, kHinweisLaenge = 7, kHinweisPlatz = 11;
+
 }  // namespace signaturen

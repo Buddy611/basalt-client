@@ -8,7 +8,7 @@ SamplerState sWeich : register(s1);
 
 struct E {
     float4 ort : ORT; float4 uv : UV; float4 farbe : FARBE; float4 rand : RAND; float4 schnitt : SCHNITT;
-    float4 extra : EXTRA;  // Eckenradius, Rahmenbreite, Art (0 Fläche, 1 Atlas, 2 unscharfes Spielbild, 3 Minimap, 4 Pfeil), weich oder Drehung
+    float4 extra : EXTRA;  // Eckenradius, Rahmenbreite, Art (0 Fläche, 1 Atlas, 2 unscharfes Spielbild, 3 Minimap, 4 Pfeil, 5 Linie, 6 Itembild; Minimap = obere Hälfte von tKarte, Itembilder = untere), weich oder Drehung
 };
 struct V { float4 pos : SV_Position; float2 p : P; float2 uv : UV; nointerpolation float2 halb : H; nointerpolation float4 farbe : FARBE;
            nointerpolation float4 rand : RAND; nointerpolation float4 schnitt : SCHNITT; nointerpolation float4 extra : EXTRA; };
@@ -16,6 +16,10 @@ struct V { float4 pos : SV_Position; float2 p : P; float2 uv : UV; nointerpolati
 V vs(E e, uint i : SV_VertexID) {
     float2 k = float2(i & 1, i >> 1);
     V v; float2 px = e.ort.xy + k * e.ort.zw;
+    if (e.extra.z > 4.5 && e.extra.z < 5.5) {  // Linie: Rechteck um seine Mitte gedreht
+        float2 q = (k - 0.5) * e.ort.zw; float a = sin(e.extra.w), c = cos(e.extra.w);
+        px = e.ort.xy + e.ort.zw * 0.5 + float2(c * q.x - a * q.y, a * q.x + c * q.y);
+    }
     v.pos = float4(px / bild * float2(2, -2) + float2(-1, 1), 0, 1);
     v.halb = e.ort.zw * 0.5; v.p = (k - 0.5) * e.ort.zw; v.uv = lerp(e.uv.xy, e.uv.zw, k);
     if (e.extra.z > 2.5 && e.extra.z < 3.5) {  // Minimap um ihre Mitte gedreht
@@ -30,6 +34,8 @@ float abstand(float2 p, float2 halb, float r) { float2 q = abs(p) - halb + r; re
 float4 ps(V v) : SV_Target {
     clip(v.pos.xy - v.schnitt.xy); clip(v.schnitt.zw - v.pos.xy);
     float4 f = v.farbe;
+    if (v.extra.z > 5.5) return f * tKarte.SampleLevel(sPunkt, v.uv, 0);
+    if (v.extra.z > 4.5) { f.a *= saturate(0.5 - abstand(v.p, v.halb - 1, 0)); return f; }  // ringsum 1 Punkt größer, für glatte Kanten
     if (v.extra.z > 3.5) {  // Pfeil, zeigt bei Drehung 0 nach oben
         float a = sin(v.extra.w), c = cos(v.extra.w);
         float2 q = float2(c * v.p.x + a * v.p.y, c * v.p.y - a * v.p.x) / v.halb; q.x = abs(q.x);
@@ -38,7 +44,7 @@ float4 ps(V v) : SV_Target {
         if (t > -v.extra.y) f = v.rand;
         f.a *= saturate(0.5 - t); return f;
     }
-    if (v.extra.z > 2.5) { float4 t = all(v.uv > 0 && v.uv < 1) ? tKarte.SampleLevel(sPunkt, v.uv, 0) : float4(0, 0, 0, 0); f = float4(lerp(f.rgb, t.rgb, t.a), lerp(f.a, v.farbe.a > 0 ? 1 : 0, t.a)); }
+    if (v.extra.z > 2.5) { float4 t = all(v.uv > 0 && v.uv < 1) ? tKarte.SampleLevel(sPunkt, v.uv * float2(1, 0.5), 0) : float4(0, 0, 0, 0); f = float4(lerp(f.rgb, t.rgb, t.a), lerp(f.a, v.farbe.a > 0 ? 1 : 0, t.a)); }
     else if (v.extra.z > 1.5) { f.rgb *= tHinten.SampleLevel(sWeich, v.pos.xy / bild, 0).rgb; return f; }
     else if (v.extra.z > 0.5) { float4 t = v.extra.w > 0.5 ? tAtlas.SampleLevel(sWeich, v.uv, 0) : tAtlas.SampleLevel(sPunkt, v.uv, 0); return f * t; }
     float r = min(v.extra.x, min(v.halb.x, v.halb.y));

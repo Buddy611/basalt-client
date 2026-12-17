@@ -1,5 +1,7 @@
 ; Nachbau der beiden Minecraft-Stellen fuer probebild: gleiche Bytes wie in signaturen.h, dahinter nie ausgefuehrt
 EXTERN attrappeBiom:PROC, attrappeGueltig:PROC, attrappeSchaden:PROC, attrappeFest:PROC, attrappeTon:PROC
+EXTERN kisteText:PROC, kisteHinweis:PROC, kisteByte:PROC, kisteName:PROC, kisteListe:PROC
+PUBLIC tabelleAnsicht, tabelleFigur, tabelleKiste, tabelleHinweis, wertAnsicht, zaehlFigur
 PUBLIC attrappeItems, attrappeWelt
 PUBLIC tabelleKreuz, zaehlKreuz, attrappeKreuz, tabelleSicht, tabelleHell, attrappeSicht, attrappeHell, wertSicht, wertHell
 .const
@@ -11,7 +13,13 @@ tabelleKreuz DQ attrappeKreuz
 tabelleHell DQ attrappeHell
 DQ 0
 DQ attrappeHell
+tabelleAnsicht DQ attrappeAnsicht
+tabelleFigur DQ attrappeFigur
+tabelleKiste DQ attrappeKiste
+tabelleHinweis DQ attrappeHinweis
 .data
+wertAnsicht DWORD 0
+zaehlFigur DWORD 0
 wertSicht REAL4 1.0471976
 wertHell REAL4 0.5
 zaehlKreuz DWORD 0
@@ -167,4 +175,112 @@ attrappeWelt PROC FRAME
     DB 000h,04Ch,08Bh,085h,000h,000h,000h,000h,04Ch,08Dh,08Dh
     ret
 attrappeWelt ENDP
+; Freelook, angesehener Block, Spielerliste, Shulkerkisten
+attrappeAnsicht PROC FRAME
+    .endprolog
+    mov eax, wertAnsicht
+    ret
+; kAnsicht
+    DB 048h,08Bh,001h,048h,08Bh,040h,008h,048h,08Dh,054h,024h,000h,041h,0B8h,003h,000h
+    DB 000h,000h,0FFh,015h,000h,000h,000h,000h,048h,08Bh,04Ch,024h,000h,048h,089h,0C8h
+    DB 048h,08Bh,049h,008h,048h,08Bh,089h,000h,000h,000h,000h,048h,085h,0C9h,075h,000h
+    DB 08Bh,040h,018h
+    ret
+attrappeAnsicht ENDP
+attrappeFigur PROC FRAME
+    .endprolog
+    cmp rdx, 4321h          ; zweite Angabe muss ankommen, sonst zaehlt es nicht
+    jne falsch
+    inc zaehlFigur
+falsch:
+    ret
+; kFigur
+    DB 080h,0B9h,088h,000h,000h,000h,000h,075h,008h,048h,089h,0F1h,0E8h,000h,000h,000h
+    DB 000h,048h,08Dh,07Eh,008h,048h,089h,0F9h,0E8h,000h,000h,000h,000h,084h,0C0h,074h
+    DB 000h,048h,08Bh,00Fh,0E8h,000h,000h,000h,000h,048h,08Bh,008h,048h,08Bh,001h,048h
+    DB 08Bh,040h,028h,0FFh,015h,000h,000h,000h,000h,048h,085h,0C0h,074h,000h,048h,089h
+    DB 0C7h,048h,08Dh,048h,008h,0E8h,000h,000h,000h,000h,084h,0C0h,074h,000h,048h,08Dh
+    DB 04Eh,050h,0C6h,044h,024h,02Fh,000h
+    ret
+attrappeFigur ENDP
+attrappeZiel PROC FRAME
+    .endprolog
+    ret
+; kZielLevel
+    DB 048h,08Bh,001h,048h,08Bh,080h,078h,004h,000h,000h,0FFh,015h,000h,000h,000h,000h
+    DB 048h,085h,0C0h,00Fh,084h,000h,000h,000h,000h,049h,089h,0C7h,048h,08Bh,086h,088h
+    DB 001h,000h,000h
+; kZiel
+    DB 049h,08Bh,007h,048h,08Bh,080h,078h,00Ah,000h,000h,04Ch,089h,0F9h,0FFh,015h,000h
+    DB 000h,000h,000h,090h,048h,083h,0C0h,020h,045h,084h,0E4h,00Fh,095h,044h,024h,020h
+; kMaler
+    DB 048h,08Bh,001h,048h,08Bh,080h,008h,005h,000h,000h,0FFh,015h,000h,000h,000h,000h
+    DB 04Dh,085h,0F6h,00Fh,084h,000h,000h,000h,000h,048h,085h,0C0h,00Fh,084h,000h,000h
+    DB 000h,000h,041h,080h,0BEh,099h,002h,000h,000h,000h,00Fh,085h,000h,000h,000h,000h
+    DB 048h,089h,0BDh,000h,000h,000h,000h,048h,089h,085h,000h,000h,000h,000h,048h,08Bh
+    DB 098h,088h,004h,000h,000h
+    ret
+attrappeZiel ENDP
+attrappeForm PROC FRAME
+    .endprolog
+    ret
+; kKamera
+    DB 04Ch,08Dh,0A3h,000h,000h,000h,000h,0F2h,00Fh,010h,086h,060h,006h,000h,000h,00Fh
+    DB 057h,005h,000h,000h,000h,000h,0B8h,000h,000h,000h,080h,033h,086h
+; kForm
+    DB 049h,08Bh,048h,068h,048h,08Bh,001h,048h,08Bh,040h,040h,048h,08Dh,095h,000h,000h
+    DB 000h,000h,048h,089h,054h,024h,020h,04Ch,089h,0C2h,04Dh,089h,0C8h,04Dh,089h,0E1h
+    DB 0FFh,015h
+; kBlockName
+    DB 048h,08Bh,043h,068h,048h,08Dh,0B0h,0F0h,000h,000h,000h,00Fh,0B6h,088h,000h,000h
+    DB 000h,000h,085h,0C9h,04Ch,08Dh,08Dh
+; kListe
+    DB 048h,08Bh,08Eh,000h,002h,000h,000h,048h,08Bh,001h,048h,08Bh,080h,0F8h,009h,000h
+    DB 000h,0FFh,015h,000h,000h,000h,000h,04Ch,08Bh,070h,008h,04Dh,08Bh,03Eh,0EBh
+; kTagArt
+    DB 04Ch,08Bh,024h,0C8h,049h,08Bh,004h,024h,048h,08Bh,040h,028h,04Ch,089h,0E1h,0FFh
+    DB 015h,000h,000h,000h,000h,090h,03Ch,00Ah,075h
+    ret
+attrappeForm ENDP
+attrappeKiste PROC FRAME
+    .endprolog
+    jmp kisteText
+; kKisteText
+    DB 04Ch,089h,0CEh,048h,089h,0D7h,00Fh,0B6h,045h,070h,088h,044h,024h,020h,0E8h,000h
+    DB 000h,000h,000h,048h,08Bh,057h,010h,048h,08Dh,07Dh,0B8h,048h,089h,0F9h,0E8h
+    ret
+attrappeKiste ENDP
+attrappeHinweis PROC FRAME
+    .endprolog
+    jmp kisteHinweis
+; kHinweis
+    DB 049h,08Bh,041h,040h,080h,0B8h,080h,004h,000h,000h,000h,074h,007h,031h,0C0h,0E9h
+    DB 000h,000h,000h,000h,048h,089h,0CEh,04Ch,089h,0C1h,04Ch,089h,0C3h,048h,089h,0D7h
+    DB 04Dh,089h,0CFh,0E8h
+; kHinweisText
+    DB 04Ch,08Dh,07Eh,010h,04Ch,08Bh,046h,020h,048h,08Bh,07Eh,028h,04Dh,089h,0FCh,048h
+    DB 083h,0FFh,010h,072h
+    ret
+attrappeHinweis ENDP
+attrappeTagByte PROC FRAME
+    .endprolog
+    jmp kisteByte
+; kTagByte
+    DB 048h,08Dh,04Bh,040h,031h,0C0h,080h,07Bh,068h,001h,048h,00Fh,044h,0C1h
+    ret
+attrappeTagByte ENDP
+attrappeTagText PROC FRAME
+    .endprolog
+    jmp kisteName
+; kTagText
+    DB 048h,08Dh,04Bh,040h,031h,0C0h,080h,07Bh,068h,008h,048h,00Fh,044h,0C1h
+    ret
+attrappeTagText ENDP
+attrappeTagListe PROC FRAME
+    .endprolog
+    jmp kisteListe
+; kTagListe
+    DB 048h,08Dh,04Bh,040h,031h,0C0h,080h,07Bh,068h,009h,048h,00Fh,044h,0C1h
+    ret
+attrappeTagListe ENDP
 END

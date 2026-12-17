@@ -25,7 +25,7 @@ const atlas::Zeichen* zeichen(unsigned c, bool titel) {
 void Leinwand::dazu(Rechteck r, const float uv[4], Farbe f, Farbe rand, float ecken, float breite, float art, float weich) {
     Stueck s{{r.x * faktor + ox, r.y * faktor + oy, r.b * faktor, r.h * faktor}, {uv[0], uv[1], uv[2], uv[3]}, {f.r, f.g, f.b, f.a * deck},
              {rand.r, rand.g, rand.b, rand.a * deck}, {schnitt.x, schnitt.y, schnitt.x + schnitt.b, schnitt.y + schnitt.h}, {ecken * faktor, breite * faktor, art, weich}};
-    if (std::floor(faktor) == faktor) for (float& v : s.ort) v = std::round(v);  // keine halben Pixel
+    if (art != 5 && std::floor(faktor) == faktor) for (float& v : s.ort) v = std::round(v);  // keine halben Pixel
     stuecke.push_back(s);
 }
 void Leinwand::flaeche(Rechteck r, Farbe f, Farbe rand, float breite, float ecken) { const float uv[4]{}; dazu(r, uv, f, rand, ecken, breite, 0, 0); }
@@ -51,6 +51,14 @@ void Leinwand::bild(const atlas::Bild& b, float x, float y, float mal, Farbe f) 
 void Leinwand::kartenbild(Rechteck r, float u, float v, float halb, float drehung, Farbe leer, Farbe rand, float breite, float ecken) {
     const float uv[4]{u - halb, v - halb, u + halb, v + halb};
     dazu(r, uv, leer, rand, ecken, breite, 3, drehung);
+}
+void Leinwand::kachel(Rechteck r, int platz) {  // Itembilder liegen unter der Minimap im selben Bild
+    const float u = static_cast<float>(platz % 8) / 8, v = .5f + static_cast<float>(platz / 8) / 16, uv[4]{u, v, u + .125f, v + .0625f};
+    dazu(r, uv, design::kWeiss, {}, 0, 0, 6, 0);
+}
+void Leinwand::linie(float x0, float y0, float x1, float y1, float dick, Farbe f, bool kappe) {
+    const float uv[4]{}, b = std::hypot(x1 - x0, y1 - y0) + (kappe ? dick : 1 / faktor) + 2 / faktor, h = dick + 2 / faktor;
+    dazu({(x0 + x1 - b) / 2, (y0 + y1 - h) / 2, b, h}, uv, f, {}, 0, 0, 5, std::atan2(y1 - y0, x1 - x0));
 }
 void Leinwand::pfeil(Rechteck r, float drehung, Farbe f, Farbe rand) { const float uv[4]{}; dazu(r, uv, f, rand, 0, 1.5f, 4, drehung); }
 void Leinwand::symbol(const atlas::Bild& b, float x, float y, float mal, Farbe f) {

@@ -32,6 +32,9 @@ constexpr float kFach = 48;                          // Feld wie im Inventar (An
 constexpr Farbe kFachRahmen = hex(0x8B8B8B), kFachInnen = hex(0x2B2B2B, .78f), kVoll = hex(0x55FF55), kHalb = hex(0xFFFF55), kWenig = hex(0xFFAA00), kLeer = hex(0xFF5555);
 constexpr float kKartenKante = 176;                  // Minimap bei Größe 100
 constexpr Farbe kKarteLeer = hex(0x1E1E1F, .72f);    // noch nicht geladene Stellen
+constexpr float kKisteFach = 72, kKisteBild = 64, kKisteRand = 10;  // Shulker-Vorschau: so groß wie Minecrafts Felder bei Oberflächengröße 4
+constexpr Farbe kZeileGrau = grau(.31f, .56f);       // F3: Streifen hinter jeder Zeile
+constexpr Farbe kListeHinten = grau(0, .50f), kListeZeile = grau(1, .13f);  // Spielerliste
 constexpr float kZeit = .2f, kMeldung = 2.f, kMeldungUpdate = 8.f, kRaster = 8;
 
 // Zoom: Wirkung pro Raste am Mausrad, Grenzen, Tempo der Bewegung. Fullbright: zusätzliche Helligkeit bei 100 %

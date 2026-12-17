@@ -21,14 +21,23 @@ inline std::vector<int> muster(const char* s) {
     }
     return m;
 }
-// Sucht ab dem zweiten Byte-Paar mit memchr, höchstens zwei Treffer (zwei = nicht eindeutig)
+// Springt mit memchr von einem seltenen Byte des Musters zum nächsten: häufige Bytes wie 48 8B stehen überall und machen die Suche zäh
 inline std::vector<const Byte*> treffer(Bereich b, const std::vector<int>& m, size_t hoechstens = 2) {
     std::vector<const Byte*> r;
     const size_t n = m.size();
+    auto wert = [](int v) {
+        if (v < 0) return 99;
+        static constexpr Byte kHaeufig[]{0x00, 0x48, 0xFF, 0x8B, 0x0F, 0x89, 0x24, 0x8D, 0x4C, 0xE8, 0x01, 0xC0, 0x85, 0x20, 0x44, 0x41, 0x49, 0x08, 0x74, 0x4D, 0x54, 0x84, 0x15, 0x5C, 0x40, 0x10, 0x83, 0x05, 0xC1, 0x75, 0xCC, 0x45, 0x28, 0x02, 0x50, 0x30, 0x18, 0xC7, 0x03, 0x4E};
+        for (int i = 0; i < static_cast<int>(sizeof kHaeufig); ++i) if (kHaeufig[i] == v) return 50 - i;
+        return 0;
+    };
+    size_t anker = 0;
+    for (size_t i = 1; i < n; ++i) if (wert(m[i]) < wert(m[anker])) anker = i;
     for (const Byte* p = b.von; p + n <= b.bis;) {
-        p = static_cast<const Byte*>(std::memchr(p, m[0], static_cast<size_t>(b.bis - p) - n + 1));
+        p = static_cast<const Byte*>(std::memchr(p + anker, m[anker], static_cast<size_t>(b.bis - p) - n + 1));
         if (!p) break;
-        size_t i = 1;
+        p -= anker;
+        size_t i = 0;
         while (i < n && (m[i] < 0 || p[i] == m[i])) ++i;
         if (i == n) { r.push_back(p); if (r.size() >= hoechstens) break; }
         ++p;

@@ -41,5 +41,5 @@ private:
     UINT64 probeMarke_ = 0;
     Ptr<ID3D12Resource> atlas_, kopie_, weich_[2], karte_;
     static constexpr UINT kKarte = 256, kKarteZeile = kKarte * 4;
-    unsigned karteNr_ = 0;  // zuletzt hochgeladene Minimap
+    unsigned karteNr_ = 0, kachelnNr_ = 0;  // zuletzt hochgeladen: Minimap (obere Hälfte), Itembilder (untere Hälfte)
 };

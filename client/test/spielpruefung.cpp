@@ -2,6 +2,7 @@
 // Aufruf: spielpruefung [Pfad]   Ergebnis 0 = alles gefunden
 #include <windows.h>
 #include <cstdio>
+#include "../src/client/shulker.h"
 #include "../src/client/spiel.h"
 #include "../src/client/welt.h"
 
@@ -13,8 +14,9 @@ int main(int n, char** a) {
     if (!basis) { std::printf("%s laesst sich nicht lesen (%lu)\n", pfad, GetLastError()); return 2; }
     const ULONGLONG t = GetTickCount64();
     const auto r = spiel::suchen(basis);
+    const auto& sh = shulker::suchen(basis);
     int fehler = 0;
-    const struct { const char* n; const spiel::Fund& f; } alle[]{{"Sichtfeld (Zoom)", r.sichtfeld}, {"Helligkeit (Fullbright)", r.helligkeit}, {"Fadenkreuz (Crosshair)", r.kreuz}};
+    const struct { const char* n; const spiel::Fund& f; } alle[]{{"Sichtfeld (Zoom)", r.sichtfeld}, {"Helligkeit (Fullbright)", r.helligkeit}, {"Fadenkreuz (Crosshair)", r.kreuz}, {"Ansicht (Freelook)", r.ansicht}, {"Figur drehen (Freelook)", r.figur}, {"Kistentext (Shulker Preview)", sh.text}, {"Hinweis (Shulker Preview)", sh.hinweis}};
     for (auto& e : alle) {
         std::printf("%s %s: %s", e.f.fehler.empty() ? "ok    " : "FEHLT ", e.n, e.f.fehler.empty() ? "Tabellenplaetze" : e.f.fehler.c_str());
         for (auto* p : e.f.plaetze) std::printf(" +0x%llX", static_cast<unsigned long long>(reinterpret_cast<const unsigned char*>(p) - basis));
@@ -28,12 +30,14 @@ int main(int n, char** a) {
     if (w.biom) std::printf("Dimension +0x%X, Welt Platz 0x%X, Name +0x%X, Funktion +0x%llX", w.dimension, w.welt, w.biomName, static_cast<unsigned long long>(static_cast<const unsigned char*>(w.biom) - basis));
     std::puts("");
     fehler += !w.fehler.empty() + !w.biom;
-    const char* namen[]{"Items (Armor, Item Counter)", "Effekte (Effects)", "Blick und Weltname (Waypoints)", "Karte (Minimap)"};
+    const char* namen[]{"Items (Armor, Item Counter)", "Effekte (Effects)", "Blick und Weltname (Waypoints)", "Karte (Minimap)", "Angesehener Block (Block Outline)", "Spielerliste (Player List)"};
     for (int i = 0; i < welt::kGruppen; ++i) {
         const auto& g = welt::fehler(static_cast<welt::Gruppe>(i));
         std::printf("%s %s: %s\n", g.empty() ? "ok    " : "FEHLT ", namen[i], g.empty() ? welt::stellen(static_cast<welt::Gruppe>(i)).c_str() : g.c_str());
         fehler += !g.empty();
     }
+    std::printf("%s Shulkerkiste lesen: %s\n", sh.fehler.empty() ? "ok    " : "FEHLT ", sh.fehler.c_str());
+    fehler += !sh.fehler.empty();
     std::printf("Suche dauerte %llu ms\n", GetTickCount64() - t);
     return fehler ? 1 : 0;
 }

@@ -32,7 +32,7 @@ extern "C" { extern void* volatile tabelleSicht; extern void* volatile tabelleHe
 struct Sache { void* tab[1]; unsigned char rest[0x200]; void* zeiger; unsigned char stapel[0x40]; unsigned char zusatz[16]; unsigned char teil[0x20]; };
 static Sache g_sachen[48]; static int g_sachenZahl = 0;
 static void* g_tabSache[0x40]; static unsigned char g_leer[0x40];
-static void* g_tabSpieler[0x80], *g_tabKiste[0x10], *g_tabLevel[0xB0], *g_tabTon[4], *g_tabArt[0x90];
+static void* g_tabSpieler[0x80], *g_tabKiste[0x10], *g_tabLevel[0x150], *g_tabTon[4], *g_tabArt[0x90];
 struct Kiste { void** tab = g_tabKiste; const void* fach[40]{}; } g_ruestungK, g_handK, g_inventarK;
 static short holeHoechstens(void* s) { short m; std::memcpy(&m, static_cast<Sache*>(s)->teil + 0x10, 2); return m; }
 static const void* holeFach(void* k, int nr) { auto* x = static_cast<Kiste*>(k); return x->fach[nr] ? x->fach[nr] : g_leer; }
@@ -51,7 +51,7 @@ static void *g_seiten[1]{g_seite}, *g_ruestungTeil[2]{&g_handK, &g_ruestungK}, *
 static void effektListe(int zahl) { g_effektTeil[0] = g_effekt; g_effektTeil[1] = g_effekt + zahl; }
 static int g_wellen = 0;
 static int hoehe(int x, int z) { return 64 + static_cast<int>(std::lround(7 * std::sin((x + g_wellen) / 13.) * std::cos(z / 17.) + 3 * std::sin(z / 5.))); }
-struct Block { void* leer[13]; void* art; } g_block[5]; static void* g_art[1]{g_tabArt};
+struct Block { void* leer[13]; void* art; } g_block[5]; static void* g_art[0x40]{g_tabArt};
 struct Fest { float f[4]; unsigned char ton; } g_fest[5]{{}, {{.45f, .7f, .25f, 1}, 1}, {{.25f, .35f, 1, .9f}, 0}, {}, {{0, 0, 0, 0}, 0}};
 static const void* holeBlock(void*, const int* o) { const int h = hoehe(o[0], o[2]); return &g_block[o[1] >= h && o[1] > 61 ? 0 : h <= 61 ? 2 : h <= 63 ? 3 : 1]; }
 extern "C" const void* attrappeFest(const void* b) { const auto i = static_cast<const Block*>(b) - g_block; return i == 1 || i == 2 ? &g_fest[i] : nullptr; }
@@ -70,7 +70,32 @@ static void weltName(const std::string& n, int oben, int unten) {
     static std::string lang; lang = n + std::string(20, 0); setzeFeld<const char*>(g_daten, 0x2B0, lang.c_str()); setzeFeld<size_t>(g_daten, 0x2C0, n.size()); setzeFeld<size_t>(g_daten, 0x2C8, 40);
     setzeFeld<short>(g_weltDing, 0x38, static_cast<short>(oben)); setzeFeld<short>(g_weltDing, 0x3A, static_cast<short>(unten));
 }
+// Kamera, angesehener Block, Spielerliste
+static unsigned char g_maler[0x500], g_malerSpieler[0x700], g_treffer[0x88]; static float g_dahinter = 0, g_formHoch = 1;
+static void* holeMaler(void*) {
+    const float t = g_drehung[1] * .0174533f; const float k[]{(g_koerper[0] + g_koerper[3]) / 2 + std::sin(t) * g_dahinter, g_koerper[1] + 1.62f, (g_koerper[2] + g_koerper[5]) / 2 - std::cos(t) * g_dahinter};
+    std::memcpy(g_malerSpieler + 0x660, k, sizeof k); setzeFeld<void*>(g_maler, 0x488, g_malerSpieler); return g_maler;
+}
+static void* holeLevel(void*) { return g_level; }
+static bool g_zielKaputt = false, g_listeKaputt = false;
+static void* holeTreffer(void*) { return g_zielKaputt ? reinterpret_cast<void*>(16) : g_treffer; }
+static const float* holeForm(void*, const void*, void*, const int* o, float* p) { for (int i = 0; i < 6; ++i) p[i] = static_cast<float>(o[i % 3]) + (i == 4 ? g_formHoch : i / 3); return p; }
+struct Knoten { Knoten* naechster; void* vorher; unsigned char uuid[16]; unsigned char davor[0x18]; std::string name; }; static_assert(offsetof(Knoten, name) == 0x38);
+static Knoten g_kopf{&g_kopf}, g_leute[200]; static struct { void* leer; Knoten* kopf; size_t zahl; } g_liste{nullptr, &g_kopf, 0};
+static void* holeListe(void*) { return g_listeKaputt ? reinterpret_cast<void*>(16) : &g_liste; }
+// Shulkerkiste mit Zusatzdaten wie im Spiel
+struct KisteFach { void** tab; unsigned char slot[16], zahl[16]; struct { void* leer; std::string t; } name; }; static KisteFach g_kisteFach[27]; static void* g_kisteZeiger[27];
+static struct { void* leer; void **von, **bis; } g_kisteListe; static unsigned char g_kisteStapel[0x40], g_hinweisDing[0x80]; static std::string g_kisteText; static bool g_kisteKaputt = false;
+struct Wort { const char* t; size_t n; }; static void* g_tabFach[8]; static int fachArt(void*) { return 10; }
+extern "C" const void* kisteByte(const void* t, const Wort* n) { auto* f = static_cast<const KisteFach*>(t); return n->t[0] == 'S' ? f->slot : f->zahl; }
+extern "C" const void* kisteName(const void* t, const Wort*) { return &static_cast<const KisteFach*>(t)->name; }
+extern "C" const void* kisteListe(const void*, const Wort*) { return g_kisteKaputt ? reinterpret_cast<void*>(16) : &g_kisteListe; }
+extern "C" void kisteText(void*, const void*, void*, std::string* aus, bool) { *aus = g_kisteText; }
+extern "C" int kisteHinweis(void*, void*, void*, void*) { return 1; }
+extern "C" { extern void* volatile tabelleAnsicht; extern void* volatile tabelleFigur; extern void* volatile tabelleKiste; extern void* volatile tabelleHinweis; extern int volatile wertAnsicht; extern int volatile zaehlFigur; }
 static void aufbauen() {
+    g_tabSpiel[0x508 / 8] = reinterpret_cast<void*>(holeMaler); g_tabSpiel[0x478 / 8] = reinterpret_cast<void*>(holeLevel); g_tabLevel[0xA78 / 8] = reinterpret_cast<void*>(holeTreffer); g_tabLevel[0x9F8 / 8] = reinterpret_cast<void*>(holeListe);
+    g_tabArt[0x40 / 8] = reinterpret_cast<void*>(holeForm); std::memcpy(reinterpret_cast<char*>(g_art) + 0xF0, "minecraft:stone", 15); setzeFeld<size_t>(g_art, 0x100, 15); setzeFeld<size_t>(g_art, 0x108, 15); setzeFeld<int>(g_treffer, 0x18, 3); g_tabFach[0x28 / 8] = reinterpret_cast<void*>(fachArt);
     g_tabSpieler[0x268 / 8] = reinterpret_cast<void*>(holeHand); setzeFeld<void*>(g_spieler, 0, g_tabSpieler); g_tabKiste[7] = reinterpret_cast<void*>(holeFach); g_tabSache[0x118 / 8] = reinterpret_cast<void*>(holeHoechstens);
     g_tabLevel[0x570 / 8] = reinterpret_cast<void*>(holeDaten); setzeFeld<void*>(g_level, 0, g_tabLevel); setzeFeld<void*>(g_spieler, 0x200, g_level); g_tabTon[1] = reinterpret_cast<void*>(holeTon); g_tabArt[0x408 / 8] = reinterpret_cast<void*>(holeFarbe);
     setzeFeld<void*>(g_weltDing, 0, g_tabWelt); g_tabWelt[0x148 / 8] = reinterpret_cast<void*>(holeStueck); g_tabWelt[0x10 / 8] = reinterpret_cast<void*>(holeBlock); for (auto& b : g_block) b.art = g_art;
@@ -182,7 +207,8 @@ int main(int n, char** arg) {
     g_tabSpiel[0x98 / 8] = reinterpret_cast<void*>(holeSpieler); g_tabWelt[0x68 / 8] = reinterpret_cast<void*>(holeWelt); aufbauen();
     int x = 0, y = 0; UINT letztes = 0;
     bool kreuz = false;  // Spiel zeichnet in jedem Bild sein Fadenkreuz
-    auto bilder = [&](int z) { while (z-- > 0) { if (kreuz) reinterpret_cast<void(*)(void*, void*, void*, void*, void*, void*)>(tabelleKreuz)(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr); letztes = s.bild(); } };
+    bool hinweis = false;  // Spiel zeigt den Text neben dem Mauszeiger
+    auto bilder = [&](int z) { while (z-- > 0) { if (hinweis) reinterpret_cast<int(*)(void*, void*, void*, void*)>(tabelleHinweis)(g_hinweisDing, nullptr, nullptr, nullptr); if (kreuz) reinterpret_cast<void(*)(void*, void*, void*, void*, void*, void*)>(tabelleKreuz)(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr); letztes = s.bild(); } };
     auto sende = [&](UINT m, WPARAM a = 0, LPARAM b = 0) { SendMessageW(s.w, m, a, b); };
     std::ifstream skript(arg[4]); std::string z;
     while (std::getline(skript, z)) {
@@ -252,6 +278,18 @@ int main(int n, char** arg) {
                 const int e[3][3]{{1, 1670, 1}, {16, 9601, 0}, {12, -1, 0}}; for (int j = 0; j < 3; ++j) { setzeFeld<int>(g_effekt[j], 0, e[j][0]); setzeFeld<int>(g_effekt[j], 4, e[j][1]); setzeFeld<int>(g_effekt[j], 0x20, e[j][2]); } effektListe(3);
             } else if (a == "block") { g_inventarK.fach[0] = sache("oak_planks", 40); g_inventarK.fach[9] = sache("oak_planks", 64); }
         }
+        else if (b == "zeigt") {  // x y z Seite Hoehe; "zeigt weg", "zeigt kaputt"
+            std::string t; i >> t; g_zielKaputt = t == "kaputt"; setzeFeld<int>(g_treffer, 0x18, 3); if (t != "weg" && t != "kaputt") { int o[3]{std::stoi(t)}, seite; i >> o[1] >> o[2] >> seite >> g_formHoch; std::memcpy(g_treffer + 0x20, o, 12); g_treffer[0x1C] = static_cast<unsigned char>(seite); setzeFeld<int>(g_treffer, 0x18, 0); } }
+        else if (b == "spieler") { std::string t; g_kopf.naechster = &g_kopf; g_liste.zahl = 0; Knoten* vor = &g_kopf; while (i >> t) { g_listeKaputt = t == "kaputt"; auto& q = g_leute[g_liste.zahl++]; q.name = t; vor->naechster = &q; q.naechster = &g_kopf; vor = &q; } }
+        else if (b == "ansicht") { int a; i >> a >> g_dahinter; wertAnsicht = a; bilder(2); }
+        else if (b == "ansichtsoll") { int soll; i >> soll; const int ist = reinterpret_cast<int (*)(void*)>(tabelleAnsicht)(nullptr); std::printf("%s: Ansicht %d (soll %d)\n", ist == soll ? "ok" : "FEHLER", ist, soll); }
+        else if (b == "figursoll") { int soll; i >> soll; zaehlFigur = 0; reinterpret_cast<void (*)(void*, void*)>(tabelleFigur)(nullptr, reinterpret_cast<void*>(0x4321)); std::printf("%s: Figur dreht %s\n", zaehlFigur == soll ? "ok" : "FEHLER", zaehlFigur ? "mit" : "nicht mit"); }
+        else if (b == "kiste") {  // "kiste name zahl name zahl ...", "kiste weg", "kiste kaputt": Hinweistext einer Shulkerkiste
+            std::string was; int zahl, nr = 0; g_kisteKaputt = false; g_kisteText = "Items:";
+            while (i >> was) { if (was == "weg") { hinweis = false; break; } if (was == "kaputt") { g_kisteKaputt = true; break; } i >> zahl; auto& kf = g_kisteFach[nr]; kf.tab = g_tabFach; kf.slot[8] = static_cast<unsigned char>(nr); kf.zahl[8] = static_cast<unsigned char>(zahl); kf.name.t = "minecraft:" + was; g_kisteZeiger[nr++] = &kf; g_kisteText += "\n" + was + " x" + std::to_string(zahl); hinweis = true; }
+            g_kisteListe = {nullptr, g_kisteZeiger, g_kisteZeiger + nr}; setzeFeld<void*>(g_kisteStapel, 0x10, g_leer); std::string aus;
+            if (hinweis || g_kisteKaputt) for (int mal = 0; mal < 4; ++mal) reinterpret_cast<void (*)(void*, const void*, void*, std::string*, bool)>(tabelleKiste)(nullptr, g_kisteStapel, nullptr, &aus, false);
+            static std::string ganz; ganz = "\xC2\xA7" "fShulker Box\xC2\xA7r\n" + aus + "\n"; std::memcpy(g_hinweisDing + 0x10, &ganz, sizeof ganz); bilder(3); }
         else if (b == "weltname") { std::string a; int o, u; i >> a >> o >> u; weltName(a, o, u); }
         else if (b == "neigung") i >> g_drehung[0];
         else if (b == "laufe") { int m; i >> m; const ULONGLONG t = GetTickCount64(); while (GetTickCount64() - t < static_cast<ULONGLONG>(m)) { float ist[2]; reinterpret_cast<float*(*)(void*, float*)>(tabelleSicht)(g_kamera, ist); bilder(1); } }

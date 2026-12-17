@@ -16,10 +16,12 @@ public:
     std::vector<Stueck> stuecke;
     float faktor = 1, ox = 0, oy = 0, deck = 1, bildB = 0, bildH = 0;
     Rechteck schnitt;
+    const std::uint32_t *kacheln = nullptr;  // Bilder von Items, 8 x 8 Stück (256 x 256), gleiche Regel wie bei der Karte
+    unsigned kachelnNr = 0;
     const std::uint32_t* karte = nullptr;  // Bild der Minimap (256 x 256), neu hochgeladen, wenn sich karteNr ändert
     unsigned karteNr = 0;
 
-    void beginnen(float b, float h) { stuecke.clear(); karte = nullptr; bildB = b; bildH = h; faktor = 1; ox = oy = 0; deck = 1; schnitt = {0, 0, b, h}; }
+    void beginnen(float b, float h) { stuecke.clear(); karte = kacheln = nullptr; bildB = b; bildH = h; faktor = 1; ox = oy = 0; deck = 1; schnitt = {0, 0, b, h}; }
     void flaeche(Rechteck r, design::Farbe f, design::Farbe rand = {}, float breite = 0, float ecken = 0);
     // Java-Anteil des Stils: schwarzer Rand, oben und links Licht, unten Schatten. tief = eingedrückt (Felder, ausgeschaltet)
     void platte(Rechteck r, design::Farbe f, bool ueber, bool tief = false, float ecken = 0);
@@ -27,6 +29,8 @@ public:
     void bild(const atlas::Bild& b, float x, float y, float mal, design::Farbe f);
     // Ausschnitt der Minimap: Mitte und halbe Breite als Anteil des Bildes, Drehung in Bogenmaß
     void kartenbild(Rechteck r, float u, float v, float halb, float drehung, design::Farbe leer, design::Farbe rand, float breite, float ecken);
+    void kachel(Rechteck r, int platz);  // eins der 64 Itembilder
+    void linie(float x0, float y0, float x1, float y1, float dick, design::Farbe f, bool kappe = true);  // kappe = halbe Dicke über die Enden hinaus, damit Ecken schließen
     void pfeil(Rechteck r, float drehung, design::Farbe f, design::Farbe rand);
     void symbol(const atlas::Bild& b, float x, float y, float mal, design::Farbe f);  // mit Schatten
     float breite(const std::string& s, bool titel, float mal) const;

@@ -86,5 +86,6 @@ bash ../test/profile.sh || F=1
 bash ../test/update.sh || F=1
 bash ../test/umschalten.sh || F=1
 bash ../test/module.sh || F=1
+bash ../test/stufe3.sh || F=1
 [ $F = 0 ] && echo "ABLAUF BESTANDEN" || { echo "ABLAUF FEHLERHAFT"; cat "$D/log.txt"; }
 exit $F

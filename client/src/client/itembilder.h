@@ -1,0 +1,15 @@
+// Bilder von Items und Blöcken aus den Dateien des installierten Spiels, nur gelesen und nur im Speicher.
+// Nichts davon liegt der Mod bei. Gesucht und entpackt wird auf einem eigenen Faden, das Spiel wartet nie darauf.
+#pragma once
+#include <cstdint>
+#include <string>
+
+namespace itembilder {
+
+constexpr int kKante = 32;
+enum class Stand { Wartet, Da, Fehlt };
+// name = Kennung wie „minecraft:arrow“. Beim ersten Mal wird das Bild bestellt. aus = kKante x kKante Punkte, RGBA
+Stand holen(const std::string& name, std::uint32_t* aus);
+std::string diagnose();
+
+}  // namespace itembilder
