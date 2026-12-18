@@ -5,6 +5,10 @@
 #include "../src/client/shulker.h"
 #include "../src/client/spiel.h"
 #include "../src/client/welt.h"
+#include "../src/client/weltkarte.h"
+
+// Die Karte wird hier nicht gebraucht
+namespace weltkarte { bool ort(const std::string&, int, int) { return false; } void stueck(int, int, const std::uint32_t*) {} }
 
 int main(int n, char** a) {
     const char* pfad = n > 1 ? a[1] : "C:\\XboxGames\\Minecraft for Windows\\Content\\Minecraft.Windows.exe";
@@ -30,7 +34,7 @@ int main(int n, char** a) {
     if (w.biom) std::printf("Dimension +0x%X, Welt Platz 0x%X, Name +0x%X, Funktion +0x%llX", w.dimension, w.welt, w.biomName, static_cast<unsigned long long>(static_cast<const unsigned char*>(w.biom) - basis));
     std::puts("");
     fehler += !w.fehler.empty() + !w.biom;
-    const char* namen[]{"Items (Armor, Item Counter)", "Effekte (Effects)", "Blick und Weltname (Waypoints)", "Karte (Minimap)", "Angesehener Block (Block Outline)", "Spielerliste (Player List)"};
+    const char* namen[]{"Items (Armor, Item Counter)", "Effekte (Effects)", "Blick und Weltname (Waypoints)", "Karte (Minimap)", "Angesehener Block (Block Outline)", "Spielerliste (Player List)", "Wesen (Hitboxes)", "Hunger (Food)"};
     for (int i = 0; i < welt::kGruppen; ++i) {
         const auto& g = welt::fehler(static_cast<welt::Gruppe>(i));
         std::printf("%s %s: %s\n", g.empty() ? "ok    " : "FEHLT ", namen[i], g.empty() ? welt::stellen(static_cast<welt::Gruppe>(i)).c_str() : g.c_str());

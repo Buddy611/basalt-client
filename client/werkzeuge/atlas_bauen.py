@@ -95,8 +95,8 @@ def symbol(svg, groesse, dick=1.0):
 
 quelle = open("design/vorlage.html", encoding="utf-8").read()
 I = dict(re.findall(r"(?:^|[,{\n])(\w+):'(<[^']*)'", quelle[quelle.index("const I={"):quelle.index("const svg=")]))
-bilder = {n: lege(symbol(I[n], 48)) for n in ("mods", "hud", "client", "profil", "status", "fps", "cps", "keys", "palette", "pos", "zoom", "licht", "schild", "java", "uhr", "kreuz", "rennen", "schleichen", "panzer", "trank", "kiste", "fahne", "karte", "frei", "f3", "liste", "rahmen", "shulker", "flug", "flamme", "abwehr", "tropfen", "lava")}
-bilder |= {n + "_klein": lege(symbol(I[n], 32)) for n in ("sonne", "fps", "cps", "keys", "palette", "status", "info", "pos", "zoom", "licht", "schild", "java", "profil", "uhr", "kreuz", "rennen", "schleichen", "panzer", "trank", "kiste", "fahne", "karte", "frei", "f3", "liste", "rahmen", "shulker", "flug", "flamme", "abwehr", "tropfen", "lava")}
+bilder = {n: lege(symbol(I[n], 48)) for n in ("mods", "hud", "client", "profil", "status", "fps", "cps", "keys", "palette", "pos", "zoom", "licht", "schild", "java", "uhr", "kreuz", "rennen", "schleichen", "panzer", "trank", "kiste", "fahne", "karte", "frei", "f3", "liste", "rahmen", "shulker", "flug", "flamme", "abwehr", "tropfen", "lava", "chunk", "kasten", "vsync", "keule", "globus", "besatz", "notiz", "handel", "eimer", "zieher")}
+bilder |= {n + "_klein": lege(symbol(I[n], 32)) for n in ("sonne", "fps", "cps", "keys", "palette", "status", "info", "pos", "zoom", "licht", "schild", "java", "profil", "uhr", "kreuz", "rennen", "schleichen", "panzer", "trank", "kiste", "fahne", "karte", "frei", "f3", "liste", "rahmen", "shulker", "flug", "flamme", "abwehr", "tropfen", "lava", "chunk", "kasten", "vsync", "keule", "globus", "besatz", "notiz", "handel", "eimer", "zieher")}
 # Anzeige „Armor“: selbst gezeichnete Pixelbilder in Grautönen, das Material färbt sie ein
 PIXEL = {
     "helm": """....########....

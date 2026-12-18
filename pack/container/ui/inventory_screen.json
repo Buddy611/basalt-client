@@ -1,0 +1,109 @@
+{
+  "namespace": "crafting",
+
+  // Löschfeld im Kreativ-Inventar: Minecrafts eigene Aktionen, nur als Knopf. Linksklick löscht das Item an der Maus, Rechtsklick leert die Schnellleiste
+  "basalt_eimer_bild": {
+    "type": "image",
+    "texture": "textures/ui/cell_image",
+    "size": [ 20, 20 ],
+    "controls": [
+      {
+        "bild": {
+          "type": "image",
+          "texture": "textures/ui/basalt_eimer",
+          "size": [ 16, 16 ],
+          "layer": 1
+        }
+      }
+    ]
+  },
+
+  "basalt_eimer_hell@crafting.basalt_eimer_bild": {
+    "controls": [
+      {
+        "hell": {
+          "type": "image",
+          "texture": "textures/ui/highlight_slot",
+          "size": [ 18, 18 ],
+          "layer": 2
+        }
+      },
+      {
+        "bild": {
+          "type": "image",
+          "texture": "textures/ui/basalt_eimer",
+          "size": [ 16, 16 ],
+          "layer": 1
+        }
+      },
+      {
+        "hinweis@common.hover_text": {
+          "layer": 30,
+          "property_bag": {
+            "#hover_text": "Click: delete held item\nRight click: clear hotbar"
+          }
+        }
+      }
+    ]
+  },
+
+  "basalt_eimer@common.button": {
+    "size": [ 20, 20 ],
+    "anchor_from": "center",
+    "anchor_to": "center",
+    "$button_tts_name": "Delete item",
+    "button_mappings": [
+      {
+        "from_button_id": "button.menu_select",
+        "to_button_id": "button.destroy_selection",
+        "mapping_type": "pressed"
+      },
+      {
+        "from_button_id": "button.menu_ok",
+        "to_button_id": "button.destroy_selection",
+        "mapping_type": "pressed"
+      },
+      {
+        "from_button_id": "button.menu_secondary_select",
+        "to_button_id": "button.clear_hotbar_or_drop",
+        "mapping_type": "pressed"
+      }
+    ],
+    "controls": [
+      { "default@crafting.basalt_eimer_bild": {} },
+      { "hover@crafting.basalt_eimer_hell": {} },
+      { "pressed@crafting.basalt_eimer_hell": {} }
+    ]
+  },
+
+  "recipe_inventory_screen_content": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "basalt_eimer_feld": {
+              "ignored": "(not $basalt_eimer)",
+              "type": "image",
+              "texture": "textures/ui/dialog_background_opaque",
+              "size": [ 30, 30 ],
+              "offset": [ 180, 68 ],
+              "layer": 8,
+              "bindings": [
+                {
+                  "binding_type": "global",
+                  "binding_name": "#is_creative_mode",
+                  "binding_name_override": "#visible"
+                }
+              ],
+              "controls": [
+                { "basalt_eimer@crafting.basalt_eimer": { "layer": 2 } }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

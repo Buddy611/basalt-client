@@ -8,7 +8,7 @@ SamplerState sWeich : register(s1);
 
 struct E {
     float4 ort : ORT; float4 uv : UV; float4 farbe : FARBE; float4 rand : RAND; float4 schnitt : SCHNITT;
-    float4 extra : EXTRA;  // Eckenradius, Rahmenbreite, Art (0 Fläche, 1 Atlas, 2 unscharfes Spielbild, 3 Minimap, 4 Pfeil, 5 Linie, 6 Itembild; Minimap = obere Hälfte von tKarte, Itembilder = untere), weich oder Drehung
+    float4 extra : EXTRA;  // Eckenradius, Rahmenbreite, Art (0 Fläche, 1 Atlas, 2 unscharfes Spielbild, 3 Minimap, 4 Pfeil, 5 Linie, 6 Itembild, 7 großes Bild; tKarte: oben links Minimap, daneben Itembilder, darunter das große Bild), weich oder Drehung
 };
 struct V { float4 pos : SV_Position; float2 p : P; float2 uv : UV; nointerpolation float2 halb : H; nointerpolation float4 farbe : FARBE;
            nointerpolation float4 rand : RAND; nointerpolation float4 schnitt : SCHNITT; nointerpolation float4 extra : EXTRA; };
@@ -34,6 +34,7 @@ float abstand(float2 p, float2 halb, float r) { float2 q = abs(p) - halb + r; re
 float4 ps(V v) : SV_Target {
     clip(v.pos.xy - v.schnitt.xy); clip(v.schnitt.zw - v.pos.xy);
     float4 f = v.farbe;
+    if (v.extra.z > 6.5) { float4 t = all(v.uv > 0 && v.uv < 1) ? tKarte.SampleLevel(sPunkt, v.uv * float2(1, 640.0 / 896) + float2(0, 256.0 / 896), 0) : float4(0, 0, 0, 0); return float4(lerp(f.rgb, t.rgb, t.a), lerp(f.a, max(f.a, t.a), t.a)); }
     if (v.extra.z > 5.5) return f * tKarte.SampleLevel(sPunkt, v.uv, 0);
     if (v.extra.z > 4.5) { f.a *= saturate(0.5 - abstand(v.p, v.halb - 1, 0)); return f; }  // ringsum 1 Punkt größer, für glatte Kanten
     if (v.extra.z > 3.5) {  // Pfeil, zeigt bei Drehung 0 nach oben
@@ -44,7 +45,7 @@ float4 ps(V v) : SV_Target {
         if (t > -v.extra.y) f = v.rand;
         f.a *= saturate(0.5 - t); return f;
     }
-    if (v.extra.z > 2.5) { float4 t = all(v.uv > 0 && v.uv < 1) ? tKarte.SampleLevel(sPunkt, v.uv * float2(1, 0.5), 0) : float4(0, 0, 0, 0); f = float4(lerp(f.rgb, t.rgb, t.a), lerp(f.a, v.farbe.a > 0 ? 1 : 0, t.a)); }
+    if (v.extra.z > 2.5) { float4 t = all(v.uv > 0 && v.uv < 1) ? tKarte.SampleLevel(sPunkt, v.uv * float2(0.25, 256.0 / 896), 0) : float4(0, 0, 0, 0); f = float4(lerp(f.rgb, t.rgb, t.a), lerp(f.a, v.farbe.a > 0 ? 1 : 0, t.a)); }
     else if (v.extra.z > 1.5) { f.rgb *= tHinten.SampleLevel(sWeich, v.pos.xy / bild, 0).rgb; return f; }
     else if (v.extra.z > 0.5) { float4 t = v.extra.w > 0.5 ? tAtlas.SampleLevel(sWeich, v.uv, 0) : tAtlas.SampleLevel(sPunkt, v.uv, 0); return f * t; }
     float r = min(v.extra.x, min(v.halb.x, v.halb.y));

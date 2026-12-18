@@ -34,12 +34,12 @@ endforeach()
 add_custom_command(OUTPUT ${CMAKE_SOURCE_DIR}/src/client/erzeugt/themen.h
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../pack/tools/themen.py DEPENDS ${CMAKE_SOURCE_DIR}/../pack/tools/themen.py VERBATIM)
 add_library(client SHARED ${CMAKE_SOURCE_DIR}/src/client/erzeugt/themen.h src/client/client.cpp src/client/teile.cpp src/client/eingabe.cpp src/client/overlay.cpp
-  src/client/zeichner.cpp src/client/leinwand.cpp src/client/menue.cpp src/client/spiel.cpp src/client/welt.cpp src/client/shulker.cpp src/client/itembilder.cpp src/client/packs.cpp src/client/neustart.cpp src/client/oreui.cpp src/client/update.cpp src/client/client.rc ${SHADER})
+  src/client/zeichner.cpp src/client/leinwand.cpp src/client/menue.cpp src/client/trims.cpp src/client/weltkarte.cpp src/client/spiel.cpp src/client/welt.cpp src/client/shulker.cpp src/client/itembilder.cpp src/client/packs.cpp src/client/neustart.cpp src/client/oreui.cpp src/client/update.cpp src/client/client.rc ${SHADER})
 target_include_directories(client PRIVATE ${CMAKE_BINARY_DIR}/erzeugt)
 file(STRINGS ${CMAKE_SOURCE_DIR}/../teilen/version.txt BASALT_VERSION LIMIT_COUNT 1)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/../teilen/version.txt)
 target_compile_definitions(client PRIVATE BASALT_VERSION="${BASALT_VERSION}")
-target_link_libraries(client PRIVATE dxguid winhttp shell32 ole32 windowscodecs)
+target_link_libraries(client PRIVATE dxguid winhttp shell32 ole32 windowscodecs cabinet)
 set_source_files_properties(src/client/client.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/src/client/erzeugt/atlas.bin)
 set_target_properties(client PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/spiel/javaclient)
 

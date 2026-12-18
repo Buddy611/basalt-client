@@ -9,7 +9,7 @@ namespace spiel { struct Wege; }
 
 namespace welt {
 
-enum Gruppe { Items, Effekte, Sicht, Karte, Ziel, Liste, kGruppen };
+enum Gruppe { Items, Effekte, Sicht, Karte, Ziel, Liste, Wesen, Werte, kGruppen };
 
 struct Ding { std::string name; int anzahl = 0, schaden = 0, hoechstens = 0; };  // hoechstens 0 = geht nicht kaputt
 struct Habe { Ding ruestung[4], hand; std::vector<Ding> inventar; };             // Kopf, Brust, Beine, Füße
@@ -24,6 +24,10 @@ struct Zielblock { int ort[3]{}, seite = 0; float umriss[6]{}; std::string name;
     bool frei[6]{};                               // Seiten ohne verdeckenden Nachbarn: -x, +x, unten, oben, -z, +z
 };
 
+// Ein Wesen in der Nähe, das man gerade auch sieht (nicht hinter Blöcken, nicht unsichtbar)
+struct Kasten { float ecken[6]{}; bool trifft = false; };  // trifft = Minecraft würde es beim Klicken jetzt treffen
+struct Nahrung { float hunger = 0, saettigung = 0; int art = 0; };  // art = Spielmodus: 1 Kreativ, 6 Zuschauer
+
 void suchen(const unsigned char* basis, bool dimensionDa);  // Muster suchen, von spiel::suchen gerufen
 void realmStelle(const std::vector<void**>& plaetze);      // Plätze der Abfrage „Realm?“ in den Funktionstabellen, leer = nicht gefunden
 const std::string& fehler(Gruppe g);              // leer = alles gefunden
@@ -36,9 +40,13 @@ bool effekte(std::vector<Effekt>& aus);
 bool blick(Blick& aus);
 bool ziel(Zielblock& aus);                        // false = man zeigt auf keinen Block
 bool spieler(std::vector<std::string>& aus);      // Namen aller Spieler der Welt
+void kaestenWerte(int weite, bool alle);           // alle = auch Gegenstände, Pfeile, Boote
+bool kaesten(std::vector<Kasten>& aus);
+bool nahrung(Nahrung& aus);
 constexpr int kKarte = 256;                       // Kantenlänge des Bildes, ein Punkt je Block
 // Bild der Oberfläche um x, z (Mitte = Punkt 128, 128), Norden oben. false = noch nichts gelesen oder Dimension mit Decke
 bool karte(int x, int z, std::uint32_t* aus);
+bool hoehe(int x, int z, int& y);  // Oberfläche, nur in der Nähe bekannt
 std::string diagnose();
 std::string stellen(Gruppe g);                    // gefundene Abstände, für spielpruefung
 

@@ -81,8 +81,16 @@ void vorPresent(IDXGISwapChain* k, UINT merker) {
 }
 void vorResize(IDXGISwapChain* k) { if (g_aktiv && k == g_kette && g_zeichner) versuche([] { g_zeichner->groesseNeu(); }); }
 
-HRESULT STDMETHODCALLTYPE meinPresent(IDXGISwapChain* k, UINT s, UINT f) { vorPresent(k, f); return g_present(k, s, f); }
-HRESULT STDMETHODCALLTYPE meinPresent1(IDXGISwapChain1* k, UINT s, UINT f, const DXGI_PRESENT_PARAMETERS* p) { vorPresent(k, f); return g_present1(k, s, f, p); }
+// s = auf wie viele Bildwechsel des Bildschirms gewartet wird, 0 = gar nicht (VSync aus)
+std::atomic<bool> g_ohneVsync{false};
+std::atomic<int> g_gewuenscht{-1};  // was Minecraft zuletzt wollte, fürs Log
+UINT warten(IDXGISwapChain* k, UINT s) {
+    if (k != g_kette || !g_aktiv) return s;
+    g_gewuenscht = static_cast<int>(s);
+    return g_ohneVsync ? 0 : s;
+}
+HRESULT STDMETHODCALLTYPE meinPresent(IDXGISwapChain* k, UINT s, UINT f) { vorPresent(k, f); return g_present(k, warten(k, s), f); }
+HRESULT STDMETHODCALLTYPE meinPresent1(IDXGISwapChain1* k, UINT s, UINT f, const DXGI_PRESENT_PARAMETERS* p) { vorPresent(k, f); return g_present1(k, warten(k, s), f, p); }
 HRESULT STDMETHODCALLTYPE meinResize(IDXGISwapChain* k, UINT n, UINT b, UINT h, DXGI_FORMAT f, UINT m) { vorResize(k); return g_resize(k, n, b, h, f, m); }
 HRESULT STDMETHODCALLTYPE meinResize1(IDXGISwapChain3* k, UINT n, UINT b, UINT h, DXGI_FORMAT f, UINT m, const UINT* x, IUnknown* const* q) { vorResize(k); return g_resize1(k, n, b, h, f, m, x, q); }
 
@@ -140,6 +148,8 @@ void starten(std::function<bool(Leinwand&)> zeichne, std::function<void(const st
 }
 unsigned long long bilder() { return g_bilder; }
 float fps() { return g_fps; }
+void ohneVsync(bool an) { g_ohneVsync = an; }
+std::string diagnose() { return "Bildausgabe: Minecraft will auf " + std::to_string(g_gewuenscht.load()) + " Bildwechsel warten, VSync " + (g_ohneVsync ? "ausgeschaltet" : "wie eingestellt"); }
 void knopfFragen(int x, int y) { if (g_zeichner) g_zeichner->fragen(x, y); }
 bool knopfGefunden() { return g_zeichner && g_zeichner->knopfGefunden(); }
 

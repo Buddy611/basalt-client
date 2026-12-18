@@ -124,6 +124,17 @@ def pack_icon(pack: str):
     im.resize((128, 128), Image.NEAREST).save(PACK / pack / "pack_icon.png")
 
 
+def eimer() -> Image.Image:
+    """Mülleimer 16x16 für das Löschfeld im Kreativ-Inventar, selbst gezeichnet."""
+    bild = ["................", "......kkkk......", "......k..k......", "..kkkkkkkkkkkk..", "..kwwwwwwwwwgk..", "..kkkkkkkkkkkk..", "...kwhhhhhhgk...", "...kwhkhkhkgk...", "...kwhkhkhkgk...",
+            "...kwhkhkhkgk...", "...kwhkhkhkgk...", "...kwhkhkhkgk...", "...kwhkhkhkgk...", "...kwhhhhhhgk...", "...kggggggggk...", "...kkkkkkkkkk..."]
+    ton = {".": (0, 0, 0, 0), "k": (30, 30, 31, 255), "w": (214, 214, 214, 255), "h": (160, 160, 160, 255), "g": (110, 110, 110, 255)}
+    im = Image.new("RGBA", (16, 16))
+    for y, z in enumerate(bild):
+        for x, c in enumerate(z): im.putpixel((x, y), ton[c])
+    return im
+
+
 def main():
     for pack in ("hud", "container", "pause"):  # das Bild von „kern“ ist das Logo (logo/einbauen.py)
         pack_icon(pack)
@@ -148,6 +159,7 @@ def main():
     speichern("container", "cell_image", java_slot(), 1)
     speichern("container", "highlight_slot", flach(SLOT_HELL, (1, 1)))
     speichern("container", "dialog_background_opaque", java_fenster(), 4)
+    speichern("container", "basalt_eimer", eimer())
     print("Texturen gebaut in", PACK)
 
 

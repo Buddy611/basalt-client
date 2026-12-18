@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <atomic>
 #include <bitset>
+#include <cmath>
 #include <deque>
 #include <map>
 #include <mutex>
@@ -60,6 +61,31 @@ Halt* haltFuer(int vk) {
 std::atomic<bool> g_schwebt{false};
 std::atomic<bool> g_unten[256];
 std::bitset<256> g_beimSpiel;  // Tasten, deren Drücken das Spiel bekommen hat. Nur im Faden des Spielfensters
+std::atomic<int> g_kombi{0};
+std::atomic<bool> g_kombiWeg[2];  // G, B: solange gedrückt, gehört die Taste uns
+int kombiNr(int vk) { return vk == 'G' ? 0 : vk == 'B' ? 1 : -1; }
+// Mouse Tweaks: Umschalt + linke Taste halten und ziehen = auf jedem Feld neu klicken, immer am echten Zeiger.
+// Minecraft fragt die Taste auch direkt beim Gerät ab (GameInput). Dort bleibt sie gedrückt, deshalb zeigen wir dem Spiel auf beiden Wegen kurz „losgelassen“
+constexpr WPARAM kUnser = 0x8000;   // Kennzeichen unserer Fenster-Meldungen, Windows benutzt dieses Bit nicht
+constexpr ULONGLONG kZugZeit = 55;  // ms je Zustand: ein Rechenschritt von Minecraft dauert 50
+std::atomic<float> g_schritt{0};    // Abstand in Bildpunkten, 0 = aus
+std::atomic<bool> g_zugOben{false};  // für das Spiel gerade losgelassen
+std::atomic<unsigned> g_zugGelesen{0}, g_zuege{0}, g_zugKlicks{0}, g_zugAbfragen{0};
+bool g_zug = false;  // unter g_sperre: der Spieler hält die Taste wirklich
+float g_zugX = 0, g_zugY = 0; ULONGLONG g_zugZeit = 0;
+void klicke(bool runter) { PostMessageW(g_fenster, runter ? WM_LBUTTONDOWN : WM_LBUTTONUP, runter ? kUnser | MK_SHIFT | MK_LBUTTON : kUnser | MK_SHIFT, MAKELPARAM(static_cast<int>(g_stand.x), static_cast<int>(g_stand.y))); }
+void ziehen() {  // jedes Bild
+    std::lock_guard s(g_sperre);
+    if (!vorn() || g_steuert || g_offen || g_schritt <= 0 || !g_umsch) g_zug = false;
+    if (!g_zug) { g_zugOben = false; return; }
+    const ULONGLONG jetzt = GetTickCount64(), dauer = jetzt - g_zugZeit;
+    if (dauer < kZugZeit) return;
+    if (g_zugOben) {
+        if (g_zugGelesen < 2 && dauer < 150) return;  // das Spiel muss das Loslassen gesehen haben
+        g_zugAbfragen += g_zugGelesen; ++g_zugKlicks;
+        g_zugX = g_stand.x; g_zugY = g_stand.y; g_zugZeit = jetzt; g_zugOben = false; klicke(true);
+    } else if (std::max(std::abs(g_stand.x - g_zugX), std::abs(g_stand.y - g_zugY)) >= g_schritt) { g_zugZeit = jetzt; g_zugGelesen = 0; g_zugOben = true; klicke(false); }
+}
 bool schwebt() { return g_schwebt && g_steuert && GetTickCount64() - g_bild < 1000; }
 bool gesperrt() { return g_offen && GetTickCount64() - g_bild < 1000 && vorn(); }
 
@@ -108,6 +134,11 @@ void rohLesen(HRAWINPUT h) {  // nur falls das Spiel die normalen Meldungen abge
 LRESULT CALLBACK fensterProc(HWND w, UINT m, WPARAM a, LPARAM b) {
     bool zu = gesperrt(), schlucken = false, radWeg = false, haltWeg = false;
     static bool warZu = false;
+    if ((m == WM_LBUTTONDOWN || m == WM_LBUTTONUP) && (a & kUnser)) {
+        { std::lock_guard s(g_sperre); if (m == WM_LBUTTONDOWN && !g_zug) return 0; }  // der Spieler hat inzwischen losgelassen
+        a &= ~kUnser;
+        return IsWindowUnicode(w) ? CallWindowProcW(g_vorher, w, m, a, b) : CallWindowProcA(g_vorher, w, m, a, b);
+    }
     auto weiter = [w](UINT n, WPARAM x, LPARAM y) { return IsWindowUnicode(w) ? CallWindowProcW(g_vorher, w, n, x, y) : CallWindowProcA(g_vorher, w, n, x, y); };
     if (zu != warZu) {
         warZu = zu;
@@ -124,9 +155,9 @@ LRESULT CALLBACK fensterProc(HWND w, UINT m, WPARAM a, LPARAM b) {
         auto hier = [&](Art art) { return Ereignis{art, g_stand.x, g_stand.y, 0}; };
         switch (m) {
             case WM_MOUSEMOVE: ort(); schlucken = true; break;
-            case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: g_normaleMaus = true; ort(); klick(0); g_stand.links = true; g_klickImSpiel = !zu && !steuert(); if (zu) melde(hier(Art::Links)); schlucken = true; break;
+            case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: g_normaleMaus = true; ort(); klick(0); g_stand.links = true; g_klickImSpiel = !zu && !steuert(); g_zug = g_klickImSpiel && g_schritt > 0 && g_umsch; if (g_zug) ++g_zuege; g_zugOben = false; g_zugX = g_stand.x; g_zugY = g_stand.y; g_zugZeit = GetTickCount64(); if (zu) melde(hier(Art::Links)); schlucken = true; break;
             case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: g_normaleMaus = true; ort(); klick(1); if (zu) melde(hier(Art::Rechts)); schlucken = true; break;
-            case WM_LBUTTONUP: g_stand.links = false; if (zu) melde(hier(Art::LinksHoch)); else if (g_klickImSpiel) melde(hier(Art::SpielKlick)); g_klickImSpiel = false; break;  // Loslassen darf das Spiel immer wissen
+            case WM_LBUTTONUP: g_stand.links = g_zug = false; if (zu) melde(hier(Art::LinksHoch)); else if (g_klickImSpiel) melde(hier(Art::SpielKlick)); g_klickImSpiel = false; break;  // Loslassen darf das Spiel immer wissen
             case WM_MBUTTONDOWN: case WM_XBUTTONDOWN: g_kandidat = false; taste(mausTaste(m, a), true, false); schlucken = true; break;
             case WM_MBUTTONUP: case WM_XBUTTONUP: taste(mausTaste(m, a), false, false); break;
             case WM_MOUSEWHEEL: radWeg = !zu && g_radUns && steuert(); if (zu || radWeg) { auto e = hier(Art::Rad); e.wert = GET_WHEEL_DELTA_WPARAM(a); melde(e); } schlucken = true; break;
@@ -134,16 +165,21 @@ LRESULT CALLBACK fensterProc(HWND w, UINT m, WPARAM a, LPARAM b) {
                 // Beim Herumlaufen gehört die Menütaste nur uns. Für Minecraft sind beide Umschalttasten gleich, die rechte würde sonst ducken
                 if (!zu && genau(a, b) == g_taste) { if (!(b & (1 << 30))) g_menueTasteWeg = steuert(); haltWeg = g_menueTasteWeg; }
                 if (Halt* h = !zu && steuert() ? haltFuer(genau(a, b)) : nullptr) { haltWeg = true; h->zuletzt = b & 0x1FF0000; if (!(b & (1 << 30))) h->an = !h->an; }
+                if (const int n = kombiNr(static_cast<int>(a)); n >= 0) {
+                    if (!(b & (1 << 30))) g_kombiWeg[n] = !zu && steuert() && g_kombi && g_unten[g_kombi];
+                    if (g_kombiWeg[n]) haltWeg = true;
+                }
                 if (schlucken && a < 256) { if (zu) g_verschluckt.set(a); else if (g_verschluckt[a]) { if (b & (1 << 30)) zu = true; else g_verschluckt.reset(a); } }
                 break;
             case WM_KEYUP: g_normaleTasten = true; taste(genau(a, b), false, false); if (a < 256) g_verschluckt.reset(a);
+                if (const int n = kombiNr(static_cast<int>(a)); n >= 0 && g_kombiWeg[n].exchange(false)) haltWeg = true;
                 if (Halt* h = haltFuer(genau(a, b))) haltWeg = h->gesendet != 0;
                 if (genau(a, b) == g_taste && std::exchange(g_menueTasteWeg, false)) haltWeg = true;
                 break;
             case WM_CHAR: if (zu) melde({Art::Text, 0, 0, static_cast<int>(a)}); schlucken = true; break;
             case WM_INPUT: rohLesen(reinterpret_cast<HRAWINPUT>(b)); break;  // GetRawInputData unten leert sie fürs Spiel
             case WM_SETCURSOR: schlucken = LOWORD(b) == HTCLIENT; if (zu && schlucken) { g_setz(nullptr); return TRUE; } break;
-            case WM_KILLFOCUS: for (auto& t : g_unten) t = false; melde({Art::SpielHoch, 0, 0, 0}); g_stand.links = g_strg = g_umsch = g_kandidat = false; break;
+            case WM_KILLFOCUS: for (auto& t : g_unten) t = false; melde({Art::SpielHoch, 0, 0, 0}); g_stand.links = g_zug = g_strg = g_umsch = g_kandidat = false; break;
         }
     }
     const bool fliegt = !zu && schwebt();
@@ -249,6 +285,7 @@ bool STDMETHODCALLTYPE meinGiMausAlt(void* r, void* ziel) {
     const bool zoomt = g_radUns && steuert();
     for (int i = 0; i < 4; ++i) m.weg[i].lies(s.weg[i], zu || (i > 1 && (zoomt || schwebt())), i < 2 && zoomt ? g_tempo.load() : 1);
     knoepfe(m, s.knoepfe, zu || schwebt());
+    if (g_zugOben) { s.knoepfe &= ~GameInputMouseLeftButton; ++g_zugGelesen; }
     return true;
 }
 bool STDMETHODCALLTYPE meinGiMausNeu(void* r, void* ziel) {
@@ -263,6 +300,7 @@ bool STDMETHODCALLTYPE meinGiMausNeu(void* r, void* ziel) {
         if (zu) s.ort[i] = m.ort[i]; else m.ort[i] = s.ort[i];  // Platz auf dem Bildschirm: danach wieder der echte
     }
     knoepfe(m, s.knoepfe, zu || schwebt());
+    if (g_zugOben) { s.knoepfe &= ~GameInputMouseLeftButton; ++g_zugGelesen; }
     return true;
 }
 uint32_t giTasten(int neu, void* r, GameInputKeyState (&aus)[64]) {
@@ -278,6 +316,7 @@ uint32_t giTasten(int neu, void* r, GameInputKeyState (&aus)[64]) {
     for (uint32_t i = 0; i < n && !zu; ++i) {
         const bool rechts = alle[i].virtualKey == VK_SHIFT && alle[i].scanCode == 0x36;
         if (steuert() && (rechts ? VK_RSHIFT : alle[i].virtualKey) == g_taste) continue;
+        if (const int k = kombiNr(alle[i].virtualKey); k >= 0 && (g_kombiWeg[k] || (steuert() && g_kombi && g_unten[g_kombi]))) continue;
         Halt* h = steuert() ? haltFuer(alle[i].virtualKey) : nullptr;
         if (h) h->gi = alle[i];
         else if (!g_giGehalten[alle[i].virtualKey]) aus[m++] = alle[i];
@@ -377,6 +416,7 @@ std::string diagnose() {
     if (r != static_cast<UINT>(-1)) for (UINT i = 0; i < r; ++i) { char b[64]; std::snprintf(b, sizeof b, ", roh %u/%u Merker 0x%lX", d[i].usUsagePage, d[i].usUsage, d[i].dwFlags); s += b; }
     return s;
 }
+std::string ziehDiagnose() { return "Mouse Tweaks: " + std::to_string(g_zuege) + "-mal gezogen, " + std::to_string(g_zugKlicks) + " Klicks, " + std::to_string(g_zugAbfragen) + "-mal dabei am Gerät abgefragt"; }
 Stand abholen() { std::lock_guard s(g_sperre); Stand r = g_stand; g_stand.neu.clear(); return r; }
 void offen(bool an) {
     if (g_offen == an) return;
@@ -397,7 +437,8 @@ void menueTaste(int vk) { g_taste = vk; }
 bool imSpielmenue() { return (g_gefunden & 1) && !g_steuert; }
 bool steuert() { return g_steuert && !g_offen; }
 void radFuerUns(bool an, float tempo) { g_tempo = tempo; g_radUns = an; }
-void lebenszeichen() { g_bild = GetTickCount64(); }
+void lebenszeichen() { g_bild = GetTickCount64(); ziehen(); }
+void ziehKlicks(float schritt) { g_schritt = schritt; }
 void schliessen() { if (g_fenster) PostMessageW(g_fenster, WM_CLOSE, 0, 0); }
 void halten(int nr, int taste) {
     Halt& h = g_halt[nr];
@@ -406,6 +447,7 @@ void halten(int nr, int taste) {
     h.taste = taste;
     if (g_fenster) PostMessageW(g_fenster, WM_NULL, 0, 0);
 }
+void kombiTaste(int vk) { g_kombi = vk > 0 && vk < 256 ? vk : 0; }
 void schweben(bool an) { if (g_schwebt.exchange(an) != an && g_fenster) PostMessageW(g_fenster, WM_NULL, 0, 0); }
 bool unten(int vk) { return vk > 0 && vk < 256 && g_unten[vk]; }
 bool gehalten(int nr) { return g_halt[nr].an; }

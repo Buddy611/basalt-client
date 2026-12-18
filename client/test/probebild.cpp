@@ -17,7 +17,7 @@
 using Microsoft::WRL::ComPtr;
 extern "C" __declspec(dllimport) BOOL WINAPI WTSRegisterSessionNotification(HWND, DWORD);
 // Nachgebautes Spiel -> Spieler -> Dimension -> Biom, mit den Abständen aus 1.26.71.1
-static float g_koerper[8], g_drehung[2];
+static float g_kaesten[128][8], (&g_koerper)[8] = g_kaesten[0], g_drehung[2];
 static unsigned char g_spieler[0x700], g_biom[0x200], g_weltDing[0x100];
 static void* g_tabSpiel[0x200], *g_tabWelt[0x40], *g_spiel[0x90]{g_tabSpiel}, *g_kamera[2]{nullptr, g_spiel};
 static bool g_inWelt = false; static int g_biomOrt[3];
@@ -59,12 +59,16 @@ static const void* sache(const char* name, int anzahl, int schaden = 0, int hoec
     setzeFeld<short>(s.zusatz, 8, static_cast<short>(schaden)); setzeFeld<int>(s.teil, 0x10, hoechstens); return s.stapel;
 }
 // Ablage der Bestandteile: ein Korb, zwei Einträge hintereinander
-static unsigned char g_ablage[0x80], g_knoten[2][32], g_topf[2][0x60], g_effekt[8][0xA8], g_level[0x300], g_daten[0x400]; static size_t g_korb[1]{0}; static unsigned g_seite[2048];
+static unsigned char g_ablage[0x80], g_knoten[7][32], g_topf[7][0x60], g_effekt[8][0xA8], g_level[0x300], g_daten[0x400]; static size_t g_korb[1]{0}; static unsigned g_seite[2048];
 static void *g_seiten[1]{g_seite}, *g_ruestungTeil[2]{&g_handK, &g_ruestungK}, *g_effektTeil[3], *g_inhalt[2][1]{{g_ruestungTeil}, {g_effektTeil}}, *g_inventarHalter[0x20];
 static void effektListe(int zahl) { g_effektTeil[0] = g_effekt; g_effektTeil[1] = g_effekt + zahl; }
+// Wesen: Kasten, Merkmale, Art. Platz 0 = Spieler selbst. Dazu die Werte des Spielers (Hunger, Sättigung)
+static unsigned g_wesenNr[128], g_merkmale[128][6], g_arten[128], g_wesenSeite[2048]; static int g_wesenZahl = 1; static bool g_wesenKaputt = false;
+static unsigned long long g_wertName[3][4]{{0, 77}, {0, 0x3C90C06ED4382C12u}, {0, 0x5185ACC9F6E9A50Bu}}; static unsigned char g_wertListe[3][0x88], g_wertTeil[80];
+static void *g_wesenSeiten[1]{g_wesenSeite}, *g_wesenInhalt[3][1]{{g_kaesten}, {g_merkmale}, {g_arten}}, *g_wertInhalt[1]{g_wertTeil}, *g_modusInhalt[1]; static int g_modus[2]{0, 0};
 static int g_wellen = 0;
 static int hoehe(int x, int z) { return 64 + static_cast<int>(std::lround(7 * std::sin((x + g_wellen) / 13.) * std::cos(z / 17.) + 3 * std::sin(z / 5.))); }
-struct Block { void* leer[13]; void* art; } g_block[5]; static void* g_art[0x40]{g_tabArt};
+struct Block { void* leer[13]; void* art; } g_block[5]; static void *g_art[0x40]{g_tabArt}, *g_luft[0x40];  // g_luft erst, wenn es Wesen gibt
 struct Fest { float f[4]; unsigned char ton; } g_fest[5]{{}, {{.45f, .7f, .25f, 1}, 1}, {{.25f, .35f, 1, .9f}, 0}, {}, {{0, 0, 0, 0}, 0}};
 static const void* holeBlock(void*, const int* o) { const int h = hoehe(o[0], o[2]); return &g_block[o[1] >= h && o[1] > 61 ? 0 : h <= 61 ? 2 : h <= 63 ? 3 : 1]; }
 extern "C" const void* attrappeFest(const void* b) { const auto i = static_cast<const Block*>(b) - g_block; return i == 1 || i == 2 ? &g_fest[i] : nullptr; }
@@ -114,8 +118,13 @@ static void aufbauen() {
     setzeFeld<void*>(g_weltDing, 0, g_tabWelt); g_tabWelt[0x148 / 8] = reinterpret_cast<void*>(holeStueck); g_tabWelt[0x10 / 8] = reinterpret_cast<void*>(holeBlock); for (auto& b : g_block) b.art = g_art;
     setzeFeld<void*>(g_spieler, 0x10, g_ablage); setzeFeld<unsigned>(g_spieler, 0x18, 0x40005); g_seite[5] = 0x40000;
     setzeFeld<void*>(g_ablage, 0x48, g_korb); setzeFeld<void*>(g_ablage, 0x50, g_korb + 1); setzeFeld<void*>(g_ablage, 0x68, g_knoten);
-    for (int i = 0; i < 2; ++i) { setzeFeld<size_t>(g_knoten[i], 0, i ? ~size_t{0} : 1); setzeFeld<unsigned>(g_knoten[i], 8, i ? 0xE6A1B550 : 0xB06141A9); setzeFeld<void*>(g_knoten[i], 0x10, g_topf[i]);
-        setzeFeld<void*>(g_topf[i], 8, g_seiten); setzeFeld<void*>(g_topf[i], 0x10, g_seiten + 1); setzeFeld<void*>(g_topf[i], 0x50, g_inhalt[i]); }
+    static const unsigned teilNr[7]{0xB06141A9, 0xE6A1B550, 0xBAC1B3CF, 0xC67426F3, 0x4F6BA419, 0xFD3B0613, 0x88D3EDDF}; g_modusInhalt[0] = g_modus;
+    for (int i = 0; i < 7; ++i) { setzeFeld<size_t>(g_knoten[i], 0, i == 6 ? ~size_t{0} : static_cast<size_t>(i + 1)); setzeFeld<unsigned>(g_knoten[i], 8, teilNr[i]); setzeFeld<void*>(g_knoten[i], 0x10, g_topf[i]);
+        setzeFeld<void*>(g_topf[i], 8, g_seiten); setzeFeld<void*>(g_topf[i], 0x10, g_seiten + 1); setzeFeld<void*>(g_topf[i], 0x50, i < 2 ? static_cast<void*>(g_inhalt[i]) : i < 5 ? g_wesenInhalt[i - 2] : i == 5 ? g_wertInhalt : g_modusInhalt);
+        if (i > 1 && i < 5) { setzeFeld<void*>(g_topf[i], 8, g_wesenSeiten); setzeFeld<void*>(g_topf[i], 0x10, g_wesenSeiten + 1); setzeFeld<void*>(g_topf[i], 0x20, g_wesenNr); setzeFeld<void*>(g_topf[i], 0x28, g_wesenNr + 1); } }
+    g_wesenNr[0] = 0x40005; g_wesenSeite[5] = 0x40000; g_arten[0] = 0x13F;
+    for (int i = 0; i < 3; ++i) { setzeFeld<void*>(g_wertListe[i], 8, g_wertName[i]); setzeFeld<float>(g_wertListe[i], 0x7C, i == 1 ? 13.f : i == 2 ? 5.f : 99.f); }
+    setzeFeld<void*>(g_wertTeil, 0x18, g_wertListe); setzeFeld<void*>(g_wertTeil, 0x20, g_wertListe + 3);
     g_inventarHalter[0xB8 / 8] = &g_inventarK; setzeFeld<void*>(g_spieler, 0x5F8, g_inventarHalter); effektListe(0); weltName("Meine Welt", 320, -64);
 }
 
@@ -131,6 +140,7 @@ static LRESULT CALLBACK spielProc(HWND w, UINT m, WPARAM a, LPARAM b) {
     return DefWindowProcW(w, m, a, b);
 }
 
+static UINT g_vsync = 0;
 struct Spiel {
     HWND w{}; UINT b, h;
     ComPtr<ID3D12Device> g; ComPtr<ID3D12CommandQueue> q; ComPtr<IDXGISwapChain3> k; ComPtr<ID3D12CommandAllocator> a; ComPtr<ID3D12GraphicsCommandList> l;
@@ -164,7 +174,7 @@ struct Spiel {
             l->CopyTextureRegion(&nach, 0, 0, 0, &von, nullptr);
             barriere(r.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PRESENT);
         });
-        const HRESULT p = k->Present(0, 0); if (FAILED(p)) { std::printf("Geraet: 0x%08lX\n", static_cast<unsigned long>(g->GetDeviceRemovedReason())); muss(p, "Present"); }
+        const HRESULT p = k->Present(g_vsync, 0); if (FAILED(p)) { std::printf("Geraet: 0x%08lX\n", static_cast<unsigned long>(g->GetDeviceRemovedReason())); muss(p, "Present"); }
         Sleep(8); return i;
     }
     void speichern(UINT i, const std::string& datei) {
@@ -232,13 +242,14 @@ int main(int n, char** arg) {
         else if (b == "links") { i >> x >> y; sende(WM_MOUSEMOVE, 0, MAKELPARAM(x, y)); sende(WM_LBUTTONDOWN, 0, MAKELPARAM(x, y)); bilder(2); sende(WM_LBUTTONUP, 0, MAKELPARAM(x, y)); bilder(2); }
         else if (b == "rechts") { i >> x >> y; sende(WM_MOUSEMOVE, 0, MAKELPARAM(x, y)); sende(WM_RBUTTONDOWN, 0, MAKELPARAM(x, y)); bilder(2); sende(WM_RBUTTONUP, 0, MAKELPARAM(x, y)); bilder(2); }
         else if (b == "zieh") { int x2, y2; i >> x >> y >> x2 >> y2; sende(WM_LBUTTONDOWN, 0, MAKELPARAM(x, y)); bilder(2); for (int t = 1; t <= 8; ++t) { sende(WM_MOUSEMOVE, 0, MAKELPARAM(x + (x2 - x) * t / 8, y + (y2 - y) * t / 8)); bilder(1); } sende(WM_LBUTTONUP, 0, MAKELPARAM(x2, y2)); bilder(2); }
+        else if (b == "druck" || b == "los") { i >> x >> y; sende(b == "druck" ? WM_LBUTTONDOWN : WM_LBUTTONUP, 0, MAKELPARAM(x, y)); bilder(1); }
         else if (b == "rad") { int r; i >> r; sende(WM_MOUSEWHEEL, MAKEWPARAM(0, static_cast<WORD>(static_cast<short>(r * 120)))); bilder(2); }
         else if (b == "runter" || b == "hoch" || b == "taste") {
             int vk; i >> std::hex >> vk; UINT scan = vk == VK_RSHIFT ? 0x36 : vk == VK_LSHIFT ? 0x2A : MapVirtualKeyW(vk, MAPVK_VK_TO_VSC); if (vk == VK_RSHIFT || vk == VK_LSHIFT) vk = VK_SHIFT;
             if (b != "hoch") sende(WM_KEYDOWN, vk, 1 | scan << 16); bilder(1);
             if (b != "runter") sende(WM_KEYUP, vk, static_cast<LPARAM>(0xC0000001u | scan << 16)); bilder(1);
         }
-        else if (b == "text") { std::string t; i >> t; for (char ch : t) sende(WM_CHAR, static_cast<unsigned char>(ch), 1); bilder(1); }
+        else if (b == "text") { std::string t; i >> t; for (char ch : t) sende(WM_CHAR, ch == '|' ? 13 : ch == '~' ? ' ' : static_cast<unsigned char>(ch), 1); bilder(1); }
         else if (b == "groesse") { i >> s.b >> s.h; s.warten(); SetWindowPos(s.w, nullptr, 0, 0, s.b, s.h, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER); muss(s.k->ResizeBuffers(0, s.b, s.h, DXGI_FORMAT_UNKNOWN, 0), "ResizeBuffers"); s.hintergrund(grund, qb, qh); bilder(3); }
         else if (b == "bild") { std::string t; i >> t; bilder(1); s.speichern(letztes, t); }
         else if (b == "spielbekam") { int soll; i >> soll; std::printf("%s: Spiel bekam %d Eingaben (soll %d)\n", g_spielEreignisse == soll ? "ok" : "FEHLER", g_spielEreignisse, soll); g_spielEreignisse = 0; }
@@ -274,7 +285,7 @@ int main(int n, char** arg) {
         }
         else if (b == "ort") {  // x y z Drehung Biom; "ort weg" = keine Welt, "ort kaputt" = Lesen schlägt fehl
             std::string t, name; i >> t; g_inWelt = t != "weg"; static std::string lang;
-            setzeFeld<void*>(g_spieler, 0x250, t == "kaputt" ? reinterpret_cast<void*>(16) : g_koerper); setzeFeld<void*>(g_spieler, 0x258, g_drehung); setzeFeld<void*>(g_spieler, 0x1F0, g_weltDing);
+            setzeFeld<void*>(g_spieler, 0x250, t == "kaputt" ? reinterpret_cast<void*>(16) : g_kaesten[0]); setzeFeld<void*>(g_spieler, 0x258, g_drehung); setzeFeld<void*>(g_spieler, 0x1F0, g_weltDing);
             if (t != "weg" && t != "kaputt") {
                 const float ox = std::stof(t); float oy, oz; i >> oy >> oz >> g_drehung[1] >> name;
                 const float qu[]{ox - .3f, oy, oz - .3f, ox + .3f, oy + 1.8f, oz + .3f}; std::memcpy(g_koerper, qu, sizeof qu);
@@ -293,6 +304,21 @@ int main(int n, char** arg) {
         }
         else if (b == "zeigt") {  // x y z Seite Hoehe; "zeigt weg", "zeigt kaputt"
             std::string t; i >> t; g_zielKaputt = t == "kaputt"; setzeFeld<int>(g_treffer, 0x18, 3); if (t != "weg" && t != "kaputt") { int o[3]{std::stoi(t)}, seite; i >> o[1] >> o[2] >> seite >> g_formHoch; std::memcpy(g_treffer + 0x20, o, 12); g_treffer[0x1C] = static_cast<unsigned char>(seite); setzeFeld<int>(g_treffer, 0x18, 0); } }
+        else if (b == "wesen") {  // "wesen x y z breit hoch art [x y z ...]", unsichtbar = art negativ; "wesen weg", "wesen kaputt"
+            std::memcpy(g_luft, g_art, sizeof g_art); std::memcpy(reinterpret_cast<char*>(g_luft) + 0xF0, "minecraft:air", 14); setzeFeld<size_t>(g_luft, 0x100, 13); setzeFeld<size_t>(g_luft, 0x108, 15); g_block[0].art = g_luft;
+            std::string t; g_wesenZahl = 1; setzeFeld<void*>(g_topf[2], 0x50, g_wesenInhalt[0]);
+            while (i >> t && t != "weg") { if (t == "kaputt") { setzeFeld<void*>(g_topf[2], 0x50, reinterpret_cast<void*>(16)); break; }
+                const float wx = std::stof(t); float wy, wz, br, ho; int art; i >> wy >> wz >> br >> ho >> art; const int nr = g_wesenZahl++; const float qu[]{wx - br / 2, wy, wz - br / 2, wx + br / 2, wy + ho, wz + br / 2};
+                std::memcpy(g_kaesten[nr], qu, sizeof qu); g_wesenNr[nr] = 0x80000u | static_cast<unsigned>(100 + nr); g_wesenSeite[100 + nr] = 0x80000u | static_cast<unsigned>(nr); g_merkmale[nr][0] = art < 0 ? 1u << 5 : 0; g_arten[nr] = static_cast<unsigned>(std::abs(art)); }
+            g_wesenNr[g_wesenZahl] = 0xFFFFFFFF; for (int j = 2; j < 5; ++j) setzeFeld<void*>(g_topf[j], 0x28, g_wesenNr + g_wesenZahl + 1);  // ein leerer Platz am Ende
+        }
+        else if (b == "schlagbar") { int an; i >> an; setzeFeld<int>(g_treffer, 0x18, an ? 1 : 3); }
+        else if (b == "hunger") { float h, s2; i >> h >> s2; setzeFeld<float>(g_wertListe[1], 0x7C, h); setzeFeld<float>(g_wertListe[2], 0x7C, s2); }
+        else if (b == "spielart") { i >> g_modus[0] ; g_modus[1] = g_modus[0]; }
+        else if (b == "hand") { std::string was; i >> was; g_inventarK.fach[0] = was == "leer" ? nullptr : sache(was.c_str(), 5); }
+        else if (b == "vsync") { i >> g_vsync; }
+        else if (b == "bildzeit") { const ULONGLONG t0 = GetTickCount64(); bilder(40); std::printf("Bildzeit %.1f\n", static_cast<double>(GetTickCount64() - t0) / 40); }  // was das Spiel beim Ausgeben verlangt
+        else if (b == "spielsoll") { int vk, soll; i >> std::hex >> vk >> std::dec >> soll; std::printf("%s: Taste %X beim Spiel %d (soll %d)\n", g_unten[vk] == (soll != 0) ? "ok" : "FEHLER", vk, g_unten[vk] ? 1 : 0, soll); }
         else if (b == "spieler") { std::string t; g_kopf.naechster = &g_kopf; g_liste.zahl = 0; Knoten* vor = &g_kopf; while (i >> t) { g_listeKaputt = t == "kaputt"; auto& q = g_leute[g_liste.zahl++]; q.name = t; vor->naechster = &q; q.naechster = &g_kopf; vor = &q; } }
         else if (b == "ansicht") { int a; i >> a >> g_dahinter; wertAnsicht = a; bilder(2); }
         else if (b == "ansichtsoll") { int soll; i >> soll; const int ist = reinterpret_cast<int (*)(void*)>(tabelleAnsicht)(nullptr); std::printf("%s: Ansicht %d (soll %d)\n", ist == soll ? "ok" : "FEHLER", ist, soll); }

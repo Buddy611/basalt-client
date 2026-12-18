@@ -23,7 +23,7 @@ start; pruefe "anfangs aus" aus
 wunsch true; start; pruefe "an" an
 rm -r "$M/textures/blocks" "$M/animations"; start; pruefe "nach neuer Pack-Installation wieder da" an
 wunsch false; start; pruefe "wieder aus" aus
-start 'taste A1\nwarte 400\nlinks 504 440\nwarte 300\nlinks 1200 740\nwarte 300\nmaus 1000 600\nrad -9\nwarte 300\nlinks 780 720\nwarte 300\nbild testdaten/niedrig.ppm'; pruefe "beide angeklickt" an
+start 'taste A1\nwarte 400\nlinks 504 440\nwarte 300\nlinks 1200 740\nwarte 300\nmaus 1000 600\nrad -9\nwarte 300\nlinks 780 500\nwarte 300\nbild testdaten/niedrig.ppm'; pruefe "beide angeklickt" an
 rm -r "$M/textures/blocks"; BASALT_PACKS="$JAVACLIENT_TESTORDNER" ; wunsch true; start; python -c "import os,sys;sys.exit(os.path.exists(sys.argv[1]))" "$(cygpath -m "$M/textures/blocks/fire_0.png")" && grep -q "Bilder nicht erzeugt" "$D/log.txt" && echo "   ok: Feuer nicht gefunden, Original bleibt" || { echo "   FEHLER: ohne Spielbilder"; F=1; }
 [ $F = 0 ] && echo "NIEDRIG BESTANDEN" || { echo "NIEDRIG FEHLERHAFT"; cat "$D/log.txt"; }
 exit $F

@@ -52,9 +52,13 @@ void Leinwand::kartenbild(Rechteck r, float u, float v, float halb, float drehun
     const float uv[4]{u - halb, v - halb, u + halb, v + halb};
     dazu(r, uv, leer, rand, ecken, breite, 3, drehung);
 }
-void Leinwand::kachel(Rechteck r, int platz) {  // Itembilder liegen unter der Minimap im selben Bild
-    const float u = static_cast<float>(platz % 8) / 8, v = .5f + static_cast<float>(platz / 8) / 16, uv[4]{u, v, u + .125f, v + .0625f};
-    dazu(r, uv, design::kWeiss, {}, 0, 0, 6, 0);
+void Leinwand::kachel(Rechteck r, int platz, Rechteck teil, Farbe f) {  // Itembilder liegen neben der Minimap im selben Bild
+    const float x = 256 + static_cast<float>(platz % 8) * 32 + teil.x, y = static_cast<float>(platz / 8) * 32 + teil.y, uv[4]{x / 1024, y / 896, (x + teil.b) / 1024, (y + teil.h) / 896};
+    dazu(r, uv, f, {}, 0, 0, 6, 0);
+}
+void Leinwand::grossbild(Rechteck r, Rechteck teil, Farbe leer) {
+    const float uv[4]{teil.x / 1024, teil.y / 640, (teil.x + teil.b) / 1024, (teil.y + teil.h) / 640};
+    dazu(r, uv, leer, {}, 0, 0, 7, 0);
 }
 void Leinwand::linie(float x0, float y0, float x1, float y1, float dick, Farbe f, bool kappe) {
     const float uv[4]{}, b = std::hypot(x1 - x0, y1 - y0) + (kappe ? dick : 1 / faktor) + 2 / faktor, h = dick + 2 / faktor;

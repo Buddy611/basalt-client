@@ -7,7 +7,7 @@
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
-[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.9-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.10-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
 <img src="teilen/images/menu.png" alt="The Basalt mod menu" width="760">
 
@@ -30,6 +30,8 @@
 | **Effects** | Shows potion effects and time left |
 | **Waypoints** | Marks places in the world and on the map |
 | **Minimap** | Map of the surface around you. No mobs, no players, no caves |
+| **World Map** | A big map of everything you explored, with your waypoints. No mobs, no players, no caves, nothing in the Nether |
+| **Notes** | Write things down in the game and pin them to your screen |
 | **Clock** | Shows the time and how long you play |
 | **Crosshair** | Draw your own crosshair |
 | **Toggle Sprint / Sneak** | Press the key once to keep sprinting or sneaking |
@@ -39,6 +41,15 @@
 | **Player List** | Hold a key to see who is online |
 | **Block Outline** | Your own outline around the block you look at, with color, thickness and rainbow |
 | **Shulker Preview** | See what is inside a shulker box when you point at it |
+| **Food** | Shows saturation and what your food gives, right on your hunger bar |
+| **Chunk Borders** | Shows the edges of chunks |
+| **Hitboxes** | Boxes around mobs and players, with another color when you can hit them. Only in your own worlds, on Realms, or on servers with `[hitboxes]` in the world name |
+| **Mouse Tweaks** | Hold Shift and the left mouse button and drag over slots to move many items |
+| **Disable VSync** | Minecraft no longer waits for your monitor |
+| **Armor Trims** | Try out every armor trim on a 3D figure |
+| **Trade Preview** | See the locked trades of villagers early. They stay locked |
+| **Trash Slot** | Delete the item you hold in the creative inventory |
+| **Clear Water / Clear Lava** | See further under water and in lava |
 | **Low Fire** | Less fire in front of your eyes when you burn |
 | **Low Shield** | Holds the shield in your off hand lower |
 
@@ -49,9 +60,11 @@
 
 <img src="teilen/images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
 
-## New in 1.0.9
+## New in 1.0.10
 
-**Low Fire and Low Shield:** turn them on in the mod menu on the Client page, then restart Minecraft. They need Basalt UI to be on.
+World Map, Notes, Food, Chunk Borders, Hitboxes, Mouse Tweaks, Disable VSync, Armor Trims, Trade Preview, Trash Slot, Clear Water and Clear Lava.
+
+Trade Preview, Trash Slot, Clear Water and Clear Lava need Basalt UI to be on and apply after a restart of Minecraft.
 
 ## Make it yours
 
@@ -86,6 +99,10 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 | <kbd>Left click</kbd> on a card | On / off |
 | <kbd>Right click</kbd> on a card | Settings |
 | <kbd>J</kbd> | New waypoint, when Waypoints is on |
+| <kbd>M</kbd> | World map, when World Map is on |
+| <kbd>N</kbd> | Notes, when Notes is on |
+| <kbd>F3</kbd> + <kbd>G</kbd> | Chunk borders on / off |
+| <kbd>F3</kbd> + <kbd>B</kbd> | Hitboxes on / off |
 | <kbd>G</kbd> | Freecam on / off, when Freecam is on. Fly with W A S D, Space and Left Shift, Left Ctrl is faster |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F12</kbd> | Everything off / on |
 | Hold <kbd>Shift</kbd> while starting | Start Minecraft without the mod |
@@ -93,7 +110,7 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 ## Good to know
 
 - **Windows PC only.** There is no version for phones, tablets or consoles.
-- **Server rules:** some servers do not allow zoom, freelook, freecam, fullbright, coordinates or a minimap. Please follow their rules.
+- **Server rules:** some servers do not allow zoom, freelook, freecam, fullbright, coordinates, hitboxes, mouse tweaks, clear water or a map. Please follow their rules.
 - **Minecraft updates:** some parts may stop working until there is a new version. Minecraft still runs.
 - **Made with AI:** most of the code was written with the help of AI (Claude).
 

@@ -93,5 +93,6 @@ bash ../test/koordinaten.sh || F=1
 bash ../test/niedrig.sh || F=1
 bash ../test/klar.sh || F=1
 bash ../test/meldungen.sh || F=1
+bash ../test/neun.sh || F=1
 [ $F = 0 ] && echo "ABLAUF BESTANDEN" || { echo "ABLAUF FEHLERHAFT"; cat "$D/log.txt"; }
 exit $F

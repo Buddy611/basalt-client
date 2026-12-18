@@ -28,6 +28,9 @@ constexpr float kMinB = 1120, kMinH = 720;  // darunter wird das Menü verkleine
 constexpr int kInstB = 720, kInstH = 456;
 constexpr float kInstKopfH = 70, kInstStandH = 120, kInstFeldH = 62, kInstKnopfH = 64;
 constexpr Farbe kInstDunkel = hex(0x1B1B1C), kInstHell = hex(0x3A3A3C);  // Hintergrund, hier gibt es kein Spielbild
+constexpr Farbe kKeuleRand = hex(0x1A0F08), kKeuleFleisch = hex(0xB8733F), kKeuleHell = hex(0xE09A5C), kKeuleKnochen = hex(0xF2E8D5), kKeuleLeer = hex(0x3A2A22), kSatt = hex(0xFFD21F);  // Anzeige „Food“
+constexpr float kKeuleMal = 4;                       // ein Punkt der Keule
+constexpr unsigned kChunkEcke = 0x4F8EFF, kChunkNachbar = 0xEF4444;
 constexpr float kFach = 48;                          // Feld wie im Inventar (Anzeige „Armor“)
 constexpr Farbe kFachRahmen = hex(0x8B8B8B), kFachInnen = hex(0x2B2B2B, .78f), kVoll = hex(0x55FF55), kHalb = hex(0xFFFF55), kWenig = hex(0xFFAA00), kLeer = hex(0xFF5555);
 constexpr float kKartenKante = 176;                  // Minimap bei Größe 100

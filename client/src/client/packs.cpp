@@ -70,7 +70,7 @@ std::string thema() {
     return version(v, &o) && dateien::lesen(o + L"\\farben\\aktiv.txt", s) ? s : "";
 }
 // Die laufende Welt hält Minecraft zum Schreiben offen. Beitreten (Server, Realm, Freunde) legt hier nichts an
-bool eigeneWelt() {
+bool eigeneWelt(std::wstring* ordner) {
     for (auto& n : ordnerIn(nutzerOrdner())) for (auto& w : ordnerIn(n + L"\\games\\com.mojang\\minecraftWorlds")) for (auto* art : {L"\\db\\MANIFEST-*", L"\\db\\*.log"}) {
         WIN32_FIND_DATAW d;
         const HANDLE s = FindFirstFileW((w + art).c_str(), &d);
@@ -82,7 +82,7 @@ bool eigeneWelt() {
             else offen = GetLastError() == ERROR_SHARING_VIOLATION;
         } while (!offen && FindNextFileW(s, &d));
         FindClose(s);
-        if (offen) return true;
+        if (offen) { if (ordner) *ordner = w.substr(w.find_last_of(L'\\') + 1); return true; }
     }
     return false;
 }
@@ -123,6 +123,16 @@ bool variablen(std::initializer_list<std::pair<const char*, std::string>> werte)
         s.replace(von, bis - von, soll);
     }
     return s == vorher || dateien::schreiben(p, s);
+}
+bool loeschfeld(bool ja) { return variablen({{"$basalt_eimer", ja ? "true" : "false"}}); }
+bool handelVorschau(bool ja) {  // eigene Datei statt Variable: so steht bei „aus“ wirklich nichts Eigenes drin
+    json::Wert v;
+    std::wstring o;
+    std::string s;
+    if (!version(v, &o)) return false;
+    const std::wstring p = o + L"\\ui\\trade_2_screen.json";
+    const std::string soll = ja ? "{\n  \"namespace\": \"trade2\",\n  \"tier_stack_panel\": { \"bindings\": [] }\n}\n" : "{\n  \"namespace\": \"trade2\"\n}\n";
+    return (dateien::lesen(p, s) && s == soll) || dateien::schreiben(p, soll);
 }
 bool ohneKoordinaten(bool ja) { return variablen({{"$basalt_ohne_koordinaten", ja ? "true" : "false"}}); }
 bool meldungenNeben(int prozent) {

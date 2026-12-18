@@ -27,7 +27,7 @@ std::vector<std::wstring> g_spielpacks;                  // „vanilla…“, ä
 ComPtr<IWICImagingFactory> g_wic;
 
 // Gemeinsam mit dem Zeichnen. Nie abgebaut: der Faden läuft bis zum Ende des Spiels
-struct Lager { std::mutex sperre; std::unordered_map<std::string, Kachel> kacheln; std::deque<std::string> offen; HANDLE da = CreateEventW(nullptr, FALSE, FALSE, nullptr); std::string fehler; bool laeuft = false; std::wstring feuerPack, klarPack; bool feuerTief = false, wasser = false, lava = false; };
+struct Lager { std::mutex sperre; std::unordered_map<std::string, Kachel> kacheln; std::unordered_map<std::string, std::pair<Stand, Textur>> texturen; std::deque<std::string> offen; HANDLE da = CreateEventW(nullptr, FALSE, FALSE, nullptr); std::string fehler; bool laeuft = false; std::wstring feuerPack, klarPack; bool feuerTief = false, wasser = false, lava = false; };
 Lager& lager() { static auto* l = new Lager; return *l; }
 
 // ---------- Dateien des Spiels ----------
@@ -334,6 +334,15 @@ bool baue(const std::string& kennung, std::vector<std::uint32_t>& aus) {
     const std::string n = p == std::string::npos ? kennung : kennung.substr(p + 1);
     aus.assign(static_cast<size_t>(kKante) * kKante, 0);
     Bild b;
+    if (kennung.starts_with("textures/")) {
+        const size_t r = kennung.find('#');
+        if (!lade(kennung.substr(0, r), b, true)) return false;
+        for (int y = 0; y < std::min(b.h, kKante); ++y) for (int x = 0; x < std::min(b.b, kKante); ++x) {
+            const std::uint32_t f = b.p[static_cast<size_t>(y) * static_cast<size_t>(b.b) + static_cast<size_t>(x)];
+            aus[static_cast<size_t>(y * kKante + x)] = r == std::string::npos || ((f & 255) > 200 && f >> 24 > 200) ? f : 0;
+        }
+        return true;
+    }
     if (lade(itemBild(n), b)) {
         if (n.starts_with("leather_")) for (auto& f : b.p) {  // Leder ist grau gespeichert, fast durchsichtige Punkte sind schon fertig gefärbt
             const unsigned a = f >> 24;
@@ -386,7 +395,8 @@ void feuer(const std::wstring& pack, bool tief) {
 }
 
 // ---------- Klares Wasser, klare Lava ----------
-// Wie weit man unter Wasser und in Lava sieht, steht in Minecrafts Nebel-Dateien. Daraus entstehen Fassungen, in denen nur diese Weiten anders sind
+// Wie weit man unter Wasser und in Lava sieht, steht in Minecrafts Nebel-Dateien. Daraus entstehen Fassungen, in denen nur diese Weiten anders sind.
+// Nebel mit der Kennung „minecraft:…“ übersieht Minecraft in Packs. Unsere heißen deshalb „basalt:…“, und jedes Biom bekommt eine Datei, die darauf zeigt
 std::wstring breitText(const std::string& s) { return std::wstring(s.begin(), s.end()); }
 constexpr const char* kWasser[]{"water_still_grey", "water_flow_grey"};
 void jsonWeg(const std::wstring& ordner) {
@@ -399,7 +409,7 @@ void jsonWeg(const std::wstring& ordner) {
 }
 bool klarBauen(const std::wstring& pack, bool wasser, bool lava) {
     struct Nebel { std::string name; json::Wert w; };
-    std::unordered_map<std::string, Nebel> alle;  // die neueste Fassung gilt, wie im Spiel
+    std::unordered_map<std::string, Nebel> alle, biom;  // die neueste Fassung gilt, wie im Spiel
     for (auto& p : g_spielpacks) {
         const std::wstring datei = p + L"\\__brarchive\\fogs.brarchive";
         if (dateien::gibtEs(datei)) eintraege(datei, [&](const std::string& name, unsigned von, unsigned laenge) {
@@ -408,23 +418,44 @@ bool klarBauen(const std::wstring& pack, bool wasser, bool lava) {
             const json::Wert* b = s ? s->finde("description") : nullptr;
             if (b && name.find_first_of("/\\:") == std::string::npos) alle[b->text("identifier")] = {name, std::move(w)};
         });
+        const std::wstring biome = p + L"\\__brarchive\\biomes.brarchive";
+        if (dateien::gibtEs(biome)) eintraege(biome, [&](const std::string& name, unsigned von, unsigned laenge) {
+            if (!name.ends_with(".client_biome.json") || name.find_first_of("/\\:") != std::string::npos) return;
+            json::Wert w = jsonFrei(stueck(biome, von, laenge));
+            const json::Wert* s = w.finde("minecraft:client_biome");
+            const json::Wert* b = s ? s->finde("description") : nullptr;
+            std::string id = b ? b->text("identifier") : "";
+            if (id.starts_with("minecraft:")) id.erase(0, 10);
+            if (!id.empty()) biom[id] = {name, std::move(w)};
+        });
     }
-    if (!alle.contains("minecraft:fog_default")) return false;
+    if (!alle.contains("minecraft:fog_default") || biom.empty()) return false;
+    const json::Wert grund = alle["minecraft:fog_default"].w["minecraft:fog_settings"]["distance"];
+    auto unsere = [](const std::string& kennung) { return "basalt" + kennung.substr(kennung.find(':')); };
     const std::wstring ordner = pack + L"\\fogs";
     CreateDirectoryW(ordner.c_str(), nullptr);
     for (auto& [kennung, n] : alle) {
+        if (!kennung.starts_with("minecraft:")) continue;
+        n.w["minecraft:fog_settings"]["description"]["identifier"] = json::Wert(unsere(kennung));
         auto& weiten = n.w["minecraft:fog_settings"]["distance"];
-        bool neu = false;
         auto setze = [&](const char* wo, double von, double bis) {
-            if (!weiten.finde(wo)) return;
+            if (!weiten.finde(wo)) { if (const json::Wert* g = grund.finde(wo)) weiten[wo] = *g; else return; }  // steht es nicht dabei, gilt der Grundnebel
             auto& w = weiten[wo];
             w["fog_start"] = json::Wert(von); w["fog_end"] = json::Wert(bis); w["render_distance_type"] = json::Wert("fixed");
             w.objekt.erase("transition_fog");  // sonst klart es erst nach einer halben Minute auf
-            neu = true;
         };
         if (wasser) setze("water", 32, 256);
         if (lava) { setze("lava", 0, 24); setze("lava_resistance", 4, 48); }
-        if (neu && !dateien::jsonSchreiben(ordner + L"\\" + breitText(n.name), n.w)) return false;
+        if (!dateien::jsonSchreiben(ordner + L"\\" + breitText(n.name), n.w)) return false;
+    }
+    const std::wstring biome = pack + L"\\biomes";
+    CreateDirectoryW(biome.c_str(), nullptr);
+    for (auto& [id, n] : biom) {  // ganze Datei des Spiels, damit Farben von Wasser, Gras und Himmel bleiben
+        auto& teile = n.w["minecraft:client_biome"]["components"];
+        const json::Wert* f = teile.finde("minecraft:fog_appearance");
+        const std::string alt = f ? f->text("fog_identifier") : "";
+        teile["minecraft:fog_appearance"]["fog_identifier"] = json::Wert(unsere(alle.contains(alt) && alt.starts_with("minecraft:") ? alt : "minecraft:fog_default"));
+        if (!dateien::jsonSchreiben(biome + L"\\" + breitText(n.name), n.w)) return false;
     }
     if (!wasser) return true;
     CreateDirectoryW((pack + L"\\textures\\blocks").c_str(), nullptr);
@@ -439,10 +470,10 @@ bool klarBauen(const std::wstring& pack, bool wasser, bool lava) {
 void klar(const std::wstring& pack, bool wasser, bool lava) {
     // Merker: Wunsch und Fassung des Spiels. Nach einem Minecraft-Update entstehen die Dateien neu
     const std::wstring merker = pack + L"\\klar.txt";
-    const std::string soll = std::string(wasser ? "wasser " : "") + (lava ? "lava " : "") + dateien::kennung(dateien::modulPfad(nullptr));
+    const std::string soll = std::string("2 ") + (wasser ? "wasser " : "") + (lava ? "lava " : "") + dateien::kennung(dateien::modulPfad(nullptr));
     std::string ist, grund;
     if ((wasser || lava) && dateien::lesen(merker, ist) && ist == soll) return;
-    auto weg = [&] { DeleteFileW(merker.c_str()); jsonWeg(pack + L"\\fogs"); for (auto* n : kWasser) DeleteFileW(feuerDatei(pack, n).c_str()); };
+    auto weg = [&] { DeleteFileW(merker.c_str()); jsonWeg(pack + L"\\fogs"); jsonWeg(pack + L"\\biomes"); for (auto* n : kWasser) DeleteFileW(feuerDatei(pack, n).c_str()); };
     weg();
     if (!wasser && !lava) { dateien::log(dateien::datenOrdner(), "Klares Wasser und klare Lava: aus"); return; }
     bool gut = false;
@@ -473,10 +504,16 @@ DWORD WINAPI faden(void*) {
         if (n.empty()) { WaitForSingleObject(l.da, INFINITE); continue; }
         Kachel k;
         bool gut = false;
-        if (ok && !teile::geschuetzt([&] { gut = baue(n, k.p); }, grund)) gut = false;
+        Textur roh;
+        if (ok && !teile::geschuetzt([&] {
+            if (n[0] != '=') { gut = baue(n, k.p); return; }
+            Bild b;
+            if (lade(n.substr(1), b, true)) { roh = {b.b, b.h, std::move(b.p)}; gut = true; }
+        }, grund)) gut = false;
         k.stand = gut ? Stand::Da : Stand::Fehlt;
         std::lock_guard s(l.sperre);
-        l.kacheln[n] = std::move(k);
+        if (n[0] == '=') l.texturen[n] = {k.stand, std::move(roh)};
+        else l.kacheln[n] = std::move(k);
     }
 }
 }  // namespace
@@ -501,6 +538,15 @@ void klareSicht(const std::wstring& pack, bool wasser, bool lava) {
     l.klarPack = pack; l.wasser = wasser; l.lava = lava;
     starte(l);
     SetEvent(l.da);
+}
+Stand textur(const std::string& pfad, Textur& aus) {
+    auto& l = lager();
+    std::lock_guard s(l.sperre);
+    starte(l);
+    auto [t, neu] = l.texturen.try_emplace("=" + pfad, Stand::Wartet, Textur{});
+    if (neu) { l.offen.push_back("=" + pfad); SetEvent(l.da); }
+    if (t->second.first == Stand::Da) aus = t->second.second;
+    return t->second.first;
 }
 Stand holen(const std::string& name, std::uint32_t* aus) {
     auto& l = lager();

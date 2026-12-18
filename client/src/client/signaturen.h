@@ -139,6 +139,21 @@ constexpr const char* kStrahlEnde = "8B 84 24 BC 00 00 00 89 46 08 48 8B 84 24 B
 // Hauptobjekt -> Verwaltung der Mitspieler -> „nicht verbunden“ (Byte), Stand -> Zahl, 0 = kein Realm
 constexpr const char* kRealm = "56 57 48 83 EC 28 48 8B 81 ?? ?? ?? ?? 48 85 C0 74 09 80 B8 ?? ?? ?? ?? 00 74 04 31 C0 EB 2B 48 8B 70 ?? 48 89 F1 E8 ?? ?? ?? ?? 85 C0 75 22 81 7E 4C FF FF FF 7F 74 23 83 7E ?? 00 40 0F 95 C7";
 constexpr int kRealmVerwaltung = 9, kRealmWeg = 20, kRealmStand = 34, kRealmZahl = 58, kRealmPlatz = 102;
+// --- Hitboxes und Food, gefunden in 1.26.71.1. Alles steht in der Ablage der Bestandteile, die Muster belegen nur den Aufbau ---
+// Kasten eines Wesens: 32 Byte, darin kleinste und größte Ecke
+constexpr const char* kKasten =
+    "BA CF B3 C1 BA E8 ?? ?? ?? ?? 48 89 C3 44 89 F0 25 FF FF 03 00 89 C1 C1 E9 0B 48 8B 53 08 4C 8B 43 10 49 29 D0 49 C1 F8 03 4C 39 C1 73 ?? 48 8B 0C CA 48 85 C9 74 ?? "
+    "25 FF 07 00 00 44 89 F2 81 E2 00 00 FC FF 8B 04 81 31 C2 81 FA FE FF 03 00 77 ?? 89 C1 81 E1 80 FF 03 00 48 8B 53 50 C1 E9 04 83 E0 7F C1 E0 05 48 03 04 0A";
+// Merkmale eines Wesens: 24 Byte, je Merkmal ein Bit
+constexpr const char* kMerkmale =
+    "BA F3 26 74 C6 E8 ?? ?? ?? ?? 44 89 F1 81 E1 FF FF 03 00 89 CA C1 EA 0B 4C 8B 40 08 4C 8B 48 10 4D 29 C1 49 C1 F9 03 4C 39 CA 73 ?? 49 8B 14 D0 48 85 D2 74 ?? "
+    "81 E1 FF 07 00 00 45 89 F0 41 81 E0 00 00 FC FF 8B 0C 8A 41 31 C8 41 81 F8 FE FF 03 00 77 ?? 89 CA 81 E2 80 FF 03 00 4C 8B 40 50 C1 EA 04 83 E1 7F 48 8D 04 49 C1 E0 03 49 03 04 10";
+// Art eines Wesens: eine Zahl, 0x13F = Spieler
+constexpr const char* kWesenArt = "41 83 E0 7F 42 81 3C 80 3F 01 00 00";
+// Werte des Spielers (Hunger, Sättigung ...): Liste ab +0x18, je 0x88 Byte. Der jetzige Wert steht am Ende eines Eintrags
+constexpr const char* kWerte = "4D 89 C1 49 C1 E1 05 4F 8D 04 41 4C 03 41 18";
+constexpr const char* kWertJetzt = "C7 43 78 00 00 A0 41 66 0F 6F 05 ?? ?? ?? ?? F3 0F 7F 43 68 F3 0F 10 4B ?? 48 89 D9";
+constexpr int kWertFeld = 24;
 constexpr int kHinweisFeld = 3, kHinweisLaenge = 7, kHinweisPlatz = 11;
 
 }  // namespace signaturen

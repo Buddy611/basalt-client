@@ -1,0 +1,8 @@
+{
+  "namespace": "trade2",
+
+  // Auch die Stufen zeigen, die noch nicht freigeschaltet sind. Handeln geht dort weiterhin nicht. Die Mod leert diese Datei, wenn es ausgeschaltet ist
+  "tier_stack_panel": {
+    "bindings": []
+  }
+}
