@@ -7,7 +7,7 @@
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
-[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.10-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.11-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
 <img src="images/menu.png" alt="The Basalt mod menu" width="760">
 
@@ -43,7 +43,7 @@
 | **Shulker Preview** | See what is inside a shulker box when you point at it |
 | **Food** | Shows saturation and what your food gives, right on your hunger bar |
 | **Chunk Borders** | Shows the edges of chunks |
-| **Hitboxes** | Boxes around mobs and players, with another color when you can hit them. Only in your own worlds, on Realms, or on servers with `[hitboxes]` in the world name |
+| **Hitboxes** | Boxes around mobs and players, with another color when you can hit them. Your own shows when you look from behind with F5. Only in your own worlds, on Realms, or on servers with `[hitboxes]` in the world name |
 | **Mouse Tweaks** | Hold Shift and the left mouse button and drag over slots to move many items |
 | **Disable VSync** | Minecraft no longer waits for your monitor |
 | **Armor Trims** | Try out every armor trim on a 3D figure |
@@ -59,6 +59,10 @@
 - **Basalt UI:** gray buttons, menus, chat and containers. You can turn it off at any time.
 
 <img src="images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
+
+## New in 1.0.11
+
+Hitboxes no longer show up in empty places, and you can see your own.
 
 ## New in 1.0.10
 

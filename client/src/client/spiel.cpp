@@ -328,6 +328,11 @@ bool ort(Ort& aus) {
     return true;
 }
 void sichtfeldEinhaengen() { einhaengen(g_funde.sichtfeld, reinterpret_cast<void*>(meinSichtfeld), reinterpret_cast<void**>(&g_sichtfeld)); }
+// Was in der Welt gezeichnet wird, muss wissen, ob man von hinten oder von vorn zusieht (F5)
+void ansichtEinhaengen() {
+    sichtfeldEinhaengen();
+    if (g_funde.ansicht.fehler.empty()) einhaengen(g_funde.ansicht, reinterpret_cast<void*>(meineAnsicht), reinterpret_cast<void**>(&g_ansicht));
+}
 void helligkeitEinhaengen() { einhaengen(g_funde.helligkeit, reinterpret_cast<void*>(meineHelligkeit), reinterpret_cast<void**>(&g_helligkeit)); }
 void kreuzEinhaengen() { einhaengen(g_funde.kreuz, reinterpret_cast<void*>(meinKreuz), reinterpret_cast<void**>(&g_kreuz)); }
 void freelookEinhaengen() {

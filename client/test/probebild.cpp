@@ -59,13 +59,13 @@ static const void* sache(const char* name, int anzahl, int schaden = 0, int hoec
     setzeFeld<short>(s.zusatz, 8, static_cast<short>(schaden)); setzeFeld<int>(s.teil, 0x10, hoechstens); return s.stapel;
 }
 // Ablage der Bestandteile: ein Korb, zwei Einträge hintereinander
-static unsigned char g_ablage[0x80], g_knoten[7][32], g_topf[7][0x60], g_effekt[8][0xA8], g_level[0x300], g_daten[0x400]; static size_t g_korb[1]{0}; static unsigned g_seite[2048];
+static unsigned char g_ablage[0x80], g_knoten[9][32], g_topf[9][0x60], g_effekt[8][0xA8], g_level[0x300], g_daten[0x400]; static size_t g_korb[1]{0}; static unsigned g_seite[2048];
 static void *g_seiten[1]{g_seite}, *g_ruestungTeil[2]{&g_handK, &g_ruestungK}, *g_effektTeil[3], *g_inhalt[2][1]{{g_ruestungTeil}, {g_effektTeil}}, *g_inventarHalter[0x20];
 static void effektListe(int zahl) { g_effektTeil[0] = g_effekt; g_effektTeil[1] = g_effekt + zahl; }
 // Wesen: Kasten, Merkmale, Art. Platz 0 = Spieler selbst. Dazu die Werte des Spielers (Hunger, Sättigung)
 static unsigned g_wesenNr[128], g_merkmale[128][6], g_arten[128], g_wesenSeite[2048]; static int g_wesenZahl = 1; static bool g_wesenKaputt = false;
 static unsigned long long g_wertName[3][4]{{0, 77}, {0, 0x3C90C06ED4382C12u}, {0, 0x5185ACC9F6E9A50Bu}}; static unsigned char g_wertListe[3][0x88], g_wertTeil[80];
-static void *g_wesenSeiten[1]{g_wesenSeite}, *g_wesenInhalt[3][1]{{g_kaesten}, {g_merkmale}, {g_arten}}, *g_wertInhalt[1]{g_wertTeil}, *g_modusInhalt[1]; static int g_modus[2]{0, 0};
+static void *g_wesenSeiten[1]{g_wesenSeite}, *g_wesenInhalt[3][1]{{g_kaesten}, {g_merkmale}, {g_arten}}, *g_wertInhalt[1]{g_wertTeil}, *g_modusInhalt[1]; static int g_modus[2]{0, 0}, g_wesenOrt[128]; static unsigned g_wegSeite[2048]; static void *g_wegSeiten[1]{g_wegSeite}, *g_ortInhalt[1]{g_wesenOrt};
 static int g_wellen = 0;
 static int hoehe(int x, int z) { return 64 + static_cast<int>(std::lround(7 * std::sin((x + g_wellen) / 13.) * std::cos(z / 17.) + 3 * std::sin(z / 5.))); }
 struct Block { void* leer[13]; void* art; } g_block[5]; static void *g_art[0x40]{g_tabArt}, *g_luft[0x40];  // g_luft erst, wenn es Wesen gibt
@@ -118,9 +118,10 @@ static void aufbauen() {
     setzeFeld<void*>(g_weltDing, 0, g_tabWelt); g_tabWelt[0x148 / 8] = reinterpret_cast<void*>(holeStueck); g_tabWelt[0x10 / 8] = reinterpret_cast<void*>(holeBlock); for (auto& b : g_block) b.art = g_art;
     setzeFeld<void*>(g_spieler, 0x10, g_ablage); setzeFeld<unsigned>(g_spieler, 0x18, 0x40005); g_seite[5] = 0x40000;
     setzeFeld<void*>(g_ablage, 0x48, g_korb); setzeFeld<void*>(g_ablage, 0x50, g_korb + 1); setzeFeld<void*>(g_ablage, 0x68, g_knoten);
-    static const unsigned teilNr[7]{0xB06141A9, 0xE6A1B550, 0xBAC1B3CF, 0xC67426F3, 0x4F6BA419, 0xFD3B0613, 0x88D3EDDF}; g_modusInhalt[0] = g_modus;
-    for (int i = 0; i < 7; ++i) { setzeFeld<size_t>(g_knoten[i], 0, i == 6 ? ~size_t{0} : static_cast<size_t>(i + 1)); setzeFeld<unsigned>(g_knoten[i], 8, teilNr[i]); setzeFeld<void*>(g_knoten[i], 0x10, g_topf[i]);
-        setzeFeld<void*>(g_topf[i], 8, g_seiten); setzeFeld<void*>(g_topf[i], 0x10, g_seiten + 1); setzeFeld<void*>(g_topf[i], 0x50, i < 2 ? static_cast<void*>(g_inhalt[i]) : i < 5 ? g_wesenInhalt[i - 2] : i == 5 ? g_wertInhalt : g_modusInhalt);
+    static const unsigned teilNr[9]{0xB06141A9, 0xE6A1B550, 0xBAC1B3CF, 0xC67426F3, 0x4F6BA419, 0xFD3B0613, 0x88D3EDDF, 0xAF993816, 0x4434E84F}; for (auto& q : g_wegSeite) q = 0xFFFFFFFF; g_modusInhalt[0] = g_modus;
+    for (int i = 0; i < 9; ++i) { setzeFeld<size_t>(g_knoten[i], 0, i == 8 ? ~size_t{0} : static_cast<size_t>(i + 1)); setzeFeld<unsigned>(g_knoten[i], 8, teilNr[i]); setzeFeld<void*>(g_knoten[i], 0x10, g_topf[i]);
+        setzeFeld<void*>(g_topf[i], 8, g_seiten); setzeFeld<void*>(g_topf[i], 0x10, g_seiten + 1); setzeFeld<void*>(g_topf[i], 0x50, i < 2 ? static_cast<void*>(g_inhalt[i]) : i < 5 ? g_wesenInhalt[i - 2] : i == 5 ? g_wertInhalt : i == 6 ? g_modusInhalt : i == 7 ? g_ortInhalt : nullptr);
+        if (i == 7) { setzeFeld<void*>(g_topf[i], 8, g_wesenSeiten); setzeFeld<void*>(g_topf[i], 0x10, g_wesenSeiten + 1); } if (i == 8) { setzeFeld<void*>(g_topf[i], 8, g_wegSeiten); setzeFeld<void*>(g_topf[i], 0x10, g_wegSeiten + 1); }
         if (i > 1 && i < 5) { setzeFeld<void*>(g_topf[i], 8, g_wesenSeiten); setzeFeld<void*>(g_topf[i], 0x10, g_wesenSeiten + 1); setzeFeld<void*>(g_topf[i], 0x20, g_wesenNr); setzeFeld<void*>(g_topf[i], 0x28, g_wesenNr + 1); } }
     g_wesenNr[0] = 0x40005; g_wesenSeite[5] = 0x40000; g_arten[0] = 0x13F;
     for (int i = 0; i < 3; ++i) { setzeFeld<void*>(g_wertListe[i], 8, g_wertName[i]); setzeFeld<float>(g_wertListe[i], 0x7C, i == 1 ? 13.f : i == 2 ? 5.f : 99.f); }
@@ -312,6 +313,8 @@ int main(int n, char** arg) {
                 std::memcpy(g_kaesten[nr], qu, sizeof qu); g_wesenNr[nr] = 0x80000u | static_cast<unsigned>(100 + nr); g_wesenSeite[100 + nr] = 0x80000u | static_cast<unsigned>(nr); g_merkmale[nr][0] = art < 0 ? 1u << 5 : 0; g_arten[nr] = static_cast<unsigned>(std::abs(art)); }
             g_wesenNr[g_wesenZahl] = 0xFFFFFFFF; for (int j = 2; j < 5; ++j) setzeFeld<void*>(g_topf[j], 0x28, g_wesenNr + g_wesenZahl + 1);  // ein leerer Platz am Ende
         }
+        else if (b == "fremd") { for (int j = 1; j < 128; ++j) g_wesenOrt[j] = 1; }  // alle Wesen in einer anderen Dimension
+        else if (b == "entfernt") { for (int j = 1; j < 100; ++j) { g_wesenOrt[j] = 0; g_wegSeite[100 + j] = 0x80000u | static_cast<unsigned>(j); } }  // alle als entfernt markiert
         else if (b == "schlagbar") { int an; i >> an; setzeFeld<int>(g_treffer, 0x18, an ? 1 : 3); }
         else if (b == "hunger") { float h, s2; i >> h >> s2; setzeFeld<float>(g_wertListe[1], 0x7C, h); setzeFeld<float>(g_wertListe[2], 0x7C, s2); }
         else if (b == "spielart") { i >> g_modus[0] ; g_modus[1] = g_modus[0]; }

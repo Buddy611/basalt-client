@@ -33,6 +33,11 @@ W='weltname Meine_[Hitboxes] 320 -64'; Z='wesen 6.5 90 7.5 0.6 1.95 256 3 90 4 0
 neu hitboxes; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nlaufe 500\nbild testdaten/n3.ppm\nschlagbar 1\nlaufe 300\nbild testdaten/n4.ppm\nschlagbar 0\nwesen 6.5 90 7.5 0.6 1.95 -256\nlaufe 1500\nbild testdaten/n5.ppm\nwesen 6.5 60 7.5 0.6 1.95 256\nlaufe 300\nbild testdaten/n6.ppm"
 farbe n3 FFFFFF ja "weiße Kästen"; farbe n3 EF4444 nein "nichts rot ohne Treffer"; farbe n4 EF4444 ja "getroffenes Wesen rot"; farbe n4 FFFFFF ja "die anderen bleiben weiß"; farbe n5 FFFFFF nein "Unsichtbare ohne Kasten"; farbe n6 FFFFFF nein "im Boden ohne Kasten"
 nicht log.txt abgeschaltet; soll log.txt "Hitboxes erlaubt"
+echo "== Hitboxes: andere Dimension, entfernt, die eigene nur von hinten"; neu hitboxes
+lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nlaufe 500\nfremd\nlaufe 300\nbild testdaten/q1.ppm\nentfernt\nlaufe 300\nbild testdaten/q2.ppm\nansicht 1 4\nansichtsoll 1\nlaufe 500\nbild testdaten/q3.ppm"; png q1 q2 q3
+farbe q1 FFFFFF nein "andere Dimension ohne Kasten"; farbe q2 FFFFFF nein "entfernte Wesen ohne Kasten"; farbe q3 FFFFFF ja "eigener Kasten von hinten"; nicht log.txt abgeschaltet
+neu '' '{"teile":{"fps":{"an":false},"cps":{"an":false},"keystrokes":{"an":false},"coordinates":{"an":false},"hitboxes":{"an":true,"eigene":false}}}'; lauf "warte 4500\nspielt 1\n$W\n$O\nansicht 1 4\nansichtsoll 1\nlaufe 500\nbild testdaten/q4.ppm"; farbe q4 FFFFFF nein "eigener Kasten ausgeschaltet"
+neu hitboxes; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nansicht 2 -4\nansichtsoll 2\nlaufe 500\nbild testdaten/q5.ppm"; farbe q5 FFFFFF nein "Ansicht von vorn, ohne Freelook: nichts Falsches"
 echo "== Hitboxes auf fremdem Server"; neu hitboxes; lauf "warte 4500\nspielt 1\nweltname Fremd 320 -64\n$O\n$Z\nlaufe 800\nbild testdaten/n7.ppm"; farbe n7 FFFFFF nein "gesperrt"; soll log.txt "Hitboxes gesperrt"
 echo "== Server Safe"; neu hitboxes '{"serverSicher":true}'; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nlaufe 500\nbild testdaten/n8.ppm"; farbe n8 FFFFFF nein "gesperrt"
 echo "== F3 + G, F3 + B: schaltet, Minecraft bekommt die Tasten nicht"; neu f3,freecam

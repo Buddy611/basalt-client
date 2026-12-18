@@ -25,6 +25,7 @@ bool freelookDa(std::string& grund);
 bool ortDa(std::string& grund);
 bool biomDa();
 void sichtfeldEinhaengen();
+void ansichtEinhaengen();
 void helligkeitEinhaengen();
 void kreuzEinhaengen();
 void freelookEinhaengen();

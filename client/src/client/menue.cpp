@@ -100,7 +100,7 @@ struct ListeWerte { int taste = VK_TAB, groesse = 100; bool zahl = true; } g_lis
 struct UmrissWerte { int dick = 3, deckkraft = 100; unsigned farbe = 0xFFFFFF; bool regenbogen = false; int tempo = 5; } g_umriss;
 int g_shulkerGroesse = 100;
 struct ChunkWerte { bool gitter = true, nachbarn = true, unten = false; int dick = 2; unsigned farbe = 0xFFD84A; } g_chunks;  // unten = auch unter den Füßen
-struct KastenWerte { int dick = 2, weite = 32; bool alle = true; unsigned farbe = 0xFFFFFF, treffer = 0xEF4444; } g_kaesten;
+struct KastenWerte { int dick = 2, weite = 32; bool alle = true, eigene = true; unsigned farbe = 0xFFFFFF, treffer = 0xEF4444; } g_kaesten;
 struct EssenWerte { bool balken = true, saettigung = true, vorschau = true, zahlen = false; } g_essen;  // balken = genau auf Minecrafts Hungerbalken
 int g_guiVersatz = 0;  // Minecrafts „GUI Scale“
 float guiGroesse(float b, float h) { return std::max(1.f, std::min(std::floor(b / 320), std::floor(h / 240)) + static_cast<float>(g_guiVersatz)); }
@@ -327,6 +327,7 @@ void merken() {
     ka["dick"] = json::Wert(g_kaesten.dick);
     ka["weite"] = json::Wert(g_kaesten.weite);
     ka["alle"] = json::Wert(g_kaesten.alle);
+    ka["eigene"] = json::Wert(g_kaesten.eigene);
     ka["farbe"] = json::Wert(static_cast<int>(g_kaesten.farbe));
     ka["treffer"] = json::Wert(static_cast<int>(g_kaesten.treffer));
     auto& es = g_einst["teile"]["food"];
@@ -2058,6 +2059,7 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
         z.regler("Thickness", g_chunks.dick, 1, 8, 1, 2);
         z.farbe("Color", g_chunks.farbe, {0xFFD84A, 0xFFFFFF, 0x111111, 0x10B981, 0x00B9E8, 0x4F8EFF, 0xEC4899, 0xEF4444});
     } else if (g_offen == kKaesten) {
+        z.haken("Your Own (F5 From Behind)", g_kaesten.eigene);
         z.haken("Items, Arrows and Boats", g_kaesten.alle);
         z.regler("Range", g_kaesten.weite, 8, 64, 8, 32);
         z.regler("Thickness", g_kaesten.dick, 1, 8, 1, 2);
@@ -2562,7 +2564,7 @@ void spielWerte(const Leinwand& l, float dt) {
     auto an = [](int nr) { return !g_alleAus && zustand(g_module[nr]) == Zustand::An; };
     welt::an(welt::Items, an(kRuestung) || an(kZaehler) || (an(kEssen) && g_essen.vorschau));
     welt::an(welt::Werte, an(kEssen));
-    welt::kaestenWerte(g_kaesten.weite, g_kaesten.alle);
+    welt::kaestenWerte(g_kaesten.weite, g_kaesten.alle, g_kaesten.eigene && spiel::ansicht() == 1);  // aus der eigenen Sicht stünde man mitten darin
     welt::an(welt::Wesen, an(kKaesten));
     overlay::ohneVsync(an(kVsync));
     eingabe::ziehKlicks(an(kZieher) ? 13 * guiGroesse(l.bildB, l.bildH) : 0);  // ein Feld ist 18 groß
@@ -2640,7 +2642,7 @@ void einlesen(const json::Wert& e) {
     if (auto* w = t ? t->finde("shulker") : nullptr) g_shulkerGroesse = std::clamp(w->zahl("groesse", 100), 50, 150);
     g_chunks = {}; g_kaesten = {}; g_essen = {};
     if (auto* w = t ? t->finde("chunks") : nullptr) g_chunks = {w->wahr("gitter", true), w->wahr("nachbarn", true), w->wahr("unten"), std::clamp(w->zahl("dick", 2), 1, 8), static_cast<unsigned>(w->zahl("farbe", 0xFFD84A)) & 0xFFFFFF};
-    if (auto* w = t ? t->finde("hitboxes") : nullptr) g_kaesten = {std::clamp(w->zahl("dick", 2), 1, 8), std::clamp(w->zahl("weite", 32), 8, 64), w->wahr("alle", true), static_cast<unsigned>(w->zahl("farbe", 0xFFFFFF)) & 0xFFFFFF, static_cast<unsigned>(w->zahl("treffer", 0xEF4444)) & 0xFFFFFF};
+    if (auto* w = t ? t->finde("hitboxes") : nullptr) g_kaesten = {std::clamp(w->zahl("dick", 2), 1, 8), std::clamp(w->zahl("weite", 32), 8, 64), w->wahr("alle", true), w->wahr("eigene", true), static_cast<unsigned>(w->zahl("farbe", 0xFFFFFF)) & 0xFFFFFF, static_cast<unsigned>(w->zahl("treffer", 0xEF4444)) & 0xFFFFFF};
     if (auto* w = t ? t->finde("food") : nullptr) g_essen = {w->wahr("balken", true), w->wahr("saettigung", true), w->wahr("vorschau", true), w->wahr("zahlen")};
     g_weltWerte = {}; g_notizTaste = 'N';
     if (auto* w = t ? t->finde("worldmap") : nullptr) g_weltWerte = {std::clamp(w->zahl("kartentaste", 'M'), 1, 254), w->wahr("punkte", true)};

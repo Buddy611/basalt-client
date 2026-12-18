@@ -34,8 +34,8 @@ std::atomic<unsigned> g_gelesen[kGruppen]{};
 constexpr unsigned kennzahl(const char* s) { unsigned long long h = 2166136261u; for (; *s; ++s) h = ((h ^ static_cast<unsigned char>(*s)) * 16777619u) & 0xFFFFFFFFu; return static_cast<unsigned>(h); }
 constexpr unsigned kRuestungTeil = 0xB06141A9, kEffektTeil = 0xE6A1B550;
 static_assert(kRuestungTeil == kennzahl("ActorEquipmentComponent") && kEffektTeil == kennzahl("MobEffectsComponent"));
-constexpr unsigned kKastenTeil = 0xBAC1B3CF, kMerkmalTeil = 0xC67426F3, kArtTeil = 0x4F6BA419, kWerteTeil = 0xFD3B0613, kModusTeil = 0x88D3EDDF;
-static_assert(kKastenTeil == kennzahl("AABBShapeComponent") && kMerkmalTeil == kennzahl("ActorDataFlagComponent") && kArtTeil == kennzahl("ActorTypeComponent") && kWerteTeil == kennzahl("AttributesComponent") && kModusTeil == kennzahl("ActorGameTypeComponent"));
+constexpr unsigned kKastenTeil = 0xBAC1B3CF, kMerkmalTeil = 0xC67426F3, kArtTeil = 0x4F6BA419, kWerteTeil = 0xFD3B0613, kModusTeil = 0x88D3EDDF, kOrtTeil = 0xAF993816, kEntferntTeil = 0x4434E84F, kWegTeil = 0xE88B4C85;
+static_assert(kKastenTeil == kennzahl("AABBShapeComponent") && kMerkmalTeil == kennzahl("ActorDataFlagComponent") && kArtTeil == kennzahl("ActorTypeComponent") && kWerteTeil == kennzahl("AttributesComponent") && kModusTeil == kennzahl("ActorGameTypeComponent") && kOrtTeil == kennzahl("DimensionTypeComponent") && kEntferntTeil == kennzahl("ActorRemovedFlagComponent") && kWegTeil == kennzahl("ActorIsBeingDestroyedFlagComponent"));
 constexpr int kEffektGroesse = 0xA8;
 
 // ---------- Rohdaten: nur einfache Werte, damit __try erlaubt ist ----------
@@ -48,8 +48,8 @@ struct RohZiel { bool da; int ort[3], seite; float umriss[6]; char name[64]; boo
 constexpr int kSpielerMax = 200;
 struct RohListe { int zahl; char name[kSpielerMax][40]; };
 constexpr int kKaestenMax = 64;
-struct RohKasten { unsigned id; float u[6], weit; };
-struct RohKaesten { int zahl; bool trifft; RohKasten k[kKaestenMax]; };
+struct RohKasten { unsigned id; float u[6], weit; bool eigen; };
+struct RohKaesten { int zahl, entfernt, fremd, unecht; bool trifft; RohKasten k[kKaestenMax]; };
 struct RohWerte { bool hunger, saettigung; float wert[2]; int art; };
 struct RohStueck { bool da; std::uint32_t farbe[256]; short hoehe[256]; };
 
@@ -68,16 +68,21 @@ const void* topfVon(const void* spieler, unsigned kenn) {
     }
     return eintrag ? lesen<void*>(eintrag, 0x10) : nullptr;
 }
-const Byte* imTopf(const void* topf, unsigned id, int groesse) {
-    if (!topf) return nullptr;
+// Stelle eines Wesens im Topf, -1 = nicht darin. Reine Markierungen haben keinen Inhalt, dort zählt nur das
+int stelleIm(const void* topf, unsigned id) {
+    if (!topf) return -1;
     const Byte *seiten = lesen<const Byte*>(topf, 8), *seitenEnde = lesen<const Byte*>(topf, 0x10);
     const unsigned nr = id & 0x3FFFF;
-    if (nr >> 11 >= static_cast<size_t>(seitenEnde - seiten) / 8) return nullptr;
+    if (nr >> 11 >= static_cast<size_t>(seitenEnde - seiten) / 8) return -1;
     const void* seite = lesen<void*>(seiten + 8ull * (nr >> 11), 0);
-    if (!seite) return nullptr;
+    if (!seite) return -1;
     const unsigned platz = lesen<unsigned>(seite, static_cast<int>(nr & 0x7FF) * 4);
-    if (((id & 0xFFFC0000) ^ platz) > 0x3FFFE) return nullptr;
-    const unsigned stelle = platz & 0x3FFFF;
+    if (((id & 0xFFFC0000) ^ platz) > 0x3FFFE) return -1;
+    return static_cast<int>(platz & 0x3FFFF);
+}
+const Byte* imTopf(const void* topf, unsigned id, int groesse) {
+    const int stelle = stelleIm(topf, id);
+    if (stelle < 0) return nullptr;
     const Byte* inhalt = lesen<const Byte*>(lesen<const Byte*>(topf, 0x50) + 8ull * (stelle >> 7), 0);
     return inhalt ? inhalt + static_cast<size_t>(stelle & 0x7F) * static_cast<size_t>(groesse) : nullptr;
 }
@@ -195,19 +200,21 @@ void zielRoh(void* klient, void* spieler, const spiel::Wege& w, RohZiel& r) {
     r.da = true;
 }
 // Alle Wesen in der Nähe: ihre Kästen liegen in einem Topf hintereinander
-void kaestenRoh(void* klient, void* spieler, const spiel::Wege& w, const float (&auge)[3], float weite, bool alle, RohKaesten& r) {
+void kaestenRoh(void* klient, void* spieler, const spiel::Wege& w, const float (&auge)[3], float weite, bool alle, bool eigene, RohKaesten& r) {
     const void* topf = topfVon(spieler, kKastenTeil);
     const unsigned selbst = lesen<unsigned>(spieler, 0x18);
     const Byte* eigen = imTopf(topf, selbst, 32);
     if (!eigen || eigen != lesen<const Byte*>(spieler, w.koerper)) RaiseException(EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr);  // der eigene Kasten ist schon bekannt. Anders gebaut als erwartet: nichts anzeigen
     const void *merkmale = topfVon(spieler, kMerkmalTeil), *arten = topfVon(spieler, kArtTeil);
+    const void *orte = topfVon(spieler, kOrtTeil), *entfernt = topfVon(spieler, kEntferntTeil), *wird = topfVon(spieler, kWegTeil);
+    const Byte* hier = imTopf(orte, selbst, 4);
     const unsigned *nr = lesen<const unsigned*>(topf, 0x20), *ende = lesen<const unsigned*>(topf, 0x28);
     const Byte* const* seiten = lesen<const Byte* const*>(topf, 0x50);
     const size_t zahl = ende > nr && ende - nr < 8192 ? static_cast<size_t>(ende - nr) : 0;
     for (size_t i = 0; i < zahl; ++i) {
         const unsigned id = nr[i];
-        if (id == selbst || (id & 0x3FFFF) == 0x3FFFF) continue;  // leerer Platz
-        RohKasten k{id, {}, 0};
+        if ((id == selbst && !eigene) || (id & 0x3FFFF) == 0x3FFFF) continue;  // leerer Platz
+        RohKasten k{id, {}, 0, id == selbst};
         std::memcpy(k.u, seiten[i >> 7] + (i & 0x7F) * 32, sizeof k.u);
         bool gut = true;
         for (int a = 0; a < 3; ++a) {
@@ -216,10 +223,15 @@ void kaestenRoh(void* klient, void* spieler, const spiel::Wege& w, const float (
             k.weit += d * d;
         }
         if (!gut || k.weit > weite * weite) continue;
-        const Byte* m = imTopf(merkmale, id, 24);
-        if (m && lesen<unsigned>(m, 0) & 1u << 5) continue;  // unsichtbar
-        const Byte* art = imTopf(arten, id, 4);
-        if (!alle && art && !(lesen<int>(art, 0) & 0x100)) continue;  // 0x100 = Mobs und Spieler
+        // Minecraft hebt Wesen noch auf, die schon weg sind oder in einer anderen Dimension stehen
+        if (stelleIm(entfernt, id) >= 0 || stelleIm(wird, id) >= 0) { ++r.entfernt; continue; }
+        const Byte* ort = hier ? imTopf(orte, id, 4) : nullptr;
+        if (ort && lesen<int>(ort, 0) != lesen<int>(hier, 0)) { ++r.fremd; continue; }
+        const Byte *m = imTopf(merkmale, id, 24), *art = imTopf(arten, id, 4);
+        const int nummer = art ? lesen<int>(art, 0) & 0xFF : 0;
+        if (!m || !art || nummer == 93 || nummer == 95) { ++r.unecht; continue; }  // kein richtiges Wesen. 93 Blitz, 95 Wolke eines Tranks
+        if (lesen<unsigned>(m, 0) & 1u << 5) continue;  // unsichtbar
+        if (!alle && !(lesen<int>(art, 0) & 0x100)) continue;  // 0x100 = Mobs und Spieler
         if (r.zahl < kKaestenMax) { r.k[r.zahl++] = k; continue; }
         int weg = 0;
         for (int j = 1; j < kKaestenMax; ++j) if (r.k[j].weit > r.k[weg].weit) weg = j;
@@ -347,7 +359,7 @@ SICHER(Items, habeSicher, (void* s, RohHabe& r), habeRoh(s, r))
 SICHER(Effekte, effekteSicher, (void* s, RohEffekte& r), effekteRoh(s, r))
 SICHER(Sicht, blickSicher, (void* s, const spiel::Wege& w, bool m, RohBlick& r), blickRoh(s, w, m, r))
 SICHER(Karte, stueckSicher, (void* s, const spiel::Wege& w, int x, int z, RohStueck& r), stueckRoh(s, w, x, z, r))
-SICHER(Wesen, kaestenSicher, (void* klient, void* s, const spiel::Wege& w, const float (&auge)[3], float weite, bool alle, RohKaesten& r), kaestenRoh(klient, s, w, auge, weite, alle, r))
+SICHER(Wesen, kaestenSicher, (void* klient, void* s, const spiel::Wege& w, const float (&auge)[3], float weite, bool alle, bool eigene, RohKaesten& r), kaestenRoh(klient, s, w, auge, weite, alle, eigene, r))
 SICHER(Wesen, freiSicher, (void* s, const spiel::Wege& w, const float (&von)[3], const float (&bis)[3], bool& frei), freiRoh(s, w, von, bis, frei))
 SICHER(Werte, werteSicher, (void* s, RohWerte& r), werteRoh(s, r))
 #undef SICHER
@@ -360,7 +372,8 @@ Blick g_blick; ULONGLONG g_blickZeit = 0;
 Zielblock g_ziel; ULONGLONG g_zielZeit = 0; bool g_zielDa = false;
 std::vector<std::string> g_spieler; ULONGLONG g_spielerZeit = 0;
 std::vector<Kasten> g_kaesten; ULONGLONG g_kaestenZeit = 0;
-std::atomic<int> g_kaestenWeite{32}; std::atomic<bool> g_kaestenAlle{true};
+std::atomic<int> g_kaestenWeite{32}; std::atomic<bool> g_kaestenAlle{true}, g_kaestenEigen{false};
+std::atomic<int> g_aussortiert[3];  // höchste Zahl auf einmal: entfernt, andere Dimension, kein richtiges Wesen
 Nahrung g_nahrung; ULONGLONG g_nahrungZeit = 0;
 bool g_decke = false;
 struct Stueck { std::uint32_t farbe[256]; short hoehe[256]; ULONGLONG zeit; };
@@ -419,9 +432,10 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
     static std::unordered_map<unsigned, Merke> merke;
     static RohKaesten r;
     if (g_blickZeit != jetzt) return;
-    r.zahl = 0; r.trifft = false;
+    r.zahl = r.entfernt = r.fremd = r.unecht = 0; r.trifft = false;
     const float auge[3]{g_blick.x, g_blick.y, g_blick.z};  // diese Werte schreibt nur dieser Faden
-    if (!gezaehlt(Wesen, kaestenSicher(klient, spieler, w, auge, static_cast<float>(g_kaestenWeite), g_kaestenAlle, r), jetzt)) return;
+    if (!gezaehlt(Wesen, kaestenSicher(klient, spieler, w, auge, static_cast<float>(g_kaestenWeite), g_kaestenAlle, g_kaestenEigen, r), jetzt)) return;
+    for (int i = 0; const int n : {r.entfernt, r.fremd, r.unecht}) { if (n > g_aussortiert[i]) g_aussortiert[i] = n; ++i; }
     std::vector<Kasten> neu;
     for (int i = 0; i < r.zahl; ++i) {
         auto& k = r.k[i];
@@ -432,7 +446,8 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
         m.gesehen = jetzt;
         gleiten(m.g, p);
         for (int a = 0; a < 3; ++a) { k.u[a] = p[a]; k.u[a + 3] = p[a] + gross[a]; }
-        if (jetzt - m.geprueft >= 100) {
+        if (k.eigen) m.frei = true;
+        else if (jetzt - m.geprueft >= 100) {
             m.geprueft = jetzt; m.frei = false;
             static constexpr float kPunkt[7][3]{{.5f, .5f, .5f}, {.5f, .95f, .5f}, {.5f, .1f, .5f}, {.05f, .8f, .05f}, {.95f, .8f, .95f}, {.05f, .8f, .95f}, {.95f, .8f, .05f}};
             for (auto& f : kPunkt) {
@@ -446,6 +461,7 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
         if (!m.frei) continue;
         Kasten n;
         std::memcpy(n.ecken, k.u, sizeof n.ecken);
+        n.eigen = k.eigen;
         neu.push_back(n);
     }
     if (merke.size() > 400) std::erase_if(merke, [&](const auto& e) { return jetzt - e.second.gesehen > 1000; });
@@ -454,7 +470,7 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
         Kasten* wer = nullptr;
         for (float luft : {.05f, .4f}) {
             float best = 1e9f;
-            for (auto& k : neu) if (const float e = strahlTrifft(auge, d, k.ecken, luft); e >= 0 && e < best) { best = e; wer = &k; }
+            for (auto& k : neu) if (const float e = k.eigen ? -1 : strahlTrifft(auge, d, k.ecken, luft); e >= 0 && e < best) { best = e; wer = &k; }
             if (wer) break;
         }
         if (wer) wer->trifft = true;
@@ -673,7 +689,7 @@ bool habe(Habe& aus) { wirf(Items); std::lock_guard s(g_sperre); if (!frisch(g_h
 bool effekte(std::vector<Effekt>& aus) { wirf(Effekte); std::lock_guard s(g_sperre); if (!frisch(g_effekteZeit)) return false; aus = g_effekte; return true; }
 bool blick(Blick& aus) { wirf(Sicht); std::lock_guard s(g_sperre); if (!frisch(g_blickZeit)) return false; aus = g_blick; return true; }
 bool ziel(Zielblock& aus) { wirf(Ziel); std::lock_guard s(g_sperre); if (!frisch(g_zielZeit) || !g_zielDa) return false; aus = g_ziel; return true; }
-void kaestenWerte(int weite, bool alle) { g_kaestenWeite = weite; g_kaestenAlle = alle; }
+void kaestenWerte(int weite, bool alle, bool eigene) { g_kaestenWeite = weite; g_kaestenAlle = alle; g_kaestenEigen = eigene; }
 bool kaesten(std::vector<Kasten>& aus) { wirf(Wesen); std::lock_guard s(g_sperre); if (!frisch(g_kaestenZeit)) return false; aus = g_kaesten; return true; }
 bool nahrung(Nahrung& aus) { wirf(Werte); std::lock_guard s(g_sperre); if (!frisch(g_nahrungZeit)) return false; aus = g_nahrung; return true; }
 bool spieler(std::vector<std::string>& aus) { wirf(Liste); std::lock_guard s(g_sperre); if (!frisch(g_spielerZeit)) return false; aus = g_spieler; return true; }
@@ -720,11 +736,11 @@ void realmStelle(const std::vector<void**>& plaetze) {
 }
 std::string diagnose() {
     std::lock_guard s(g_sperre);
-    char b[400];
+    char b[520];
     const char* k[]{"", " (abgebrochen)"};
-    std::snprintf(b, sizeof b, "Welt: Items %u-mal gelesen%s, Effekte %u-mal%s, Blick %u-mal%s, Karte %u-mal%s (%zu Stücke, Dimension %d), Ziel %u-mal%s, Spielerliste %u-mal%s, Wesen %u-mal%s, Hunger %u-mal%s", g_gelesen[Items].load(), k[g_kaputt[Items]],
+    std::snprintf(b, sizeof b, "Welt: Items %u-mal gelesen%s, Effekte %u-mal%s, Blick %u-mal%s, Karte %u-mal%s (%zu Stücke, Dimension %d), Ziel %u-mal%s, Spielerliste %u-mal%s, Wesen %u-mal%s, Hunger %u-mal%s. Hitboxes aussortiert: %d entfernt, %d andere Dimension, %d unecht", g_gelesen[Items].load(), k[g_kaputt[Items]],
                   g_gelesen[Effekte].load(), k[g_kaputt[Effekte]], g_gelesen[Sicht].load(), k[g_kaputt[Sicht]], g_gelesen[Karte].load(), k[g_kaputt[Karte]], g_karte.size(), g_blick.dimension,
-                  g_gelesen[Ziel].load(), k[g_kaputt[Ziel]], g_gelesen[Liste].load(), k[g_kaputt[Liste]], g_gelesen[Wesen].load(), k[g_kaputt[Wesen]], g_gelesen[Werte].load(), k[g_kaputt[Werte]]);
+                  g_gelesen[Ziel].load(), k[g_kaputt[Ziel]], g_gelesen[Liste].load(), k[g_kaputt[Liste]], g_gelesen[Wesen].load(), k[g_kaputt[Wesen]], g_gelesen[Werte].load(), k[g_kaputt[Werte]], g_aussortiert[0].load(), g_aussortiert[1].load(), g_aussortiert[2].load());
     return b;
 }
 

@@ -25,7 +25,7 @@ struct Zielblock { int ort[3]{}, seite = 0; float umriss[6]{}; std::string name;
 };
 
 // Ein Wesen in der Nähe, das man gerade auch sieht (nicht hinter Blöcken, nicht unsichtbar)
-struct Kasten { float ecken[6]{}; bool trifft = false; };  // trifft = Minecraft würde es beim Klicken jetzt treffen
+struct Kasten { float ecken[6]{}; bool trifft = false, eigen = false; };  // trifft = Minecraft würde es beim Klicken jetzt treffen, eigen = der Spieler selbst
 struct Nahrung { float hunger = 0, saettigung = 0; int art = 0; };  // art = Spielmodus: 1 Kreativ, 6 Zuschauer
 
 void suchen(const unsigned char* basis, bool dimensionDa);  // Muster suchen, von spiel::suchen gerufen
@@ -40,7 +40,7 @@ bool effekte(std::vector<Effekt>& aus);
 bool blick(Blick& aus);
 bool ziel(Zielblock& aus);                        // false = man zeigt auf keinen Block
 bool spieler(std::vector<std::string>& aus);      // Namen aller Spieler der Welt
-void kaestenWerte(int weite, bool alle);           // alle = auch Gegenstände, Pfeile, Boote
+void kaestenWerte(int weite, bool alle, bool eigene);  // alle = auch Gegenstände, Pfeile, Boote. eigene = auch der Spieler selbst
 bool kaesten(std::vector<Kasten>& aus);
 bool nahrung(Nahrung& aus);
 constexpr int kKarte = 256;                       // Kantenlänge des Bildes, ein Punkt je Block
