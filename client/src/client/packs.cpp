@@ -87,6 +87,48 @@ bool eigeneWelt() {
     return false;
 }
 std::wstring optionenDatei() { const std::wstring o = kontoOrdner(); return o.empty() ? o : o + L"options.txt"; }
+std::wstring ordner() { json::Wert v; std::wstring o; return version(v, &o) ? o : L""; }
+// Nur die beiden Haltungen der Nebenhand in der eigenen Sicht. Die Grundwerte bleiben Minecrafts eigene Variablen, wir ziehen nur die Höhe ab
+bool niedrigerSchild(bool an) {
+    const std::wstring o = ordner(), p = o + L"\\animations\\basalt_shield.animation.json";
+    if (o.empty()) return false;
+    if (!an) return !dateien::gibtEs(p) || DeleteFileW(p.c_str());
+    const std::string v = "variable.off_hand_first_person_", tiefe = "variable.is_using_bow ? " + v + "with_bow_pos_z : " + v + "pos_z";
+    auto liste = [](const std::string& x, const std::string& y, const std::string& z) { return "[\"" + x + "\", \"" + y + "\", \"" + z + "\"]"; };
+    const std::string unten = v + "pos_y - 5.0";
+    const std::string s = "{\n  \"format_version\": \"1.10.0\",\n  \"animations\": {\n    \"animation.shield.wield_off_hand_first_person\": {\"loop\": true, \"bones\": {\"shield\": {\"position\": " +
+        liste(v + "pos_x", unten, tiefe) + ", \"rotation\": " + liste(v + "rot_x", v + "rot_y", v + "rot_z") +
+        "}}},\n    \"animation.shield.wield_off_hand_first_person_blocking\": {\"loop\": \"hold_on_last_frame\", \"bones\": {\"shield\": {\"position\": {\"0\": " +
+        liste(v + "pos_x + 0.5", unten, tiefe) + ", \"0.1\": " + liste(v + "pos_x + 0.5", unten + " + 3.2", tiefe + " + 1.5") + "}, \"rotation\": " + liste(v + "rot_x", v + "rot_y", v + "rot_z + 10.0") + "}}}\n  }\n}\n";
+    CreateDirectoryW((o + L"\\animations").c_str(), nullptr);
+    return dateien::schreiben(p, s);
+}
+// Werte, die Minecraft beim Start aus dem Pack liest. Text und Listen stehen so da, wie sie in die Datei sollen
+bool variablen(std::initializer_list<std::pair<const char*, std::string>> werte) {
+    json::Wert v;
+    std::wstring o;
+    std::string s;
+    if (!version(v, &o)) return false;
+    const std::wstring p = o + L"\\ui\\_global_variables.json";
+    if (!dateien::lesen(p, s)) return false;
+    const std::string vorher = s;
+    for (auto& [name, soll] : werte) {
+        const std::string k = std::string("\"") + name + "\": ";
+        size_t von = s.find(k);
+        if (von == std::string::npos) return false;
+        von += k.size();
+        size_t bis = s[von] == '[' ? s.find(']', von) : s.find_first_of(",\r\n}", von);
+        if (bis == std::string::npos) return false;
+        if (s[von] == '[') ++bis;
+        s.replace(von, bis - von, soll);
+    }
+    return s == vorher || dateien::schreiben(p, s);
+}
+bool ohneKoordinaten(bool ja) { return variablen({{"$basalt_ohne_koordinaten", ja ? "true" : "false"}}); }
+bool meldungenNeben(int prozent) {
+    return variablen({{"$basalt_meldung_groesse", "[ \"" + std::to_string(100 - std::abs(prozent)) + "%\", \"100%\" ]"},
+                      {"$basalt_meldung_ort", prozent > 0 ? "\"top_left\"" : prozent < 0 ? "\"top_right\"" : "\"top_middle\""}});
+}
 bool schalten(bool an, const std::string& thema, std::string& grund) {
     json::Wert v, l;
     const std::wstring p = liste();

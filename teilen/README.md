@@ -7,7 +7,7 @@
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
-[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.8-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.9-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
 <img src="images/menu.png" alt="The Basalt mod menu" width="760">
 
@@ -34,11 +34,13 @@
 | **Crosshair** | Draw your own crosshair |
 | **Toggle Sprint / Sneak** | Press the key once to keep sprinting or sneaking |
 | **Freelook** | Hold a key and look around without turning |
-| **Freecam** | Fly the camera around while you stay where you are. Great for looking at builds |
+| **Freecam** | Fly the camera around while you stay where you are. Great for looking at builds. On servers it only works if the owner puts `[freecam]` in the world name |
 | **F3 Screen** | Position, biome, chunk, the block you look at and more in one place |
 | **Player List** | Hold a key to see who is online |
 | **Block Outline** | Your own outline around the block you look at, with color, thickness and rainbow |
 | **Shulker Preview** | See what is inside a shulker box when you point at it |
+| **Low Fire** | Less fire in front of your eyes when you burn |
+| **Low Shield** | Holds the shield in your off hand lower |
 
 - **HUD editor:** drag every display to where you want it and change its size and colors.
 - **Hotkeys:** turn modules on and off with a key.
@@ -47,9 +49,9 @@
 
 <img src="images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
 
-## New in 1.0.6
+## New in 1.0.9
 
-**Freecam:** press <kbd>G</kbd> and look at your build from the air. The camera stops at blocks, you stay where you are. It works in your own worlds and in Realms. On servers it only works if the owner puts `[freecam]` in the world name.
+**Low Fire and Low Shield:** turn them on in the mod menu on the Client page, then restart Minecraft. They need Basalt UI to be on.
 
 ## Make it yours
 

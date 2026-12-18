@@ -23,10 +23,11 @@ struct Kachel { Stand stand = Stand::Wartet; std::vector<std::uint32_t> p; };
 std::unordered_map<std::string, Ort> g_orte;             // „textures/items/apple“ -> Archiv
 std::unordered_map<std::string, std::string> g_sortiert; // Wörter eines Itembilds nach dem Alphabet -> Bild
 json::Wert g_items, g_gelaende, g_bloecke;
+std::vector<std::wstring> g_spielpacks;                  // „vanilla…“, älteste zuerst
 ComPtr<IWICImagingFactory> g_wic;
 
 // Gemeinsam mit dem Zeichnen. Nie abgebaut: der Faden läuft bis zum Ende des Spiels
-struct Lager { std::mutex sperre; std::unordered_map<std::string, Kachel> kacheln; std::deque<std::string> offen; HANDLE da = CreateEventW(nullptr, FALSE, FALSE, nullptr); std::string fehler; bool laeuft = false; };
+struct Lager { std::mutex sperre; std::unordered_map<std::string, Kachel> kacheln; std::deque<std::string> offen; HANDLE da = CreateEventW(nullptr, FALSE, FALSE, nullptr); std::string fehler; bool laeuft = false; std::wstring feuerPack, klarPack; bool feuerTief = false, wasser = false, lava = false; };
 Lager& lager() { static auto* l = new Lager; return *l; }
 
 // ---------- Dateien des Spiels ----------
@@ -70,7 +71,7 @@ void jsonDatei(const std::string& name, const std::string& s) {
     mische(*ziel, w.finde("texture_data"));
 }
 std::string klar(const std::wstring& w) { std::string s; for (wchar_t c : w) s += c < 128 ? static_cast<char>(c) : '?'; return s; }
-void archiv(const std::wstring& datei, const std::string& ordner) {
+template <class F> void eintraege(const std::wstring& datei, F&& f) {  // f(Name, Stelle, Länge)
     const std::string kopf = stueck(datei, 0, 16);
     if (kopf.size() < 16 || std::memcmp(kopf.data(), "\x7D\x27\x25\xB1\xA0\x52\x70\x26", 8)) return;
     const unsigned zahl = zahlAn(kopf, 8);
@@ -79,10 +80,14 @@ void archiv(const std::wstring& datei, const std::string& ordner) {
     for (size_t i = 0; i + 256 <= liste.size(); i += 256) {
         const size_t n = std::min<size_t>(static_cast<unsigned char>(liste[i]), 246);
         const std::string name = liste.substr(i + 1, n);
-        const unsigned von = 16 + zahl * 256 + zahlAn(liste, i + 248), laenge = zahlAn(liste, i + 252);
+        f(name, 16 + zahl * 256 + zahlAn(liste, i + 248), zahlAn(liste, i + 252));
+    }
+}
+void archiv(const std::wstring& datei, const std::string& ordner) {
+    eintraege(datei, [&](const std::string& name, unsigned von, unsigned laenge) {
         if (name.ends_with(".json")) { if (ordner == "textures") jsonDatei(name, stueck(datei, von, laenge)); }
         else if (name.ends_with(".png") || name.ends_with(".tga")) g_orte[ordner + "/" + name.substr(0, name.size() - 4)] = {datei, von, laenge, name.ends_with(".tga")};
-    }
+    });
 }
 void ordnerLesen(const std::wstring& o, const std::string& rel) {
     WIN32_FIND_DATAW d;
@@ -127,6 +132,7 @@ void verzeichnis() {
     std::sort(packs.begin(), packs.end());
     g_items = g_gelaende = g_bloecke = json::Wert::neuesObjekt();
     for (auto& [v, p] : packs) {
+        g_spielpacks.push_back(p);
         for (auto [datei, name] : {std::pair{L"\\blocks.json", "blocks.json"}, {L"\\textures\\item_texture.json", "item_texture.json"}, {L"\\textures\\terrain_texture.json", "terrain_texture.json"}})
             if (std::string s; dateien::gibtEs(p + datei) && dateien::lesen(p + datei, s)) jsonDatei(name, s);
         ordnerLesen(p + L"\\__brarchive", "");
@@ -166,12 +172,12 @@ bool pngLesen(std::string& s, Bild& b) {
     b.p.resize(static_cast<size_t>(w) * h);
     return SUCCEEDED(um->CopyPixels(nullptr, w * 4, w * h * 4, reinterpret_cast<BYTE*>(b.p.data())));
 }
-bool lade(const std::string& pfad, Bild& b) {
+bool lade(const std::string& pfad, Bild& b, bool ganz = false) {
     const auto o = g_orte.find(pfad);
     if (o == g_orte.end()) return false;
     std::string s = stueck(o->second.datei, o->second.von, o->second.zahl);
     if (s.size() != o->second.zahl || !(o->second.tga ? tgaLesen(s, b) : pngLesen(s, b))) return false;
-    if (b.h > b.b) b.h = b.b;  // bewegte Bilder liegen untereinander, das erste reicht
+    if (b.h > b.b && !ganz) b.h = b.b;  // bewegte Bilder liegen untereinander, das erste reicht
     return true;
 }
 std::uint32_t punkt(const Bild& b, float u, float v) {
@@ -340,6 +346,112 @@ bool baue(const std::string& kennung, std::vector<std::uint32_t>& aus) {
     return blockBild(n, aus);
 }
 
+// ---------- Niedriges Feuer ----------
+// Das Feuer vor den Augen ist das Bild des Feuerblocks. Aus dem Bild des installierten Spiels entsteht eins, bei dem die Flammen tiefer sitzen
+constexpr const char* kFeuer[]{"fire_0", "fire_1", "soul_fire_0", "soul_fire_1"};
+std::wstring feuerDatei(const std::wstring& pack, const char* n) { const std::string s = n; return pack + L"\\textures\\blocks\\" + std::wstring(s.begin(), s.end()) + L".png"; }
+bool pngSchreiben(const std::wstring& datei, Bild& b) {
+    const std::wstring neu = datei + L".neu";
+    {
+        ComPtr<IWICStream> strom; ComPtr<IWICBitmapEncoder> ganz; ComPtr<IWICBitmapFrameEncode> bild; ComPtr<IWICBitmap> quelle;
+        const UINT w = static_cast<UINT>(b.b), h = static_cast<UINT>(b.h);
+        if (FAILED(g_wic->CreateBitmapFromMemory(w, h, GUID_WICPixelFormat32bppRGBA, w * 4, w * h * 4, reinterpret_cast<BYTE*>(b.p.data()), &quelle)) ||
+            FAILED(g_wic->CreateStream(&strom)) || FAILED(strom->InitializeFromFilename(neu.c_str(), GENERIC_WRITE)) || FAILED(g_wic->CreateEncoder(GUID_ContainerFormatPng, nullptr, &ganz)) ||
+            FAILED(ganz->Initialize(strom.Get(), WICBitmapEncoderNoCache)) || FAILED(ganz->CreateNewFrame(&bild, nullptr)) || FAILED(bild->Initialize(nullptr)) ||
+            FAILED(bild->WriteSource(quelle.Get(), nullptr)) || FAILED(bild->Commit()) || FAILED(ganz->Commit())) return false;
+    }
+    return MoveFileExW(neu.c_str(), datei.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+}
+bool feuerBauen(const std::wstring& pack) {
+    CreateDirectoryW((pack + L"\\textures\\blocks").c_str(), nullptr);
+    for (auto* n : kFeuer) {
+        Bild b;
+        if (!lade(std::string("textures/blocks/") + n, b, true) || b.h % b.b) return false;
+        const size_t breit = static_cast<size_t>(b.b), weg = breit * 9 / 16;  // so viele Zeilen rutschen unten hinaus
+        std::vector<std::uint32_t> neu(b.p.size(), 0);
+        for (size_t y = 0; y < static_cast<size_t>(b.h); ++y) if (y % breit >= weg) std::copy_n(&b.p[(y - weg) * breit], breit, &neu[y * breit]);
+        b.p = std::move(neu);
+        if (!pngSchreiben(feuerDatei(pack, n), b)) return false;
+    }
+    return true;
+}
+bool feuerDa(const std::wstring& pack) { for (auto* n : kFeuer) if (!dateien::gibtEs(feuerDatei(pack, n))) return false; return true; }
+void feuer(const std::wstring& pack, bool tief) {
+    if (tief && feuerDa(pack)) return;
+    std::string grund;
+    bool gut = !tief;
+    if (tief && !teile::geschuetzt([&] { gut = feuerBauen(pack); }, grund)) gut = false;
+    if (!tief || !gut) for (auto* n : kFeuer) DeleteFileW(feuerDatei(pack, n).c_str());  // nie halb
+    dateien::log(dateien::datenOrdner(), !gut ? "Niedriges Feuer: Bilder nicht erzeugt " + grund : tief ? "Niedriges Feuer: Bilder ins Pack gelegt" : "Niedriges Feuer: aus");
+}
+
+// ---------- Klares Wasser, klare Lava ----------
+// Wie weit man unter Wasser und in Lava sieht, steht in Minecrafts Nebel-Dateien. Daraus entstehen Fassungen, in denen nur diese Weiten anders sind
+std::wstring breitText(const std::string& s) { return std::wstring(s.begin(), s.end()); }
+constexpr const char* kWasser[]{"water_still_grey", "water_flow_grey"};
+void jsonWeg(const std::wstring& ordner) {
+    WIN32_FIND_DATAW d;
+    const HANDLE f = FindFirstFileW((ordner + L"\\*.json").c_str(), &d);
+    if (f == INVALID_HANDLE_VALUE) return;
+    do DeleteFileW((ordner + L"\\" + d.cFileName).c_str());
+    while (FindNextFileW(f, &d));
+    FindClose(f);
+}
+bool klarBauen(const std::wstring& pack, bool wasser, bool lava) {
+    struct Nebel { std::string name; json::Wert w; };
+    std::unordered_map<std::string, Nebel> alle;  // die neueste Fassung gilt, wie im Spiel
+    for (auto& p : g_spielpacks) {
+        const std::wstring datei = p + L"\\__brarchive\\fogs.brarchive";
+        if (dateien::gibtEs(datei)) eintraege(datei, [&](const std::string& name, unsigned von, unsigned laenge) {
+            json::Wert w = jsonFrei(stueck(datei, von, laenge));
+            const json::Wert* s = w.finde("minecraft:fog_settings");
+            const json::Wert* b = s ? s->finde("description") : nullptr;
+            if (b && name.find_first_of("/\\:") == std::string::npos) alle[b->text("identifier")] = {name, std::move(w)};
+        });
+    }
+    if (!alle.contains("minecraft:fog_default")) return false;
+    const std::wstring ordner = pack + L"\\fogs";
+    CreateDirectoryW(ordner.c_str(), nullptr);
+    for (auto& [kennung, n] : alle) {
+        auto& weiten = n.w["minecraft:fog_settings"]["distance"];
+        bool neu = false;
+        auto setze = [&](const char* wo, double von, double bis) {
+            if (!weiten.finde(wo)) return;
+            auto& w = weiten[wo];
+            w["fog_start"] = json::Wert(von); w["fog_end"] = json::Wert(bis); w["render_distance_type"] = json::Wert("fixed");
+            w.objekt.erase("transition_fog");  // sonst klart es erst nach einer halben Minute auf
+            neu = true;
+        };
+        if (wasser) setze("water", 32, 256);
+        if (lava) { setze("lava", 0, 24); setze("lava_resistance", 4, 48); }
+        if (neu && !dateien::jsonSchreiben(ordner + L"\\" + breitText(n.name), n.w)) return false;
+    }
+    if (!wasser) return true;
+    CreateDirectoryW((pack + L"\\textures\\blocks").c_str(), nullptr);
+    for (auto* n : kWasser) {  // Oberfläche: gleiche Farbe, gut halb so deckend
+        Bild b;
+        if (!lade(std::string("textures/blocks/") + n, b, true)) return false;
+        for (auto& f : b.p) f = (f & 0xFFFFFFu) | (f >> 24) * 55 / 100 << 24;
+        if (!pngSchreiben(feuerDatei(pack, n), b)) return false;
+    }
+    return true;
+}
+void klar(const std::wstring& pack, bool wasser, bool lava) {
+    // Merker: Wunsch und Fassung des Spiels. Nach einem Minecraft-Update entstehen die Dateien neu
+    const std::wstring merker = pack + L"\\klar.txt";
+    const std::string soll = std::string(wasser ? "wasser " : "") + (lava ? "lava " : "") + dateien::kennung(dateien::modulPfad(nullptr));
+    std::string ist, grund;
+    if ((wasser || lava) && dateien::lesen(merker, ist) && ist == soll) return;
+    auto weg = [&] { DeleteFileW(merker.c_str()); jsonWeg(pack + L"\\fogs"); for (auto* n : kWasser) DeleteFileW(feuerDatei(pack, n).c_str()); };
+    weg();
+    if (!wasser && !lava) { dateien::log(dateien::datenOrdner(), "Klares Wasser und klare Lava: aus"); return; }
+    bool gut = false;
+    if (!teile::geschuetzt([&] { gut = klarBauen(pack, wasser, lava); }, grund)) gut = false;
+    if (gut) gut = dateien::schreiben(merker, soll);
+    if (!gut) weg();  // nie halb
+    dateien::log(dateien::datenOrdner(), gut ? std::string("Klar ins Pack gelegt:") + (wasser ? " Wasser" : "") + (lava ? " Lava" : "") : "Klares Wasser, klare Lava: Dateien nicht erzeugt " + grund);
+}
+
 DWORD WINAPI faden(void*) {
     auto& l = lager();
     std::string grund;
@@ -352,6 +464,11 @@ DWORD WINAPI faden(void*) {
     { std::lock_guard s(l.sperre); l.fehler = grund; }
     for (;;) {
         std::string n;
+        std::wstring pack, klarPack;
+        bool tief = false, wasser = false, lava = false;
+        { std::lock_guard s(l.sperre); pack.swap(l.feuerPack); klarPack.swap(l.klarPack); tief = l.feuerTief; wasser = l.wasser; lava = l.lava; }
+        if (!pack.empty()) feuer(pack, tief);
+        if (!klarPack.empty()) klar(klarPack, wasser, lava);
         { std::lock_guard s(l.sperre); if (!l.offen.empty()) { n = l.offen.front(); l.offen.pop_front(); } }
         if (n.empty()) { WaitForSingleObject(l.da, INFINITE); continue; }
         Kachel k;
@@ -364,13 +481,31 @@ DWORD WINAPI faden(void*) {
 }
 }  // namespace
 
+static void starte(Lager& l) {
+    if (l.laeuft) return;
+    l.laeuft = true;
+    if (HANDLE h = CreateThread(nullptr, 0, faden, nullptr, 0, nullptr)) CloseHandle(h);
+}
+void niedrigesFeuer(const std::wstring& pack, bool an) {
+    auto& l = lager();
+    std::lock_guard s(l.sperre);
+    if (pack.empty() || (!an && !l.laeuft && !dateien::gibtEs(feuerDatei(pack, kFeuer[0])))) return;  // nichts zu tun
+    l.feuerPack = pack; l.feuerTief = an;
+    starte(l);
+    SetEvent(l.da);
+}
+void klareSicht(const std::wstring& pack, bool wasser, bool lava) {
+    auto& l = lager();
+    std::lock_guard s(l.sperre);
+    if (pack.empty() || (!wasser && !lava && !l.laeuft && !dateien::gibtEs(pack + L"\\klar.txt"))) return;  // nichts zu tun
+    l.klarPack = pack; l.wasser = wasser; l.lava = lava;
+    starte(l);
+    SetEvent(l.da);
+}
 Stand holen(const std::string& name, std::uint32_t* aus) {
     auto& l = lager();
     std::lock_guard s(l.sperre);
-    if (!l.laeuft) {
-        l.laeuft = true;
-        if (HANDLE h = CreateThread(nullptr, 0, faden, nullptr, 0, nullptr)) CloseHandle(h);
-    }
+    starte(l);
     const auto [k, neu] = l.kacheln.try_emplace(name);
     if (neu) { l.offen.push_back(name); SetEvent(l.da); }
     if (k->second.stand == Stand::Da) std::memcpy(aus, k->second.p.data(), sizeof *aus * kKante * kKante);

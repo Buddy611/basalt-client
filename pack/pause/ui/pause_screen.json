@@ -53,7 +53,14 @@
     "size": [ "100%", "100%c" ],
     "anchor_from": "top_middle",
     "anchor_to": "top_middle",
-    "offset": [ -20, 40 ]
+    "offset": [ -20, 18 ]
+  },
+
+  // Im Realm kommt „Realm Hub“ dazu. Damit „Save & Quit“ im Bild bleibt, fällt dort dieser Abstand weg und alles rückt 22 höher
+  "basalt_oben": {
+    "type": "panel",
+    "size": [ "100%", 22 ],
+    "bindings": [ { "binding_name": "(not #realms_stories_button_primary_visible)", "binding_name_override": "#visible", "binding_type": "global" } ]
   },
 
   "java_padding": {
@@ -146,6 +153,7 @@
           "anchor_from": "center",
           "anchor_to": "center",
           "controls": [
+            { "oben@pause.basalt_oben": {} },
             {
               "kopf": {
                 "type": "panel",

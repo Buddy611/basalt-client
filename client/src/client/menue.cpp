@@ -67,11 +67,11 @@ Modul g_module[]{
     {"sneak", "Toggle Sneak", "Press your sneak key once to keep sneaking", atlas::schleichen, atlas::schleichen_klein, 516, false, true, true},
 };
 constexpr int kAnzahl = 21, kOrt = 3, kZoom = 4, kHell = 5, kUhr = 6, kKreuz = 7, kRuestung = 8, kZaehler = 9, kEffekte = 10, kWege = 11, kKarte = 12, kFrei = 13, kF3 = 14, kListe = 15, kUmriss = 16, kShulker = 17, kFlug = 18, kRennen = 19,
-              kAussehen = 21, kMenueTaste = 22, kSicher = 23, kJava = 24, kSpielen = 25, kWerbung = 26, kUpdate = 27;
+              kAussehen = 21, kMenueTaste = 22, kSicher = 23, kJava = 24, kSpielen = 25, kWerbung = 26, kUpdate = 27, kFeuer = 28, kSchild = 29, kWasser = 30, kLava = 31;
 static_assert(std::size(g_module) == kAnzahl);
 
 struct ZoomWerte { int taste = 'C', staerke = 4; bool halten = true, weich = true, ruhig = true; } g_zoom;
-struct OrtWerte { bool position = true, richtung = true, biom = true, komma = false; } g_ortWerte;
+struct OrtWerte { bool position = true, richtung = true, biom = true, komma = false, ohneOriginal = false; } g_ortWerte;
 int g_hellStaerke = 100;
 struct UhrWerte { bool zeit = true, lang = true, sekunden = false, spielzeit = true; } g_uhr;
 struct RuestungWerte { bool teil[4]{true, true, true, true}, hand = true, prozent = true, hoechstens = false, farbig = true, neben = true, feld = true; } g_ruestung;
@@ -126,12 +126,13 @@ struct Aussehen {
     unsigned farbe = kAkzent;
     int ecken = 0;
     bool bewegung = true, hell = false;
+    bool feuer = false, schild = false, wasser = false, lava = false;  // niedriges Feuer, niedriger Schild, klares Wasser, klare Lava
     int taste = VK_RSHIFT;
     int thema = 0;  // Farbthema, Nummer in kThemen
 } g_aus;
 
 // Was erst nach einem Neustart wirkt. Vergleich mit dem Stand beim Start: zurückgestellt = kein Neustart nötig
-struct Neustart { bool spielen = true, werbung = true, pack = false; int thema = 0; std::string packThema; bool operator==(const Neustart&) const = default; } g_beimStart;
+struct Neustart { bool spielen = true, werbung = true, pack = false, ohneOrt = false, feuer = false, schild = false, wasser = false, lava = false; int thema = 0; std::string packThema; bool operator==(const Neustart&) const = default; } g_beimStart;
 bool g_optionenOffen = false;  // Minecraft-Einstellungen eines Profils warten auf das Beenden
 ULONGLONG g_schliessen = 0;    // dann Minecraft schließen
 
@@ -190,6 +191,20 @@ Farbe mitDeck(Farbe f, float d) { f.a *= d; return f; }
 float ecken() { return static_cast<float>(g_aus.ecken); }
 json::Wert kopie() { std::lock_guard s(g_sperre); return g_einst; }
 
+// Was Minecraft nur beim Start liest, kommt als Datei ins Pack: seine Koordinaten im HUD, Feuer und Schild
+bool g_klarProbe = false;  // Clear Water und Clear Lava sind noch nicht fertig: nur mit "entwickler": {"klar": true} in den Einstellungen
+int g_meldungen = 0;  // Anteil der Breite in Prozent, den Minecrafts Meldungen für die Minimap frei lassen: positiv rechts, negativ links
+void wuenscheImPack() {
+    static int meldungen = -1000, ort = -1, feuer = -1, schild = -1, klar = -1;
+    if (g_javaUi == packs::Stand::Fehlt) return;
+    auto neu = [](int& zuletzt, int soll) { const bool n = zuletzt != soll; zuletzt = soll; return n; };
+    if (neu(ort, g_ortWerte.ohneOriginal) && !packs::ohneKoordinaten(g_ortWerte.ohneOriginal)) dateien::log(dateien::datenOrdner(), "Minecrafts Koordinaten: Pack nicht beschreibbar");
+    if (neu(meldungen, g_meldungen) && !packs::meldungenNeben(g_meldungen)) dateien::log(dateien::datenOrdner(), "Meldungen neben der Minimap: Pack nicht beschreibbar");
+    if (neu(schild, g_aus.schild) && !packs::niedrigerSchild(g_aus.schild)) dateien::log(dateien::datenOrdner(), "Niedriger Schild: Pack nicht beschreibbar");
+    const bool wasser = g_klarProbe && g_aus.wasser && !g_serverSicher, lava = g_klarProbe && g_aus.lava && !g_serverSicher;  // ein Vorteil, den Server verbieten können
+    if (neu(klar, wasser + 2 * lava)) itembilder::klareSicht(packs::ordner(), wasser, lava);
+    if (neu(feuer, g_aus.feuer)) itembilder::niedrigesFeuer(packs::ordner(), g_aus.feuer);
+}
 void merken() {
     std::lock_guard s(g_sperre);
     for (auto& q : g_module) {
@@ -217,6 +232,7 @@ void merken() {
     o["richtung"] = json::Wert(g_ortWerte.richtung);
     o["biom"] = json::Wert(g_ortWerte.biom);
     o["komma"] = json::Wert(g_ortWerte.komma);
+    o["ohneOriginal"] = json::Wert(g_ortWerte.ohneOriginal);
     g_einst["teile"]["fullbright"]["staerke"] = json::Wert(g_hellStaerke);
     auto& u = g_einst["teile"]["clock"];
     u["zeit"] = json::Wert(g_uhr.zeit);
@@ -280,15 +296,21 @@ void merken() {
     k["rand"] = json::Wert(g_kreuz.rand);
     k["farbe"] = json::Wert(static_cast<int>(g_kreuz.farbe));
     g_einst["serverSicher"] = json::Wert(g_serverSicher);
+    wuenscheImPack();
     auto& p = g_einst["teile"]["playscreen"];
     p["an"] = json::Wert(g_spielen);
     p["ohneWerbung"] = json::Wert(g_ohneWerbung);
     g_einst["teile"]["update"]["an"] = json::Wert(g_update);
+    g_einst["meldungen"] = json::Wert(g_meldungen);
     auto& a = g_einst["aussehen"];
     a["farbe"] = json::Wert(static_cast<int>(g_aus.farbe));
     a["ecken"] = json::Wert(g_aus.ecken);
     a["bewegung"] = json::Wert(g_aus.bewegung);
     a["hell"] = json::Wert(g_aus.hell);
+    a["feuer"] = json::Wert(g_aus.feuer);
+    a["schild"] = json::Wert(g_aus.schild);
+    a["wasser"] = json::Wert(g_aus.wasser);
+    a["lava"] = json::Wert(g_aus.lava);
     a["taste"] = json::Wert(g_aus.taste);
     a["thema"] = json::Wert(kThemen[g_aus.thema].id);
     g_neu = true;
@@ -349,7 +371,7 @@ void nachNeustart(bool& wert, const char* name, const Bild& b) {
 }
 Neustart neustartStand() {
     const bool an = g_javaUi == packs::Stand::An;
-    return {g_spielen, g_ohneWerbung, an, g_aus.thema, an ? kThemen[g_aus.thema].id : ""};
+    return {g_spielen, g_ohneWerbung, an, an && g_ortWerte.ohneOriginal, an && g_aus.feuer, an && g_aus.schild, an && g_klarProbe && g_aus.wasser && !g_serverSicher, an && g_klarProbe && g_aus.lava && !g_serverSicher, g_aus.thema, an ? kThemen[g_aus.thema].id : ""};
 }
 bool neustartNoetig() { return g_optionenOffen || neustartStand() != g_beimStart; }
 void setzeThema(int nr) {
@@ -1133,7 +1155,22 @@ void frei(Leinwand& l, int nr, bool dran, const std::function<void()>& male) {
     melde(q.name, "Error, turned off", &q.klein);
 }
 
+// Sitzt die Minimap oben in einer Ecke, rücken Minecrafts Meldungen daneben (steht im Pack, wirkt also nach einem Neustart)
+void meldungenPruefen(float B) {
+    const auto& q = g_module[kKarte];
+    int soll = 0;
+    if (zustand(q) == Zustand::An) {
+        const float b = kKartenKante * q.s.groesse / 100.f, x = q.s.x > 8000 ? B - b - 8 : std::clamp(q.s.x, 0.f, std::max(0.f, B - b));
+        const bool rechts = x + b / 2 > B / 2;
+        const int p = static_cast<int>(std::ceil((rechts ? B - x + 8 : x + b + 8) * 100 / B));
+        if (q.s.y < 150 && p <= 45) soll = rechts ? p : -p;
+    }
+    if (soll == g_meldungen) return;
+    g_meldungen = soll;
+    merken();
+}
 void hud(Leinwand& l, float S, float B, float H, bool bearbeiten) {
+    if (!bearbeiten) meldungenPruefen(B);
     for (int i = 0; i < kAnzahl; ++i) {
         auto& q = g_module[i];
         if (!q.hud || zustand(q) != Zustand::An) continue;
@@ -1200,6 +1237,12 @@ void karte(Leinwand& l, Rechteck r, const Bild& b, const std::string& name, cons
         else if (nr == kSpielen) nachNeustart(g_spielen, "Play Screen", atlas::palette_klein);
         else if (nr == kWerbung) nachNeustart(g_ohneWerbung, "Hide Ads", atlas::schild_klein);
         else if (nr == kUpdate) updatePruefung();
+        else if (nr >= kFeuer && g_javaUi != packs::Stand::An) melde(name, "Needs Basalt UI", &atlas::java_klein);
+        else if (nr >= kWasser && g_serverSicher) melde(name, "Blocked by Server Safe", &atlas::schild_klein);
+        else if (nr == kWasser) nachNeustart(g_aus.wasser, "Clear Water", atlas::tropfen_klein);
+        else if (nr == kLava) nachNeustart(g_aus.lava, "Clear Lava", atlas::lava_klein);
+        else if (nr == kFeuer) nachNeustart(g_aus.feuer, "Low Fire", atlas::flamme_klein);
+        else if (nr == kSchild) nachNeustart(g_aus.schild, "Low Shield", atlas::abwehr_klein);
         else serverSicher();
     }
     else if (klick(mehr) || rechts(r)) oeffne(nr);
@@ -1237,6 +1280,12 @@ float karten(Leinwand& l, float x, float y) {
     if (seite == Seite::Client || !s.empty()) {
         const std::string g = defektGrund("update");
         eine(atlas::laden, "Update Check", g.empty() ? "Looks for new versions on GitHub at start" : "Click to try again: " + g, g_v->zustand("update"), kUpdate);
+        const bool pack = g_javaUi == packs::Stand::An;
+        eine(atlas::flamme, "Low Fire", pack ? "Less fire on screen, applies after a restart" : "Only works with Basalt UI", pack && g_aus.feuer ? Zustand::An : Zustand::Aus, kFeuer);
+        eine(atlas::abwehr, "Low Shield", pack ? "Lower off hand shield, applies after a restart" : "Only works with Basalt UI", pack && g_aus.schild ? Zustand::An : Zustand::Aus, kSchild);
+        const char* klar = !pack ? "Only works with Basalt UI" : g_serverSicher ? "Blocked by Server Safe" : nullptr;
+        if (g_klarProbe) eine(atlas::tropfen, "Clear Water", klar ? klar : "See far under water, applies after a restart", !klar && g_aus.wasser ? Zustand::An : Zustand::Aus, kWasser);
+        if (g_klarProbe) eine(atlas::lava, "Clear Lava", klar ? klar : "See while in lava, applies after a restart", !klar && g_aus.lava ? Zustand::An : Zustand::Aus, kLava);
     }
     if (!n) l.text("Nothing found", x + 12, y + 24, false, 2, kNeben);
     return static_cast<float>((n + 1) / 2) * (kKarteH + kAbstand);
@@ -1474,6 +1523,11 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
             z.haken("Decimals", g_ortWerte.komma);
             z.haken("Direction", g_ortWerte.richtung);
             if (spiel::biomDa()) z.haken("Biome", g_ortWerte.biom);
+            if (g_javaUi == packs::Stand::An) {  // ohne unser Pack hätte der Schalter keine Wirkung
+                const bool vorher = g_ortWerte.ohneOriginal;
+                z.haken("Hide Original Display", g_ortWerte.ohneOriginal);
+                if (vorher != g_ortWerte.ohneOriginal) melde("Coordinates", vorher ? "Shown after a restart" : "Hidden after a restart", &g_module[kOrt].klein);
+            }
         }
         if (g_offen == kUhr) {
             z.haken("Time", g_uhr.zeit);
@@ -1652,7 +1706,7 @@ void zuruecksetzen() {
         if (g_offen == kFlug) g_flug = {};
         if (g_offen >= kRennen) g_umschalter[g_offen - kRennen].zeigen = true;
     }
-    else if (g_offen == kAussehen) { const int t = g_aus.taste; g_aus = {}; g_aus.taste = t; setzeThema(0); }
+    else if (g_offen == kAussehen) { const Aussehen alt = g_aus; g_aus = {}; g_aus.taste = alt.taste; g_aus.feuer = alt.feuer; g_aus.schild = alt.schild; g_aus.wasser = alt.wasser; g_aus.lava = alt.lava; setzeThema(0); }
     else { g_aus.taste = VK_RSHIFT; eingabe::menueTaste(g_aus.taste); }
     merken();
 }
@@ -1940,7 +1994,7 @@ void einlesen(const json::Wert& e) {
         g_zoom.weich = w->wahr("weich", true);
         g_zoom.ruhig = w->wahr("ruhig", true);
     }
-    if (auto* w = t ? t->finde("coordinates") : nullptr) g_ortWerte = {w->wahr("position", true), w->wahr("richtung", true), w->wahr("biom", true), w->wahr("komma")};
+    if (auto* w = t ? t->finde("coordinates") : nullptr) g_ortWerte = {w->wahr("position", true), w->wahr("richtung", true), w->wahr("biom", true), w->wahr("komma"), w->wahr("ohneOriginal")};
     if (auto* w = t ? t->finde("fullbright") : nullptr) g_hellStaerke = std::clamp(w->zahl("staerke", 100), 10, 100);
     if (auto* w = t ? t->finde("update") : nullptr) g_update = w->wahr("an", true);
     if (auto* w = t ? t->finde("playscreen") : nullptr) { g_spielen = w->wahr("an", true); g_ohneWerbung = w->wahr("ohneWerbung", true); }
@@ -1977,11 +2031,17 @@ void einlesen(const json::Wert& e) {
             for (size_t i = 0; i < kPunkte; ++i) g_kreuz.form[i] = static_cast<unsigned short>(std::strtoul(p.substr(4 * i, 4).c_str(), nullptr, 16) & ((1 << kPunkte) - 1));
     }
     g_serverSicher = e.wahr("serverSicher");
+    if (auto* w = e.finde("entwickler")) g_klarProbe = w->wahr("klar");
+    g_meldungen = std::clamp(e.zahl("meldungen"), -45, 45);
     if (auto* w = e.finde("aussehen")) {
         g_aus.farbe = static_cast<unsigned>(w->zahl("farbe", kAkzent)) & 0xFFFFFF;
         g_aus.ecken = std::clamp(w->zahl("ecken"), 0, 32);
         g_aus.bewegung = w->wahr("bewegung", true);
         g_aus.hell = w->wahr("hell");
+        g_aus.feuer = w->wahr("feuer");
+        g_aus.schild = w->wahr("schild");
+        g_aus.wasser = w->wahr("wasser");
+        g_aus.lava = w->wahr("lava");
         g_aus.taste = std::clamp(w->zahl("taste", VK_RSHIFT), 1, 254);
         g_aus.thema = 0;
         for (int i = 0; i < kThemenZahl; ++i) if (w->text("thema") == kThemen[i].id) g_aus.thema = i;
@@ -2008,6 +2068,7 @@ void einrichten(teile::Verwaltung* v, json::Wert& e, const std::string& spielVer
     const bool fehlt = neustart::aufraeumen(von);  // dann gehören die jetzigen Minecraft-Einstellungen noch zum vorigen Profil
     g_spielProfil = fehlt ? von : g_profilAktiv;
     g_javaUi = packs::stand();
+    wuenscheImPack();  // auch nach einer frischen Installation des Packs
     g_beimStart = neustartStand();
     if (g_javaUi == packs::Stand::An) {
         // Pack frisch installiert oder aktualisiert: Bilder des gewählten Themas wieder hineinlegen. Minecraft liest sie erst danach

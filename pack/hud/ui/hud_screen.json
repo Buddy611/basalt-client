@@ -6,6 +6,9 @@
     "max_size": [ "100%", 90 ]
   },
 
+  // Minecrafts eigene Koordinaten: Das Mod-Menü stellt die Variable um (packs.cpp)
+  "player_position": { "ignored": "$basalt_ohne_koordinaten" },
+
   // Koordinaten, Tage und Tipps bleiben oben links (Bedrock-Funktionen), nur der Chat zieht um
   "root_panel/chat_stack": {
     "modifications": [

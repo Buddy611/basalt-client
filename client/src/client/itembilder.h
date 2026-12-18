@@ -10,6 +10,10 @@ constexpr int kKante = 32;
 enum class Stand { Wartet, Da, Fehlt };
 // name = Kennung wie „minecraft:arrow“. Beim ersten Mal wird das Bild bestellt. aus = kKante x kKante Punkte, RGBA
 Stand holen(const std::string& name, std::uint32_t* aus);
+// Legt die Feuerbilder mit tieferen Flammen ins Pack oder nimmt sie weg. Läuft im Hintergrund, wirkt nach einem Neustart
+void niedrigesFeuer(const std::wstring& pack, bool an);
+// Nebel unter Wasser und in Lava weit weg, Wasseroberfläche durchsichtiger. Ebenso im Hintergrund und nach einem Neustart
+void klareSicht(const std::wstring& pack, bool wasser, bool lava);
 std::string diagnose();
 
 }  // namespace itembilder

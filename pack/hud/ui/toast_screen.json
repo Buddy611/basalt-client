@@ -1,0 +1,10 @@
+{
+  "namespace": "toast_screen",
+
+  // Minecrafts Meldungen (Fortschritte, Rezepte, Einladungen) neben statt hinter der Minimap. Die Werte setzt die Mod
+  "toast_screen_content": {
+    "size": "$basalt_meldung_groesse",
+    "anchor_from": "$basalt_meldung_ort",
+    "anchor_to": "$basalt_meldung_ort"
+  }
+}

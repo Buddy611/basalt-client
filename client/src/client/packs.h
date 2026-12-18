@@ -9,6 +9,10 @@ Stand stand();
 std::string thema();  // Farbthema, dessen Bilder gerade im Pack liegen; leer = noch keins gewählt
 bool eigeneWelt();     // läuft gerade eine Welt, die auf diesem PC liegt?
 std::wstring optionenDatei();  // options.txt des zuletzt benutzten Minecraft-Kontos, leer = keins gefunden
+std::wstring ordner();  // unser Pack, leer = nicht installiert
+bool niedrigerSchild(bool an);  // Schild in der Nebenhand tiefer halten, wirkt nach einem Neustart
+bool meldungenNeben(int prozent);  // so viel der Breite frei lassen: positiv rechts, negativ links, 0 = Original
+bool ohneKoordinaten(bool ja);  // Minecrafts eigene Koordinaten ausblenden, wirkt nach einem Neustart
 bool schalten(bool an, const std::string& thema, std::string& grund);  // andere Packs in der Liste bleiben unverändert
 
 }  // namespace packs
