@@ -72,6 +72,10 @@ Z="druck 900 500\nmaus 960 500\nwarte 200\nmaus 1020 500\nwarte 200\nmaus 1030 5
 lauf "warte 4500\nspielbekam 0\nrunter A0\n$Z\nhoch A0\nspielbekam 4\n$Z\nspielbekam 1\nspielt 1\nrunter A0\n$Z\nhoch A0\nspielbekam 2"
 lauf "warte 4500\ngi 100 50 120 1 0\ngisoll 100 50 120 1 0\nrunter A0\ndruck 900 500\nwarte 100\ngisoll 100 50 120 1 0\nmaus 960 500\ngisoll 100 50 120 0 0\nwarte 400\ngisoll 100 50 120 1 0\nlos 960 500\nhoch A0"  # dasselbe am Gerät
 neu ''; lauf "warte 4500\nrunter A0\n$Z\nhoch A0\nspielbekam 2"
+echo "== Locked Trades: nur in erlaubten Welten"; neu trades
+lauf "warte 4500\nhandelsoll 0\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 1\nspielt 0\nlaufe 500\nhandelsoll 1\nweltname Fremder_Server 320 -64\nlaufe 800\nhandelsoll 0\nweltname Meine_[Trades] 320 -64\nlaufe 800\nhandelsoll 1\nwarte 100\nhandelsoll 2\nhandelsoll 0\nlaufe 500\nhandelsoll 0"; soll log.txt "Locked Trades gesperrt"; soll log.txt "Locked Trades erlaubt"; soll log.txt "trades.*abgeschaltet"
+neu ''; lauf "warte 4500\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 0"
+neu trades '{"serverSicher":true}'; lauf "warte 4500\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 0"
 echo "== Auswahllisten, Food im HUD-Editor"; neu armor,food
 lauf "warte 4500\ntaste A1\nwarte 400\nlinks 1250 256\ntext armor\nwarte 300\nrechts 700 380\nwarte 400\nlinks 1280 645\nwarte 300\nbild testdaten/l1.ppm\nlinks 1280 715\nwarte 300\ntaste 1B\nlinks 830 256\nwarte 600\nbild testdaten/l2.ppm\nzieh 1100 935 900 700\nwarte 400\nbild testdaten/l3.ppm"; soll einstellungen.json '"balken": false'
 echo "== Einstellungen"; neu chunks,hitboxes,food,vsync

@@ -146,26 +146,26 @@ void Zeichner::texturen(UINT b, UINT h) {
     breite_ = b; hoehe_ = h;
 }
 
-bool Zeichner::knopfGefunden() {
-    if (!probeMarke_ || zaun_->GetCompletedValue() < probeMarke_) return false;
+int Zeichner::knopfGefunden() {
+    if (!probeMarke_ || zaun_->GetCompletedValue() < probeMarke_) return 0;
     probeMarke_ = 0;
     const bool zehn = format_ == DXGI_FORMAT_R10G10B10A2_UNORM, bgr = format_ == DXGI_FORMAT_B8G8R8A8_UNORM || format_ == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
-    if (!zehn && !bgr && format_ != DXGI_FORMAT_R8G8B8A8_UNORM && format_ != DXGI_FORMAT_R8G8B8A8_UNORM_SRGB) return false;
+    if (!zehn && !bgr && format_ != DXGI_FORMAT_R8G8B8A8_UNORM && format_ != DXGI_FORMAT_R8G8B8A8_UNORM_SRGB) return 0;
     void* z = nullptr; const D3D12_RANGE alles{0, kZeile * kFrage}, nichts{};
-    if (FAILED(probe_->Map(0, &alles, &z))) return false;
-    UINT treffer = 0;
+    if (FAILED(probe_->Map(0, &alles, &z))) return 0;
+    UINT treffer = 0, eimer = 0;
     for (UINT y = 0; y < kFrage; ++y) for (UINT x = 0; x < kFrage; ++x) {
         UINT32 w; std::memcpy(&w, static_cast<const BYTE*>(z) + y * kZeile + x * 4, 4);
         int f[3];
         for (int i = 0; i < 3; ++i) f[i] = zehn ? static_cast<int>((w >> (10 * i) & 1023) * 255 + 511) / 1023 : static_cast<int>(w >> (8 * (bgr ? 2 - i : i)) & 255);
+        auto ist = [&](unsigned marke) { for (int i = 0; i < 3; ++i) if (std::abs(f[i] - static_cast<int>(marke >> (16 - 8 * i) & 255)) > 1) return false; return true; };
+        eimer += ist(design::kMarkeEimer);
         for (const unsigned marke : {design::kMarke, design::kMarkeDunkel, design::g_marken[0], design::g_marken[1], design::g_marken[2], design::g_marken[3]}) {
-            bool gleich = true;
-            for (int i = 0; i < 3; ++i) gleich = gleich && std::abs(f[i] - static_cast<int>(marke >> (16 - 8 * i) & 255)) <= 1;
-            if (gleich) { ++treffer; break; }
+            if (ist(marke)) { ++treffer; break; }
         }
     }
     probe_->Unmap(0, &nichts);
-    return treffer > kFrage * kFrage / 8;  // der Rest ist Schrift und Rand, in einer Ecke auch der Nachbar
+    return treffer > kFrage * kFrage / 8 ? 1 : eimer > kFrage * kFrage / 8 ? 2 : 0;  // der Rest ist Schrift und Rand, in einer Ecke auch der Nachbar
 }
 
 void Zeichner::zeichnen(IDXGISwapChain3* kette, const Leinwand& l, bool unscharf) {

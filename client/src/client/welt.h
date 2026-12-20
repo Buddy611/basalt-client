@@ -12,7 +12,7 @@ namespace welt {
 enum Gruppe { Items, Effekte, Sicht, Karte, Ziel, Liste, Wesen, Werte, kGruppen };
 
 struct Ding { std::string name; int anzahl = 0, schaden = 0, hoechstens = 0; };  // hoechstens 0 = geht nicht kaputt
-struct Habe { Ding ruestung[4], hand; std::vector<Ding> inventar; };             // Kopf, Brust, Beine, Füße
+struct Habe { Ding ruestung[4], hand; std::vector<Ding> inventar; unsigned long long belegt = 0; };  // Kopf, Brust, Beine, Füße. belegt: Bit je Platz, 0 bis 8 Hotbar, dann das Inventar von oben
 struct Effekt { int id = 0, dauer = 0, stufe = 0; };                              // dauer in Zwanzigstelsekunden, < 0 = ohne Ende
 // Auge des Spielers, Blick in Grad (Drehung 0 = Süden, Neigung nach unten positiv), Sichtfeld senkrecht in Bogenmaß
 struct Blick { float x = 0, y = 0, z = 0, drehung = 0, neigung = 0, sichtfeld = 1; int dimension = 0; std::string welt;
@@ -36,6 +36,7 @@ void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld);  // im Haken
 
 // false = gerade in keiner Welt. Werfen, wenn das Lesen fehlschlägt
 bool habe(Habe& aus);
+bool haltbarkeit(const void* stapel, int& schaden, int& hoechstens);  // eines Stapels des Spiels, false = Lesen fehlgeschlagen
 bool effekte(std::vector<Effekt>& aus);
 bool blick(Blick& aus);
 bool ziel(Zielblock& aus);                        // false = man zeigt auf keinen Block
@@ -46,6 +47,13 @@ bool nahrung(Nahrung& aus);
 constexpr int kKarte = 256;                       // Kantenlänge des Bildes, ein Punkt je Block
 // Bild der Oberfläche um x, z (Mitte = Punkt 128, 128), Norden oben. false = noch nichts gelesen oder Dimension mit Decke
 bool karte(int x, int z, std::uint32_t* aus);
+// Karte auf Höhe des Spielers statt Oberfläche: ab Kopfhöhe nach unten, Blöcke auf Kopfhöhe dunkel. Gilt 500 ms, danach wieder Oberfläche
+// Im Freien zeigt sie ohne Versatz die ganze Oberfläche, Laub zählt nicht als Dach. false = gerade Oberfläche
+bool ebene(int versatz);
+void ebeneFest(int y);                            // dasselbe für die Weltkarte: feste Höhe, größerer Umkreis
+void ebeneBild(int x, int z, int n, int b, int h, std::uint32_t* aus);  // legt die gelesene Höhe über das Bild der Weltkarte, gleicher Ausschnitt wie weltkarte::bild
+bool hoeheEbene(int x, int z, int& y);
+int ebeneHoehe();                                 // Höhe der Füße, die gerade gezeigt wird
 bool hoehe(int x, int z, int& y);  // Oberfläche, nur in der Nähe bekannt
 std::string diagnose();
 std::string stellen(Gruppe g);                    // gefundene Abstände, für spielpruefung

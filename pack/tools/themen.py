@@ -14,6 +14,7 @@ THEMEN = [
 ]
 HELL = 224  # so helle Farben (Schrift, weiße Kanten) bleiben, wie sie sind
 KNOPF, KNOPF_DUNKEL = (111, 111, 111), (72, 73, 74)      # Flächen, neben denen die Marken unterscheidbar sein müssen
+MARKE_EIMER = (176, 74, 68)  # gleich kMarkeEimer in design.h, bleibt in jedem Thema gleich
 MARKE, MARKE_DUNKEL = (107, 111, 117), (72, 76, 82)      # wie BTN_CLIENT und BTN_CLIENT_DUNKEL in texturen_bauen.py
 
 

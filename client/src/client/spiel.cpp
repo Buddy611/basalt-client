@@ -6,6 +6,7 @@
 #include <cstring>
 #include <mutex>
 #include <utility>
+#include "itemtext.h"
 #include "shulker.h"
 #include "signaturen.h"
 #include "suche.h"
@@ -69,6 +70,7 @@ FigurFn g_figur;
 constexpr ULONGLONG kNachlauf = 450;  // nach Freelook dreht erst die Kamera zurück, dann darf die Figur ihr wieder folgen
 std::atomic<ULONGLONG> g_frei{0};
 std::atomic<int> g_ansichtEcht{0};
+std::atomic<ULONGLONG> g_flugSelbst{0}, g_flugDurch{0};  // zuletzt so geflogen: mit eigener Figur, durch Blöcke
 std::atomic<unsigned> g_fragenAnsicht{0}, g_fragenFigur{0};
 std::atomic<ULONGLONG> g_kreuzWeg{0}, g_kreuzZeit{0};
 std::atomic<unsigned> g_fragenKreuz{0};
@@ -157,11 +159,40 @@ int __fastcall meineAnsicht(void* selbst) {
     const int echt = g_ansicht(selbst);
     ++g_fragenAnsicht;
     g_ansichtEcht = echt;
-    return echt == 0 && GetTickCount64() - g_frei < 250 ? 1 : echt;
+    const ULONGLONG jetzt = GetTickCount64();
+    return echt == 0 && (jetzt - g_frei < 250 || jetzt - g_flugSelbst < 250) ? 1 : echt;
 }
 void __fastcall meineFigur(void* selbst, void* spiel) {
     ++g_fragenFigur;
     if (GetTickCount64() - g_frei >= kNachlauf) g_figur(selbst, spiel);
+}
+
+// ---------- Gesperrte Trades ----------
+using HandelFn = void(__fastcall*)(void*, void*, void*);               // selbst, Name der Angabe (std::string), Ablage der Angaben
+using EintragFn = void(__fastcall*)(void*, const void*, const bool*);  // Ablage, Name (Zeiger und Länge), Wert
+HandelFn g_handel;
+EintragFn g_eintrag;
+std::atomic<ULONGLONG> g_handelZeit{0};
+std::atomic<bool> g_handelKaputt{false};
+std::atomic<unsigned> g_fragenHandel{0};
+
+// nocf: die Funktion steht nicht in der Sprungliste des Spiels, ohne das beendet Windows das Spiel sofort (0xC0000409)
+__declspec(guard(nocf)) __declspec(noinline) void eintragen(void* ablage, const void* name, const bool* wert) { g_eintrag(ablage, name, wert); }
+bool handelSicher(const void* name, void* ablage) {
+    __try {
+        const struct { const void* t; size_t n; } n{lesen<size_t>(name, 24) > 15 ? lesen<const void*>(name, 0) : name, lesen<size_t>(name, 16)};
+        const bool ja = true;
+        eintragen(ablage, &n, &ja);
+        return true;
+    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) { return false; }
+}
+void __fastcall meinHandel(void* selbst, void* name, void* ablage) {
+    ++g_fragenHandel;
+    if (g_handelZeit && GetTickCount64() - g_handelZeit < 1000 && !g_handelKaputt) {
+        if (handelSicher(name, ablage)) return;
+        g_handelKaputt = true;
+    }
+    g_handel(selbst, name, ablage);
 }
 
 // ---------- Freecam ----------
@@ -240,6 +271,13 @@ float* __fastcall meinKameraOrt(void* selbst, float* aus, void* figur, float ant
     if (*(reinterpret_cast<const Byte*>(aus) + 12)) fliege(selbst, aus);
     return r;
 }
+// In der Ansicht von hinten hält Minecraft den Abstand zur Figur ein und rückt vor Blöcken näher heran. Beim Flug durch Blöcke würde das Bild dauernd springen
+StrahlFn g_strahl;
+float* __fastcall meinStrahl(void* selbst, float* aus, const float* von, const float* bis) {
+    float* r = g_strahl(selbst, aus, von, bis);
+    if (GetTickCount64() - g_flugDurch < 250) *(reinterpret_cast<Byte*>(aus) + 12) = 0;
+    return r;
+}
 // Die Plätze werden nur benutzt, wenn beide Funktionen genau so aussehen wie erwartet
 Fund kameraFinden(const Byte* basis, const Fund& sichtfeld) {
     Fund f;
@@ -297,13 +335,14 @@ void einhaengen(const Fund& f, void* neu, void** alt) {
 
 Funde suchen(const unsigned char* basis) {
     Funde f{finde(basis, signaturen::kSichtfeld, 1, gradPruefen), finde(basis, signaturen::kHelligkeit, 4, nullptr), finde(basis, signaturen::kKreuz, 1, kreuzPruefen),
-            finde(basis, signaturen::kAnsicht, 4, nullptr), finde(basis, signaturen::kFigur, 1, nullptr), {}, {}, {}};
+            finde(basis, signaturen::kAnsicht, 4, nullptr), finde(basis, signaturen::kFigur, 1, nullptr), {}, {}, finde(basis, signaturen::kHandelFrei, 1, nullptr), {}};
     f.kameraOrt = kameraFinden(basis, f.sichtfeld);
     f.realm = finde(basis, signaturen::kRealm, 2, nullptr);
     welt::realmStelle(f.realm.plaetze);
     f.wege = wegeFinden(basis, f.sichtfeld.plaetze.empty() ? nullptr : static_cast<const Byte*>(*f.sichtfeld.plaetze[0]));
     welt::suchen(basis, f.wege.biom != nullptr);
     shulker::suchen(basis);
+    itemtext::suchen(basis);
     return f;
 }
 void vorbereiten() { g_funde = suchen(reinterpret_cast<const Byte*>(GetModuleHandleW(nullptr))); }
@@ -339,15 +378,35 @@ void freelookEinhaengen() {
     einhaengen(g_funde.ansicht, reinterpret_cast<void*>(meineAnsicht), reinterpret_cast<void**>(&g_ansicht));
     einhaengen(g_funde.figur, reinterpret_cast<void*>(meineFigur), reinterpret_cast<void**>(&g_figur));
 }
+bool handelDa(std::string& grund) { return sichtfeldDa(grund) && (grund = g_funde.handel.fehler).empty(); }
+void handelEinhaengen() {
+    const auto m = muster(signaturen::kHandelFrei);
+    const Byte* f = static_cast<const Byte*>(g_handel ? reinterpret_cast<void*>(g_handel) : *g_funde.handel.plaetze[0]);
+    const auto t = treffer({f, f + 0x180}, m, 1);
+    if (t.empty()) throw std::exception("looks different in this Minecraft version");
+    g_eintrag = reinterpret_cast<EintragFn>(sprung(t[0] + m.size()));
+    g_handelKaputt = false;
+    sichtfeldEinhaengen();
+    einhaengen(g_funde.handel, reinterpret_cast<void*>(meinHandel), reinterpret_cast<void**>(&g_handel));
+}
+void handelFrei(bool frei) {
+    if (g_handelKaputt) { g_handelZeit = 0; throw std::exception("changing the trade screen failed"); }
+    g_handelZeit = frei ? GetTickCount64() : 0;
+}
 bool freecamDa(std::string& grund) { return ortDa(grund) && (grund = g_funde.kameraOrt.fehler).empty(); }
 void freecamEinhaengen() {
     g_flugKaputt = false;
     ortEinhaengen();
     g_kameraTabelle = g_funde.kameraOrt.plaetze[0] - signaturen::kTabelleOrt;
     einhaengen(g_funde.kameraOrt, reinterpret_cast<void*>(meinKameraOrt), reinterpret_cast<void**>(&g_kameraOrt));
+    einhaengen({{g_kameraTabelle + signaturen::kTabelleStrahl}, ""}, reinterpret_cast<void*>(meinStrahl), reinterpret_cast<void**>(&g_strahl));
+    ansichtEinhaengen();
 }
 void freecam(const Flug& f) {
     std::lock_guard s(g_flugSperre);
+    const bool da = f.an && !g_flugKaputt && g_ansichtEcht == 0;
+    g_flugSelbst = da && f.selbst ? GetTickCount64() : 0;
+    g_flugDurch = f.an && !g_flugKaputt && !f.waende ? GetTickCount64() : 0;
     g_flug = f;
     g_flugZeit = GetTickCount64();
 }
@@ -364,8 +423,8 @@ bool kreuzGefragt() { return GetTickCount64() - g_kreuzZeit < 250; }
 void zoom(float f) { g_zeit = GetTickCount64(); g_zoom = f; }
 void helligkeit(float w) { g_hell = w; }
 std::string diagnose() {
-    char b[320];
-    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Kamera %u-mal, Ort %u-mal gelesen%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_fragenKamera.load(), g_orte.load(),
+    char b[360];
+    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Kamera %u-mal, Handel %u-mal, Ort %u-mal gelesen%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_fragenKamera.load(), g_fragenHandel.load(), g_orte.load(),
                   g_ortKaputt ? " (abgebrochen)" : "", biomDa() ? "" : ", Biom nicht gefunden");
     return b;
 }

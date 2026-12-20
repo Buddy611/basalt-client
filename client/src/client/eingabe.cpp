@@ -438,6 +438,23 @@ bool imSpielmenue() { return (g_gefunden & 1) && !g_steuert; }
 bool steuert() { return g_steuert && !g_offen; }
 void radFuerUns(bool an, float tempo) { g_tempo = tempo; g_radUns = an; }
 void lebenszeichen() { g_bild = GetTickCount64(); ziehen(); }
+void zeigerAuf(int x, int y) {
+    if (!g_fenster || !vorn()) return;
+    if (g_test) { PostMessageW(g_fenster, WM_MOUSEMOVE, 0, MAKELPARAM(x, y)); return; }
+    POINT p{x, y};
+    ClientToScreen(g_fenster, &p);
+    const double b = GetSystemMetrics(SM_CXVIRTUALSCREEN), h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    INPUT i{}; i.type = INPUT_MOUSE;
+    i.mi.dx = static_cast<LONG>((p.x - GetSystemMetrics(SM_XVIRTUALSCREEN) + .5) * 65536 / b); i.mi.dy = static_cast<LONG>((p.y - GetSystemMetrics(SM_YVIRTUALSCREEN) + .5) * 65536 / h);
+    i.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    SendInput(1, &i, sizeof i);
+}
+void druecken(bool runter) {
+    if (!g_fenster || (runter && !vorn())) return;
+    if (g_test) { std::lock_guard s(g_sperre); PostMessageW(g_fenster, runter ? WM_LBUTTONDOWN : WM_LBUTTONUP, runter ? MK_LBUTTON : 0, MAKELPARAM(static_cast<int>(g_stand.x), static_cast<int>(g_stand.y))); return; }
+    INPUT i{}; i.type = INPUT_MOUSE; i.mi.dwFlags = runter ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+    SendInput(1, &i, sizeof i);
+}
 void ziehKlicks(float schritt) { g_schritt = schritt; }
 void schliessen() { if (g_fenster) PostMessageW(g_fenster, WM_CLOSE, 0, 0); }
 void halten(int nr, int taste) {

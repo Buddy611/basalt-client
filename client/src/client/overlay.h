@@ -12,5 +12,5 @@ float fps();
 void ohneVsync(bool an);       // an = Minecraft wartet beim Ausgeben eines Bildes nicht mehr auf den Bildschirm
 std::string diagnose();
 void knopfFragen(int x, int y);  // Liegt dort der Knopf „Basalt Client“ aus dem Pack? Antwort ein paar Bilder später
-bool knopfGefunden();            // beides nur aus zeichne heraus
+int knopfGefunden();            // beides nur aus zeichne heraus
 }  // namespace overlay

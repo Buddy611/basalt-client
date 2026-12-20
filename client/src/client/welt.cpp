@@ -300,8 +300,10 @@ __declspec(guard(nocf)) void farbeVon(void* b, const void* block, const int* ort
 // Durchsichtig ist für Minecraft nur Farbe und Deckkraft 0 zusammen: Gras, Laub und Wasser (Farbe nach Biom) haben Deckkraft 0
 bool sichtbar(const Ton& t) { return t.r >= 1 / 255.f || t.g >= 1 / 255.f || t.b >= 1 / 255.f || t.a >= 1 / 255.f; }
 std::uint32_t achtBit(float v) { return static_cast<std::uint32_t>(!(v > 0) ? 0 : v >= 1 ? 255 : v * 255 + .5f); }
-// Ein Stück der Oberfläche: je Spalte der höchste Block, der auf einer Karte zu sehen wäre
-__declspec(guard(nocf)) void stueckRoh(void* spieler, const spiel::Wege& w, int sx, int sz, RohStueck& r) {
+constexpr int kOberflaeche = -100000;
+constexpr short kWand = 32000;  // statt der Höhe: auf Kopfhöhe steht ein Block
+// Ein Stück der Oberfläche: je Spalte der höchste Block, der auf einer Karte zu sehen wäre. Mit Ebene: unter Dächern erst ab Kopfhöhe
+__declspec(guard(nocf)) void stueckRoh(void* spieler, const spiel::Wege& w, int sx, int sz, int ebene, RohStueck& r) {
     void* b = weltVon(spieler, w);
     if (!b) return;
     int ort[3]{sx * 16, 0, sz * 16};
@@ -313,14 +315,39 @@ __declspec(guard(nocf)) void stueckRoh(void* spieler, const spiel::Wege& w, int 
         ort[0] = sx * 16 + (i & 15); ort[2] = sz * 16 + (i >> 4);
         Ton t{};
         ort[1] = tief + lesen<short>(s, g.hoehen + i * 2);
-        for (int n = 0; n < 6 && ort[1] >= unten; ++n, --ort[1]) {
+        const bool drunter = ebene != kOberflaeche && ebene + 1 < ort[1];
+        if (drunter) ort[1] = ebene + 1;
+        for (int n = 0; n < (drunter ? 20 : 6) && ort[1] >= unten; ++n, --ort[1]) {
             if (const void* k = block(b, ort)) farbeVon(b, k, ort, t);
             if (sichtbar(t)) break;
         }
         r.farbe[i] = !sichtbar(t) ? 0 : achtBit(t.r) | achtBit(t.g) << 8 | achtBit(t.b) << 16 | 0xFF000000u;
-        r.hoehe[i] = static_cast<short>(ort[1]);
+        r.hoehe[i] = drunter && ort[1] == ebene + 1 && sichtbar(t) ? kWand : static_cast<short>(ort[1]);
     }
     r.da = true;
+}
+
+// Steht der Spieler unter freiem Himmel? Laub, Stämme und Ranken über ihm zählen nicht als Dach
+__declspec(guard(nocf)) void freiOben(void* spieler, const spiel::Wege& w, int x, int fuss, int z, bool& frei) {
+    frei = false;
+    void* b = weltVon(spieler, w);
+    if (!b) return;
+    int ort[3]{x, 0, z};
+    const void* s = lesen<void*(__fastcall*)(void*, const int*)>(lesen<void*>(b, 0), g.stueck)(b, ort);
+    if (!s || lesen<unsigned char>(s, g.geladen) < g.geladenAb) return;
+    const auto block = lesen<const void*(__fastcall*)(void*, const int*)>(lesen<void*>(b, 0), g.block);
+    ort[1] = lesen<short>(lesen<void*>(s, g.stueckDimension), g.tief) + lesen<short>(s, g.hoehen + ((z & 15) * 16 + (x & 15)) * 2);
+    for (int n = 0; n < 60 && ort[1] > fuss + 1; ++n, --ort[1]) {
+        const void* k = block(b, ort);
+        if (!k) continue;
+        Ton t{};
+        farbeVon(b, k, ort, t);
+        if (!sichtbar(t)) continue;
+        char name[64]{};
+        if (g.blockName) if (const void* art = lesen<void*>(k, g.formArt)) kennung(static_cast<const Byte*>(art) + g.blockName, name);
+        if (!std::strstr(name, "leaves") && !std::strstr(name, "_log") && !std::strstr(name, "vine")) return;
+    }
+    frei = ort[1] <= fuss + 1;
 }
 
 int merke(Gruppe n, EXCEPTION_POINTERS* e) { g_wo[n] = reinterpret_cast<ULONGLONG>(e->ExceptionRecord->ExceptionAddress); return EXCEPTION_EXECUTE_HANDLER; }
@@ -356,9 +383,11 @@ SICHER(Sicht, kameraSicher, (void* klient, const float (&fuss)[3], float (&k)[3]
 SICHER(Ziel, zielSicher, (void* klient, void* s, const spiel::Wege& w, RohZiel& r), zielRoh(klient, s, w, r))
 SICHER(Liste, listeSicher, (void* s, RohListe& r), listeRoh(s, r))
 SICHER(Items, habeSicher, (void* s, RohHabe& r), habeRoh(s, r))
+SICHER(Items, dingSicher, (const void* s, RohDing& r), dingRoh(s, r))
 SICHER(Effekte, effekteSicher, (void* s, RohEffekte& r), effekteRoh(s, r))
 SICHER(Sicht, blickSicher, (void* s, const spiel::Wege& w, bool m, RohBlick& r), blickRoh(s, w, m, r))
-SICHER(Karte, stueckSicher, (void* s, const spiel::Wege& w, int x, int z, RohStueck& r), stueckRoh(s, w, x, z, r))
+SICHER(Karte, stueckSicher, (void* s, const spiel::Wege& w, int x, int z, int ebene, RohStueck& r), stueckRoh(s, w, x, z, ebene, r))
+SICHER(Karte, freiObenSicher, (void* s, const spiel::Wege& w, int x, int y, int z, bool& f), freiOben(s, w, x, y, z, f))
 SICHER(Wesen, kaestenSicher, (void* klient, void* s, const spiel::Wege& w, const float (&auge)[3], float weite, bool alle, bool eigene, RohKaesten& r), kaestenRoh(klient, s, w, auge, weite, alle, eigene, r))
 SICHER(Wesen, freiSicher, (void* s, const spiel::Wege& w, const float (&von)[3], const float (&bis)[3], bool& frei), freiRoh(s, w, von, bis, frei))
 SICHER(Werte, werteSicher, (void* s, RohWerte& r), werteRoh(s, r))
@@ -377,7 +406,12 @@ std::atomic<int> g_aussortiert[3];  // höchste Zahl auf einmal: entfernt, ander
 Nahrung g_nahrung; ULONGLONG g_nahrungZeit = 0;
 bool g_decke = false;
 struct Stueck { std::uint32_t farbe[256]; short hoehe[256]; ULONGLONG zeit; };
+struct Ebene : Stueck { int y; };
 std::unordered_map<long long, Stueck> g_karte;
+std::unordered_map<long long, Ebene> g_ebenen;
+std::atomic<ULONGLONG> g_ebeneBis{0}; std::atomic<int> g_ebeneVersatz{0}, g_ebeneY{0}, g_festY{0};
+std::atomic<ULONGLONG> g_festBis{0};    // solange gilt die Höhe der Weltkarte
+std::atomic<bool> g_draussen{false};   // unter freiem Himmel
 std::string g_karteWelt; int g_karteDimension = -1;
 long long schluessel(int x, int z) { return static_cast<long long>((static_cast<unsigned long long>(static_cast<unsigned>(x)) << 32) | static_cast<unsigned>(z)); }
 
@@ -483,14 +517,70 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
 void backen(const Stueck& t, const Stueck* nord, std::uint32_t (&aus)[256]) {
     for (int i = 0; i < 256; ++i) {
         const std::uint32_t f = t.farbe[i];
-        const int hier = t.hoehe[i], dort = i > 15 ? t.hoehe[i - 16] : nord ? nord->hoehe[i + 240] : hier;
-        const std::uint32_t m = hier > dort ? 255 : hier < dort ? 180 : 220;
+        const int hier = t.hoehe[i], neben = i > 15 ? t.hoehe[i - 16] : nord ? nord->hoehe[i + 240] : hier, dort = neben == kWand ? hier : neben;
+        const std::uint32_t m = hier == kWand ? 80 : hier > dort ? 255 : hier < dort ? 180 : 220;
         aus[i] = f ? 0xFF000000u | (f & 255) * m / 255 | (f >> 8 & 255) * m / 255 << 8 | (f >> 16 & 255) * m / 255 << 16 : 0;
     }
 }
 const Stueck* stueckBei(int x, int z) { const auto t = g_karte.find(schluessel(x, z)); return t == g_karte.end() ? nullptr : &t->second; }
 constexpr int kRadius = 8;  // Stücke um den Spieler
-// Höchstens ein Stück je Bild, damit das Spiel flüssig bleibt. Die Karte ändert nur dieser Faden, Lesen hier also ohne Sperre
+// Nächstes Stück: erst fehlende von innen nach außen, dann die ältesten. Was noch nicht geladen ist, wird höchstens jede Sekunde wieder gefragt
+template <class Karten, class Fehlt>
+bool naechstes(const Karten& karten, const std::unordered_map<long long, ULONGLONG>& gefragt, int radius, ULONGLONG jetzt, int& bx, int& bz, Fehlt&& fehlt) {
+    const int mx = static_cast<int>(std::floor(g_blick.x)) >> 4, mz = static_cast<int>(std::floor(g_blick.z)) >> 4;
+    double best = 1e18;
+    for (int z = -radius; z <= radius; ++z) for (int x = -radius; x <= radius; ++x) {
+        const int q = x * x + z * z;
+        if (q > radius * radius + 4) continue;
+        const long long k = schluessel(mx + x, mz + z);
+        const auto f = gefragt.find(k);
+        if (f != gefragt.end() && jetzt - f->second < 1000) continue;
+        const auto da = karten.find(k);
+        double wert = q;
+        if (da != karten.end() && !fehlt(da->second)) {
+            const double alter = static_cast<double>(jetzt - da->second.zeit) / 1000;
+            if (alter < (q < 5 ? 2 : 15)) continue;
+            wert = 1000 + q - alter;
+        }
+        if (wert < best) { best = wert; bx = mx + x; bz = mz + z; }
+    }
+    return best < 1e17;
+}
+template <class Karten> void aufraeumen(Karten& karten, size_t mehrAls) {
+    const int mx = static_cast<int>(std::floor(g_blick.x)) >> 4, mz = static_cast<int>(std::floor(g_blick.z)) >> 4;
+    if (karten.size() > mehrAls) std::erase_if(karten, [&](const auto& e) { const int x = static_cast<int>(e.first >> 32), z = static_cast<int>(static_cast<unsigned>(e.first)); return std::abs(x - mx) > 14 || std::abs(z - mz) > 14; });
+}
+// Karte auf Höhe des Spielers. Beim Springen und auf Treppen wechselt die Höhe erst, wenn sie kurz gleich bleibt
+void ebeneLesen(void* spieler, const spiel::Wege& w, ULONGLONG jetzt) {
+    static std::unordered_map<long long, ULONGLONG> gefragt;
+    static int zuletzt = 0;
+    static ULONGLONG seit = 0, geprueft = 0, anders = 0;
+    const int fuss = static_cast<int>(std::floor(g_blick.y - 1.61f));
+    const bool fest = jetzt < g_festBis;
+    if (!fest && jetzt - geprueft > 200) {  // wechselt erst, wenn es kurz so bleibt: in einer Tür soll die Karte nicht flackern
+        geprueft = jetzt;
+        bool frei = false;
+        if (!g_decke && !gezaehlt(Karte, freiObenSicher(spieler, w, static_cast<int>(std::floor(g_blick.x)), fuss, static_cast<int>(std::floor(g_blick.z)), frei), jetzt)) return;
+        if (frei == g_draussen) anders = jetzt;
+        else if (jetzt - anders > 600) g_draussen = frei;
+    }
+    const int y = fest ? g_festY.load() : fuss + g_ebeneVersatz;
+    if (y != zuletzt) { zuletzt = y; seit = jetzt; }
+    if (y != g_ebeneY && (jetzt - seit > 300 || std::abs(y - g_ebeneY) > 2)) { g_ebeneY = y; gefragt.clear(); }
+    if (g_ebenen.empty() || gefragt.size() > 4000) gefragt.clear();
+    int bx = 0, bz = 0;
+    if (!naechstes(g_ebenen, gefragt, fest ? 12 : 7, jetzt, bx, bz, [](const Ebene& e) { return e.y != g_ebeneY; })) return;
+    static RohStueck r;
+    r.da = false;
+    gefragt[schluessel(bx, bz)] = jetzt;
+    if (!gezaehlt(Karte, stueckSicher(spieler, w, bx, bz, g_ebeneY, r), jetzt) || !r.da) return;
+    std::lock_guard s(g_sperre);
+    aufraeumen(g_ebenen, 700);
+    auto& z = g_ebenen[schluessel(bx, bz)];
+    std::memcpy(z.farbe, r.farbe, sizeof z.farbe); std::memcpy(z.hoehe, r.hoehe, sizeof z.hoehe);
+    z.zeit = jetzt; z.y = g_ebeneY;
+}
+// Höchstens ein Stück je Bild, damit das Spiel flüssig bleibt. Die Karten ändert nur dieser Faden, Lesen hier also ohne Sperre
 void karteLesen(void* spieler, const spiel::Wege& w, ULONGLONG jetzt) {
     static std::unordered_map<long long, ULONGLONG> gefragt;
     static ULONGLONG zuletzt = 0;  // manche Bilder fragen die Kamera mehrmals
@@ -498,36 +588,20 @@ void karteLesen(void* spieler, const spiel::Wege& w, ULONGLONG jetzt) {
     zuletzt = jetzt;
     if (weltkarte::ort(g_blick.welt, g_blick.dimension, g_blick.realm) || g_karteWelt != g_blick.welt || g_karteDimension != g_blick.dimension) {
         std::lock_guard s(g_sperre);
-        g_karte.clear(); gefragt.clear(); g_karteWelt = g_blick.welt; g_karteDimension = g_blick.dimension;
+        g_karte.clear(); g_ebenen.clear(); gefragt.clear(); g_karteWelt = g_blick.welt; g_karteDimension = g_blick.dimension;
     }
+    static int runde = 0;
+    if ((jetzt < g_ebeneBis || jetzt < g_festBis) && (g_decke || ++runde % 4)) { ebeneLesen(spieler, w, jetzt); return; }  // die Weltkarte braucht weiter die Oberfläche
     if (g_decke) return;  // Nether: von oben sieht man nur die Decke
-    const int mx = static_cast<int>(std::floor(g_blick.x)) >> 4, mz = static_cast<int>(std::floor(g_blick.z)) >> 4;
     if (gefragt.size() > 4000) gefragt.clear();
-    // Erst fehlende von innen nach außen, dann die ältesten. Was noch nicht geladen ist, wird höchstens jede Sekunde wieder gefragt
     int bx = 0, bz = 0;
-    double best = 1e18;
-    for (int z = -kRadius; z <= kRadius; ++z) for (int x = -kRadius; x <= kRadius; ++x) {
-        const int q = x * x + z * z;
-        if (q > kRadius * kRadius + 4) continue;
-        const long long k = schluessel(mx + x, mz + z);
-        const auto f = gefragt.find(k);
-        if (f != gefragt.end() && jetzt - f->second < 1000) continue;
-        const auto da = g_karte.find(k);
-        double wert = q;
-        if (da != g_karte.end()) {
-            const double alter = static_cast<double>(jetzt - da->second.zeit) / 1000;
-            if (alter < (q < 5 ? 2 : 15)) continue;
-            wert = 1000 + q - alter;
-        }
-        if (wert < best) { best = wert; bx = mx + x; bz = mz + z; }
-    }
-    if (best > 1e17) return;
+    if (!naechstes(g_karte, gefragt, kRadius, jetzt, bx, bz, [](const Stueck&) { return false; })) return;
     static RohStueck r;
     r.da = false;
     gefragt[schluessel(bx, bz)] = jetzt;
-    if (!gezaehlt(Karte, stueckSicher(spieler, w, bx, bz, r), jetzt) || !r.da) return;
+    if (!gezaehlt(Karte, stueckSicher(spieler, w, bx, bz, kOberflaeche, r), jetzt) || !r.da) return;
     std::lock_guard s(g_sperre);
-    if (g_karte.size() > 1500) std::erase_if(g_karte, [&](const auto& e) { const int x = static_cast<int>(e.first >> 32), z = static_cast<int>(static_cast<unsigned>(e.first)); return std::abs(x - mx) > 12 || std::abs(z - mz) > 12; });
+    aufraeumen(g_karte, 1500);
     auto& z = g_karte[schluessel(bx, bz)];
     std::memcpy(z.farbe, r.farbe, sizeof z.farbe); std::memcpy(z.hoehe, r.hoehe, sizeof z.hoehe);
     z.zeit = jetzt;
@@ -660,7 +734,7 @@ void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld) {
             Habe h;
             for (int i = 0; i < 4; ++i) h.ruestung[i] = ding(r.ruestung[i]);
             h.hand = ding(r.hand);
-            for (auto& d : r.inventar) if (d.anzahl) h.inventar.push_back(ding(d));
+            for (int i = 0; auto& d : r.inventar) { if (d.anzahl) { h.inventar.push_back(ding(d)); h.belegt |= 1ull << i; } ++i; }
             std::lock_guard s(g_sperre);
             g_habe = std::move(h); g_habeZeit = jetzt;
         }
@@ -685,6 +759,7 @@ void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld) {
 }
 
 namespace { bool frisch(ULONGLONG zeit) { return zeit && GetTickCount64() - zeit < 1000; } }
+bool haltbarkeit(const void* stapel, int& schaden, int& hoechstens) { RohDing r{}; if (!dingSicher(stapel, r)) return false; schaden = r.schaden; hoechstens = r.hoechstens; return true; }
 bool habe(Habe& aus) { wirf(Items); std::lock_guard s(g_sperre); if (!frisch(g_habeZeit)) return false; aus = g_habe; return true; }
 bool effekte(std::vector<Effekt>& aus) { wirf(Effekte); std::lock_guard s(g_sperre); if (!frisch(g_effekteZeit)) return false; aus = g_effekte; return true; }
 bool blick(Blick& aus) { wirf(Sicht); std::lock_guard s(g_sperre); if (!frisch(g_blickZeit)) return false; aus = g_blick; return true; }
@@ -696,14 +771,16 @@ bool spieler(std::vector<std::string>& aus) { wirf(Liste); std::lock_guard s(g_s
 bool karte(int x, int z, std::uint32_t* aus) {
     wirf(Karte);
     std::lock_guard s(g_sperre);
-    if (g_karte.empty() || g_decke) return false;
+    const bool ebene = GetTickCount64() < g_ebeneBis && (g_ebeneVersatz || !g_draussen);
+    if (ebene ? g_ebenen.empty() : g_karte.empty() || g_decke) return false;
+    auto bei = [&](int sx, int sz) -> const Stueck* { if (!ebene) return stueckBei(sx, sz); const auto f = g_ebenen.find(schluessel(sx, sz)); return f == g_ebenen.end() ? nullptr : &f->second; };
     constexpr int h = kKarte / 2;
     std::memset(aus, 0, sizeof *aus * kKarte * kKarte);
     for (int sz = (z - h) >> 4; sz <= (z + h - 1) >> 4; ++sz) for (int sx = (x - h) >> 4; sx <= (x + h - 1) >> 4; ++sx) {
-        const Stueck* t = stueckBei(sx, sz);
+        const Stueck* t = bei(sx, sz);
         if (!t) continue;
         std::uint32_t fertig[256];
-        backen(*t, stueckBei(sx, sz - 1), fertig);
+        backen(*t, bei(sx, sz - 1), fertig);
         for (int i = 0; i < 256; ++i) {
             const int px = sx * 16 + (i & 15) - x + h, pz = sz * 16 + (i >> 4) - z + h;
             if (px >= 0 && pz >= 0 && px < kKarte && pz < kKarte && fertig[i]) aus[pz * kKarte + px] = fertig[i];
@@ -711,6 +788,34 @@ bool karte(int x, int z, std::uint32_t* aus) {
     }
     return true;
 }
+bool ebene(int versatz) { g_ebeneVersatz = versatz; g_ebeneBis = GetTickCount64() + 500; return versatz || !g_draussen; }
+void ebeneFest(int y) { g_festY = y; g_festBis = GetTickCount64() + 500; }
+void ebeneBild(int x, int z, int n, int b, int h, std::uint32_t* aus) {
+    wirf(Karte);
+    std::lock_guard s(g_sperre);
+    const int x0 = (static_cast<int>(std::floor(static_cast<double>(x) / n)) - b / 2) * n, z0 = (static_cast<int>(std::floor(static_cast<double>(z) / n)) - h / 2) * n;
+    for (auto& [k, t] : g_ebenen) {
+        if (t.y != g_festY) continue;
+        const int sx = static_cast<int>(k >> 32) * 16, sz = static_cast<int>(static_cast<unsigned>(k)) * 16;
+        if (sx + 16 <= x0 || sz + 16 <= z0 || sx >= x0 + b * n || sz >= z0 + h * n) continue;
+        const auto nord = g_ebenen.find(schluessel(sx / 16, sz / 16 - 1));
+        std::uint32_t fertig[256];
+        backen(t, nord == g_ebenen.end() || nord->second.y != t.y ? nullptr : &nord->second, fertig);
+        for (int i = 0; i < 256; ++i) {
+            const int px = sx + (i & 15) - x0, pz = sz + (i >> 4) - z0;
+            if (px >= 0 && pz >= 0 && px % n == 0 && pz % n == 0 && px / n < b && pz / n < h) aus[static_cast<size_t>(pz / n) * static_cast<size_t>(b) + static_cast<size_t>(px / n)] = fertig[i] ? fertig[i] : 0xFF1F1E1Eu;
+        }
+    }
+}
+bool hoeheEbene(int x, int z, int& y) {
+    std::lock_guard s(g_sperre);
+    const auto t = g_ebenen.find(schluessel(x >> 4, z >> 4));
+    if (t == g_ebenen.end() || t->second.y != g_festY) return false;
+    const int h = t->second.hoehe[(z & 15) * 16 + (x & 15)];
+    y = h == kWand ? g_festY + 1 : h;
+    return true;
+}
+int ebeneHoehe() { return g_ebeneY; }
 bool hoehe(int x, int z, int& y) {
     std::lock_guard s(g_sperre);
     const Stueck* t = g_decke ? nullptr : stueckBei(x >> 4, z >> 4);

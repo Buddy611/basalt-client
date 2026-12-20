@@ -21,18 +21,10 @@
   "basalt_eimer_hell@crafting.basalt_eimer_bild": {
     "controls": [
       {
-        "hell": {
-          "type": "image",
-          "texture": "textures/ui/highlight_slot",
-          "size": [ 18, 18 ],
-          "layer": 2
-        }
-      },
-      {
         "bild": {
           "type": "image",
-          "texture": "textures/ui/basalt_eimer",
-          "size": [ 16, 16 ],
+          "texture": "textures/ui/basalt_eimer_hell",
+          "size": [ 18, 18 ],
           "layer": 1
         }
       },
@@ -40,7 +32,7 @@
         "hinweis@common.hover_text": {
           "layer": 30,
           "property_bag": {
-            "#hover_text": "Click: delete held item\nRight click: clear hotbar"
+            "#hover_text": "Click: delete held item\nRight click: clear hotbar\nShift + click: clear inventory"
           }
         }
       }

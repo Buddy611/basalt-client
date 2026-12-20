@@ -97,6 +97,9 @@ constexpr const char* kAnsicht =
 constexpr const char* kFigur =
     "80 B9 88 00 00 00 00 75 08 48 89 F1 E8 ?? ?? ?? ?? 48 8D 7E 08 48 89 F9 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 0F E8 ?? ?? ?? ?? 48 8B 08 48 8B 01 48 8B 40 28 "
     "FF 15 ?? ?? ?? ?? 48 85 C0 74 ?? 48 89 C7 48 8D 48 08 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8D 4E 50 C6 44 24 2F 00";
+// Handeln: ist die Stufe dieses Trades schon freigeschaltet? Vergleicht, dann trägt sie das Ergebnis unter dem Namen der Angabe ein.
+// Direkt hinter dem Muster steht die Sprungweite zur Funktion, die einträgt. Gefunden in 1.26.71.1
+constexpr const char* kHandelFrei = "44 39 F3 0F 9E 45 FF 48 8B 47 10 48 83 7F 18 10 72 03 48 8B 3F 48 89 7D E0 48 89 45 E8 48 8D 55 E0 4C 8D 45 FF 48 89 F1 E8";
 // Minecraft zeichnet seinen eigenen Rahmen: Spiel -> Level -> Treffer der Blickrichtung. Beide Stellen stehen in derselben Funktion
 constexpr const char* kZielLevel = "48 8B 01 48 8B 80 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 49 89 C7 48 8B 86 88 01 00 00";
 constexpr const char* kZiel = "49 8B 07 48 8B 80 ?? ?? ?? ?? 4C 89 F9 FF 15 ?? ?? ?? ?? 90 48 83 C0 ?? 45 84 E4 0F 95 44 24 20";
@@ -116,6 +119,9 @@ constexpr int kBlockNameFeld = 7;
 // Spieler -> Level -> Liste aller Spieler. Kommt mehrmals vor, alle Treffer müssen dasselbe ergeben
 constexpr const char* kListe = "48 8B 8E ?? ?? ?? ?? 48 8B 01 48 8B 80 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 4C 8B 70 08 4D 8B 3E EB";
 constexpr int kListeLevel = 3, kListePlatz = 13;
+// Text eines Items: Name, Verzauberungen … Direkt hinter dem Muster die Sprungweite zur Funktion, die eine Zeile anhängt. Platz in der Tabelle jeder Item-Art
+constexpr const char* kItemText = "48 83 7D C0 00 74 0D 48 8D 55 B0 48 89 F1 E8";
+constexpr int kItemTextPlatz = 53;
 // Hinweistext der Shulkerkiste: zählt auf, was darin ist
 constexpr const char* kKisteText = "4C 89 CE 48 89 D7 0F B6 45 70 88 44 24 20 E8 ?? ?? ?? ?? 48 8B 57 ?? 48 8D 7D B8 48 89 F9 E8";
 constexpr int kKisteZusatz = 22;

@@ -12,6 +12,7 @@
 #include "neustart.h"
 #include "overlay.h"
 #include "packs.h"
+#include "itemtext.h"
 #include "shulker.h"
 #include "spiel.h"
 #include "trims.h"
@@ -73,18 +74,20 @@ Modul g_module[]{
     {"worldmap", "World Map", "Everything you explored, with waypoints", atlas::globus, atlas::globus_klein, 0, false, false, true, true},
     {"notes", "Notes", "Write things down, pin them to your screen", atlas::notiz, atlas::notiz_klein, 560, false, true, true, false, 0, 9000},
     {"mousetweaks", "Mouse Tweaks", "Hold Shift and drag over slots to move items", atlas::zieher, atlas::zieher_klein, 0, false, false, true, true},
+    {"trades", "Locked Trades", "Buy locked villager trades, own worlds and Realms only", atlas::handel, atlas::handel_klein, 0, false, false, true, true},
+    {"durability", "Item Durability", "Shows how much is left when you point at a damaged item", atlas::panzer, atlas::panzer_klein, 0, false, false, true},
     {"sprint", "Toggle Sprint", "Press your sprint key once to keep sprinting", atlas::rennen, atlas::rennen_klein, 474, false, true, true},
     {"sneak", "Toggle Sneak", "Press your sneak key once to keep sneaking", atlas::schleichen, atlas::schleichen_klein, 516, false, true, true},
 };
-constexpr int kAnzahl = 28, kOrt = 3, kZoom = 4, kHell = 5, kUhr = 6, kKreuz = 7, kRuestung = 8, kZaehler = 9, kEffekte = 10, kWege = 11, kKarte = 12, kFrei = 13, kF3 = 14, kListe = 15, kUmriss = 16, kShulker = 17, kFlug = 18, kChunks = 19, kKaesten = 20, kVsync = 21, kEssen = 22, kWelt = 23, kNotiz = 24, kZieher = 25, kRennen = 26,
-              kAussehen = 28, kMenueTaste = 29, kBesatz = 30, kSicher = 31, kJava = 32, kSpielen = 33, kWerbung = 34, kUpdate = 35, kFeuer = 36, kSchild = 37, kHandel = 38, kEimer = 39, kWasser = 40, kLava = 41;
+constexpr int kAnzahl = 30, kOrt = 3, kZoom = 4, kHell = 5, kUhr = 6, kKreuz = 7, kRuestung = 8, kZaehler = 9, kEffekte = 10, kWege = 11, kKarte = 12, kFrei = 13, kF3 = 14, kListe = 15, kUmriss = 16, kShulker = 17, kFlug = 18, kChunks = 19, kKaesten = 20, kVsync = 21, kEssen = 22, kWelt = 23, kNotiz = 24, kZieher = 25, kTausch = 26, kHaltText = 27, kRennen = 28,
+              kAussehen = 30, kMenueTaste = 31, kBesatz = 32, kSicher = 33, kJava = 34, kSpielen = 35, kWerbung = 36, kUpdate = 37, kFeuer = 38, kSchild = 39, kHandel = 40, kEimer = 41, kWasser = 42, kLava = 43;
 static_assert(std::size(g_module) == kAnzahl);
 
 struct ZoomWerte { int taste = 'C', staerke = 4; bool halten = true, weich = true, ruhig = true; } g_zoom;
 struct OrtWerte { bool position = true, richtung = true, biom = true, komma = false, ohneOriginal = false; } g_ortWerte;
 int g_hellStaerke = 100;
 struct UhrWerte { bool zeit = true, lang = true, sekunden = false, spielzeit = true; } g_uhr;
-struct RuestungWerte { bool teil[4]{true, true, true, true}, hand = true, prozent = true, hoechstens = false, farbig = true, neben = true, feld = true; } g_ruestung;
+struct RuestungWerte { bool teil[4]{true, true, true, true}, hand = true, prozent = true, hoechstens = false, farbig = true, neben = true, feld = true, vollWeg = true, links = false; int wo = 0; } g_ruestung;  // vollWeg = keine Zahl bei 100 %, wo = Zahl beim Nebeneinander: 0 darüber, 1 links, 2 rechts, links = beim Untereinander
 constexpr struct { const char *id, *name; } kRuestungTeile[]{{"helm", "Helmet"}, {"brust", "Chestplate"}, {"beine", "Leggings"}, {"schuhe", "Boots"}};
 struct Gezaehlt { const char *id, *name; std::vector<const char*> items; bool standard; };
 const Gezaehlt kGezaehlt[]{
@@ -93,7 +96,7 @@ const Gezaehlt kGezaehlt[]{
 constexpr int kGezaehltZahl = 6;
 struct ZaehlerWerte { bool hand = true, null = false, an[kGezaehltZahl]{true, true, true, false, false, false}; } g_zaehler;
 struct WegeWerte { int taste = 'J', groesse = 100, weit = 0; bool name = true, entfernung = true; } g_wege;
-struct KartenWerte { bool rund = false, drehen = false, ort = true, punkte = true; int bloecke = 48; } g_karte;
+struct KartenWerte { bool rund = false, drehen = false, ort = true, punkte = true; int bloecke = 48; bool ebene = false; int versatz = 0, hoeher = VK_PRIOR, tiefer = VK_NEXT; } g_karte;
 struct FreiWerte { int taste = 'V'; bool halten = true; } g_frei;
 struct F3Werte { int taste = VK_F3, groesse = 100; bool allein = true; } g_f3;  // allein = die anderen Anzeigen solange ausblenden
 struct ListeWerte { int taste = VK_TAB, groesse = 100; bool zahl = true; } g_liste;
@@ -107,7 +110,8 @@ float guiGroesse(float b, float h) { return std::max(1.f, std::min(std::floor(b 
 struct WeltWerte { int taste = 'M'; bool punkte = true; } g_weltWerte;
 int g_notizTaste = 'N';
 trims::Stueck g_besatz[4];
-struct FlugWerte { int taste = 'G', tempo = 10, weite = 48; } g_flug;
+struct FlugWerte { int taste = 'G', tempo = 10, weite = 48; bool durch = false, selbst = true; } g_flug;  // durch = auf Servern mit [freecam] durch Blöcke. weite gilt nur auf Servern ohne [freecam]
+bool g_flugDurch = false, g_flugWeit = false;  // gelten für den laufenden Flug: durch Blöcke, ohne Grenze
 bool g_flugAn = false, g_flugHinweis = false;  // Hinweis schon einmal gezeigt?
 bool g_freiAn = false, g_f3An = false, g_listeAn = false;
 ULONGLONG g_spielStart = 0;
@@ -173,6 +177,8 @@ std::vector<Punkt> g_punkte;
 json::Wert g_alleWege = json::Wert::neuesObjekt();
 std::string g_wegWelt;
 bool g_wegDa = false;   // schon in einer Welt gewesen
+bool g_punktOrt = false, g_punktNeu = false;  // getippt wird der Ort statt des Namens, der Punkt ist gerade erst entstanden
+int g_wkPunkt = -1;     // auf der Weltkarte angeklickter Waypoint
 int g_punktName = -1;   // Waypoint, dessen Name gerade getippt wird
 
 // Notizen gelten überall, nicht je Welt
@@ -278,6 +284,9 @@ void merken() {
     ru["farbig"] = json::Wert(g_ruestung.farbig);
     ru["neben"] = json::Wert(g_ruestung.neben);
     ru["feld"] = json::Wert(g_ruestung.feld);
+    ru["vollWeg"] = json::Wert(g_ruestung.vollWeg);
+    ru["links"] = json::Wert(g_ruestung.links);
+    ru["wo"] = json::Wert(static_cast<double>(g_ruestung.wo));
     auto& n = g_einst["teile"]["itemcounter"];
     n["hand"] = json::Wert(g_zaehler.hand);
     n["null"] = json::Wert(g_zaehler.null);
@@ -294,10 +303,16 @@ void merken() {
     mk["ort"] = json::Wert(g_karte.ort);
     mk["punkte"] = json::Wert(g_karte.punkte);
     mk["bloecke"] = json::Wert(g_karte.bloecke);
+    mk["ebene"] = json::Wert(g_karte.ebene);
+    mk["versatz"] = json::Wert(g_karte.versatz);
+    mk["hoeher"] = json::Wert(g_karte.hoeher);
+    mk["tiefer"] = json::Wert(g_karte.tiefer);
     auto& fl = g_einst["teile"]["freecam"];
     fl["flugtaste"] = json::Wert(g_flug.taste);
     fl["tempo"] = json::Wert(g_flug.tempo);
     fl["weite"] = json::Wert(g_flug.weite);
+    fl["durch"] = json::Wert(g_flug.durch);
+    fl["selbst"] = json::Wert(g_flug.selbst);
     fl["hinweis"] = json::Wert(g_flugHinweis);
     auto& fr = g_einst["teile"]["freelook"];
     fr["blicktaste"] = json::Wert(g_frei.taste);
@@ -586,14 +601,14 @@ void wegeSpeichern() {
 // Andere Welt betreten: ihre Punkte holen
 void wegeWelt(const welt::Blick& b) {
     if (g_wegDa && b.welt == g_wegWelt) return;
-    g_wegDa = true; g_wegWelt = b.welt; g_punktName = -1;
+    g_wegDa = true; g_wegWelt = b.welt; g_punktName = -1; g_wkPunkt = -1;
     g_punkte.clear();
     const json::Wert *w = g_alleWege.finde("welten"), *l = w ? w->finde(g_wegWelt) : nullptr;
     if (l) for (auto& e : l->liste)
         g_punkte.push_back({e.text("name", "Waypoint"), e.zahl("x"), e.zahl("y"), e.zahl("z"), std::clamp(e.zahl("dimension"), 0, 2), static_cast<unsigned>(e.zahl("farbe", 0xFFFFFF)) & 0xFFFFFF, e.wahr("an", true)});
 }
 constexpr unsigned kPunktFarben[]{0xEF4444, 0x4F8EFF, 0x10B981, 0xFFD84A, 0xEC4899, 0x00B9E8, 0xF97316, 0x9C5FFF, 0xFFFFFF};
-bool punktHinzu(const int* wo = nullptr) {  // ohne Angabe dort, wo man steht
+bool punktHinzu(const int* wo = nullptr, bool still = false) {  // ohne Angabe dort, wo man steht
     welt::Blick b;
     std::string grund;
     bool da = false;
@@ -606,17 +621,50 @@ bool punktHinzu(const int* wo = nullptr) {  // ohne Angabe dort, wo man steht
     q.dimension = b.dimension; q.farbe = kPunktFarben[g_punkte.size() % std::size(kPunktFarben)];
     g_punkte.insert(g_punkte.begin(), q);
     wegeSpeichern();
-    melde(q.name, "Saved at " + std::to_string(q.x) + " " + std::to_string(q.y) + " " + std::to_string(q.z), &atlas::fahne_klein);
+    if (!still) melde(q.name, "Saved at " + std::to_string(q.x) + " " + std::to_string(q.y) + " " + std::to_string(q.z), &atlas::fahne_klein);
     return true;
 }
 bool tippt() { return g_name >= 0 || g_punktName >= 0; }
-void punktUmbenennen(int i) { g_punktName = i; g_nameNeu = g_punkte[static_cast<size_t>(i)].name; g_nameGanz = true; }
+void punktUmbenennen(int i) { g_punktName = i; g_punktOrt = g_punktNeu = false; g_nameNeu = g_punkte[static_cast<size_t>(i)].name; g_nameGanz = true; }
+std::string punktOrtText(const Punkt& q) { return std::to_string(q.x) + " " + std::to_string(q.y) + " " + std::to_string(q.z); }
+void punktOrtTippen(int i, bool neu) { g_punktName = i; g_punktOrt = true; g_punktNeu = neu; g_nameNeu = punktOrtText(g_punkte[static_cast<size_t>(i)]); g_nameGanz = true; }
+// „X Y Z“ oder „X Z“, auch mit Kommas
+bool ortLesen(std::string s, Punkt& q) {
+    for (char& c : s) if (c == ',' || c == ';' || c == '/') c = ' ';
+    int a[3]{}, n = 0;
+    for (const char* z = s.c_str();;) {
+        while (*z == ' ') ++z;
+        if (!*z) break;
+        char* ende = nullptr;
+        const long wert = std::strtol(z, &ende, 10);
+        if (ende == z || n == 3) return false;
+        a[n++] = static_cast<int>(std::clamp(wert, -99999999L, 99999999L)); z = ende;
+    }
+    if (n < 2) return false;
+    const int y = n == 3 ? a[1] : q.y, z = n == 3 ? a[2] : a[1];
+    if (std::abs(a[0]) > 30000000 || std::abs(z) > 30000000 || std::abs(y) > 1000) return false;
+    q.x = a[0]; q.y = y; q.z = z;
+    return true;
+}
 void punktNameFertig(bool nehmen) {
     if (g_punktName < 0) return;
+    const int i = std::exchange(g_punktName, -1);
     while (!g_nameNeu.empty() && g_nameNeu.back() == ' ') g_nameNeu.pop_back();
-    auto& q = g_punkte[static_cast<size_t>(g_punktName)];
-    if (nehmen && !g_nameNeu.empty() && q.name != g_nameNeu) { q.name = g_nameNeu; wegeSpeichern(); }
-    g_punktName = -1;
+    auto& q = g_punkte[static_cast<size_t>(i)];
+    if (!g_punktOrt) { if (nehmen && !g_nameNeu.empty() && q.name != g_nameNeu) { q.name = g_nameNeu; wegeSpeichern(); } return; }
+    const bool gut = nehmen && ortLesen(g_nameNeu, q);
+    if (gut) wegeSpeichern();
+    else if (nehmen) melde("Waypoints", "Type X Y Z, like 100 64 -200", &atlas::fahne_klein);
+    if (g_punktNeu && gut) melde(q.name, "Saved at " + punktOrtText(q), &atlas::fahne_klein);
+    if (g_punktNeu && !gut) { g_punkte.erase(g_punkte.begin() + i); wegeSpeichern(); }
+    g_punktNeu = false;
+}
+// Beendet das Tippen und sagt, wo Punkt i danach steht: ein neuer ohne gültigen Ort verschwindet wieder
+int punktFertigUnd(int i) {
+    const int getippt = g_punktName;
+    const size_t vorher = g_punkte.size();
+    punktNameFertig(true);
+    return g_punkte.size() == vorher ? i : i == getippt ? -1 : i > getippt ? i - 1 : i;
 }
 std::wstring notizDatei() { return dateien::datenOrdner() + L"\\notes.json"; }
 void notizenLaden() {
@@ -823,7 +871,7 @@ void hudRuestung(Leinwand& l, Modul& q, bool bearbeiten) {
         if (d.hoechstens > 0) {
             const int uebrig = std::clamp(d.hoechstens - d.schaden, 0, d.hoechstens);
             n.rest = static_cast<float>(uebrig) / static_cast<float>(d.hoechstens);
-            n.t = g_ruestung.prozent ? std::to_string(static_cast<int>(std::floor(std::max(n.rest * 100, uebrig ? 1.f : 0.f)))) + "%" : std::to_string(uebrig) + (g_ruestung.hoechstens ? "/" + std::to_string(d.hoechstens) : "");
+            if (uebrig < d.hoechstens || !g_ruestung.vollWeg) n.t = g_ruestung.prozent ? std::to_string(static_cast<int>(std::floor(std::max(n.rest * 100, uebrig ? 1.f : 0.f)))) + "%" : std::to_string(uebrig) + (g_ruestung.hoechstens ? "/" + std::to_string(d.hoechstens) : "");
         } else if (d.anzahl > 1) n.t = "x" + std::to_string(d.anzahl);
         z.push_back(std::move(n));
     };
@@ -834,15 +882,24 @@ void hudRuestung(Leinwand& l, Modul& q, bool bearbeiten) {
     if (z.empty()) { if (bearbeiten) hudText(l, q, "Armor", ""); return; }
     float breit = 0;
     for (auto& e : z) breit = std::max(breit, l.breite(e.t, false, 2));
-    const bool feld = g_ruestung.feld, neben = g_ruestung.neben;
-    const float zahl = static_cast<float>(z.size()), kb = neben ? std::max(kFach, breit + 4) : kFach, oben = neben ? feld ? 24.f : 28.f : 0.f, pad = feld ? 0.f : 4.f;
-    const float b = neben ? kb * zahl + 2 * pad : kFach + (breit > 0 ? breit + 18 : 0), hoch = neben ? oben + kFach : kFach * zahl;
+    const bool feld = g_ruestung.feld, neben = g_ruestung.neben, seitlich = neben && g_ruestung.wo, links = neben ? g_ruestung.wo == 1 : g_ruestung.links;
+    if (!neben && links && g_ruestung.vollWeg && g_ruestung.prozent) breit = std::max(breit, l.breite("99%", false, 2));  // sonst springen die Felder, sobald die erste Zahl kommt
+    const float zahl = static_cast<float>(z.size()), kb = neben && !seitlich ? std::max(kFach, breit + 4) : kFach, oben = neben && !seitlich ? feld ? 24.f : 28.f : 0.f, pad = feld || seitlich ? 0.f : 4.f;
+    const float spalte = !neben && links && breit > 0 ? breit + 18 : 0;  // Platz für die Zahlen links vom Untereinander
+    auto weit = [&](const Zeile& e) { return kFach + (e.t.empty() ? 0.f : l.breite(e.t, false, 2) + 12); };
+    float b = neben ? kb * zahl + 2 * pad : kFach + (breit > 0 ? breit + 18 : 0);
+    if (seitlich) { b = 4 * (zahl - 1); for (auto& e : z) b += weit(e); }
+    const float hoch = neben ? oben + kFach : kFach * zahl;
     if (feld) { q.b = b; q.h = hoch; } else kasten(l, q, b, hoch);
-    if (feld) l.flaeche({0, oben, neben ? b : kFach, neben ? kFach : hoch}, kFachRahmen, kPlatteRand, 2, 5);
+    if (feld && !seitlich) l.flaeche({spalte, oben, neben ? b : kFach, neben ? kFach : hoch}, kFachRahmen, kPlatteRand, 2, 5);
+    float x = 0;
     for (size_t i = 0; i < z.size(); ++i) {
         const auto& e = z[i];
-        const Rechteck r{neben ? pad + kb * static_cast<float>(i) : 0, neben ? oben : kFach * static_cast<float>(i), kb, kFach};
+        const float tb = l.breite(e.t, false, 2);
+        Rechteck r{neben ? pad + kb * static_cast<float>(i) : spalte, neben ? oben : kFach * static_cast<float>(i), kb, kFach};
+        if (seitlich) { r.x = x + (links ? weit(e) - kFach : 0); x += weit(e) + 4; }
         if (feld) {
+            if (seitlich) l.flaeche(r, kFachRahmen, kPlatteRand, 2, 5);
             const Rechteck in{r.x + 4, r.y + 4, r.b - 8, r.h - 8};
             l.flaeche(in, kFachInnen);
             l.flaeche({in.x, in.y, in.b, 2}, kTiefDunkel); l.flaeche({in.x, in.y, 2, in.h}, kTiefDunkel);
@@ -852,8 +909,8 @@ void hudRuestung(Leinwand& l, Modul& q, bool bearbeiten) {
         const Farbe rest = e.rest > .5f ? kVoll : e.rest > .25f ? kHalb : e.rest > .1f ? kWenig : kLeer;
         if (e.balken) { l.flaeche({bx, r.y + 38, 32, 4}, grau(0, .9f)); l.flaeche({bx, r.y + 38, std::max(2.f, std::round(16 * e.rest) * 2), 2}, rest); }
         const Farbe f = g_ruestung.farbig && e.balken ? rest : hex(q.s.farbe);
-        if (neben) mitte(l, e.t, {r.x, oben - 22, r.b, 20}, false, 2, f, q.s.schatten);
-        else l.text(e.t, kFach + 8, r.y + 31, false, 2, f, q.s.schatten);
+        if (neben && !seitlich) mitte(l, e.t, {r.x, oben - 22, r.b, 20}, false, 2, f, q.s.schatten);
+        else l.text(e.t, std::round(links ? r.x - 8 - tb : r.x + kFach + 8), r.y + 31, false, 2, f, q.s.schatten);
     }
 }
 void hudZaehler(Leinwand& l, Modul& q, bool bearbeiten) {
@@ -899,11 +956,27 @@ void hudEffekte(Leinwand& l, Modul& q, bool bearbeiten) {
 }
 
 // ---------- Minimap ----------
+// Unter Dächern und in der Erde zeigt die Karte mehr, als man sieht. Auf fremden Servern entscheidet deshalb der Besitzer
+struct Erlaubnis { bool name, eigen, realm, frei; };
+Erlaubnis erlaubnis(const welt::Blick& b, const char* wort);
+bool ebeneErlaubt(const welt::Blick& b) {
+    static std::string welt = "\n";
+    static ULONGLONG zeit = 0, seit = 0;
+    static bool frei = false, gesagt = false;
+    const ULONGLONG jetzt = GetTickCount64();
+    const bool neu = welt != b.welt;
+    if (neu) { welt = b.welt; seit = jetzt; gesagt = false; }
+    if (neu || jetzt - zeit > (frei ? 10000u : 2000u)) { zeit = jetzt; frei = erlaubnis(b, "[minimap]").frei; }
+    if (!frei && !gesagt && jetzt - seit > 5000) { gesagt = true; melde("Map shows the surface", "Height needs [minimap] in name", &atlas::globus_klein); }
+    return frei;
+}
 void hudKarte(Leinwand& l, Modul& q, bool bearbeiten) {
     welt::Blick b;
     const bool da = welt::blick(b);
     if (!da && !bearbeiten) return;
     if (da) wegeWelt(b);
+    const bool ebene = da && g_karte.ebene && ebeneErlaubt(b);
+    if (ebene && g_szene != Szene::Karte) welt::ebene(g_karte.versatz);  // die Weltkarte fragt selbst nach einer Höhe
     q.b = kKartenKante; q.h = kKartenKante + (g_karte.ort ? 26 : 0);
     const Rechteck r{0, 0, kKartenKante, kKartenKante};
     const float ecken = g_karte.rund ? kKartenKante / 2 : static_cast<float>(q.s.ecken), mitteK = kKartenKante / 2;
@@ -928,7 +1001,7 @@ void hudKarte(Leinwand& l, Modul& q, bool bearbeiten) {
         l.kartenbild(r, (b.x - static_cast<float>(mx)) / g + .5f, (b.z - static_cast<float>(mz)) / g + .5f, radius / g, dreh, kKarteLeer, kPlatteRand, 3, ecken);
     } else {
         l.flaeche(r, kKarteLeer, kPlatteRand, 3, ecken);
-        mitte(l, !da ? "Minimap" : b.dimension == 1 ? "No map here" : "Loading...", {0, 40, kKartenKante, 20}, false, 2, kNeben);
+        mitte(l, !da ? "Minimap" : b.dimension == 1 && !ebene ? "No map here" : "Loading...", {0, 40, kKartenKante, 20}, false, 2, kNeben);
     }
     const float c = std::cos(dreh), s = std::sin(dreh), pro = mitteK / radius, rand = mitteK - 9;
     auto setze = [&](float dx, float dz, bool klemmen, auto&& male) {
@@ -941,6 +1014,13 @@ void hudKarte(Leinwand& l, Modul& q, bool bearbeiten) {
     if (da && g_karte.punkte && zustand(g_module[kWege]) == Zustand::An) for (auto& p : g_punkte) if (p.an && p.dimension == b.dimension)
         setze(static_cast<float>(p.x) + .5f - b.x, static_cast<float>(p.z) + .5f - b.z, true, [&](float x, float y) { l.flaeche({x - 5, y - 5, 10, 10}, hex(p.farbe), grau(0, .9f), 2); });
     l.pfeil({mitteK - 8, mitteK - 8, 16, 16}, winkel - dreh, kWeiss, grau(0, .9f));
+    if (ebene && g_karte.versatz) {
+        char h[32];
+        std::snprintf(h, sizeof h, "Y %d (%+d)", welt::ebeneHoehe(), g_karte.versatz);
+        const Rechteck u{std::round(mitteK - l.breite(h, true, 1) / 2 - 5), kKartenKante - 30, l.breite(h, true, 1) + 10, 17};
+        l.flaeche(u, grau(0, .6f));
+        mitte(l, h, u, true, 1, kWeiss);
+    }
     if (!g_karte.ort) return;
     char t[48];
     std::snprintf(t, sizeof t, "%d %d %d", static_cast<int>(std::floor(b.x)), static_cast<int>(std::floor(b.y - 1.61f)), static_cast<int>(std::floor(b.z)));
@@ -1104,7 +1184,6 @@ void chunksMalen(Leinwand& l, float B, float H) {
 }
 // ---------- Hitboxes ----------
 // Wer dort steht, sieht man auch so: Kästen hinter Blöcken und von Unsichtbaren gibt es nicht. Auf fremden Servern entscheidet trotzdem der Besitzer
-struct Erlaubnis { bool name, eigen, realm, frei; };
 Erlaubnis erlaubnis(const welt::Blick& b, const char* wort) {
     std::string n = b.welt;
     for (char& c : n) if (c >= 'A' && c <= 'Z') c += 32;
@@ -1128,6 +1207,24 @@ bool kaestenErlaubt(const welt::Blick& b) {
     }
     if (!frei && !gesagt && jetzt - seit > 4000) { gesagt = true; melde("Hitboxes locked", "Needs [hitboxes] in name", &atlas::kasten_klein); }
     return frei;
+}
+// ---------- Locked Trades ----------
+// Dieselbe Regel wie oben, der Name der Welt braucht [trades]. Anderswo gilt Minecrafts Sperre
+void tausch() {
+    static std::string welt = "\n";
+    static ULONGLONG zeit = 0;
+    static bool frei = false;
+    welt::Blick b;
+    if (!g_aus.handel || !welt::blick(b)) { spiel::handelFrei(false); return; }
+    const ULONGLONG jetzt = GetTickCount64();
+    const bool neu = welt != b.welt;
+    if (neu || jetzt - zeit > 2000) {
+        zeit = jetzt; welt = b.welt;
+        const auto e = erlaubnis(b, "[trades]");
+        if (neu || e.frei != frei) dateien::log(dateien::datenOrdner(), std::string("Locked Trades ") + (e.frei ? "erlaubt" : "gesperrt") + ": Welt \"" + b.welt + "\", eigene Welt " + (e.eigen ? "ja" : "nein") + ", Realm " + (e.realm ? "ja" : "nein"));
+        frei = e.frei;
+    }
+    spiel::handelFrei(frei);
 }
 void kaestenMalen(Leinwand& l, float B, float H) {
     welt::Blick b;
@@ -1500,9 +1597,75 @@ void editor(Leinwand& l, float B, float H) {
     if (knopf(l, "Done", {mx - 131, y + 30, 262, 46})) geheZu(Seite::Alle);
 }
 
+// ---------- Trash Slot: ganzes Inventar leeren ----------
+// Minecraft hat dafür keine eigene Aktion. Umschalt + Klick auf das Löschfeld legt deshalb jeden Stapel einzeln hinein, wie von Hand mit der Maus
+struct Leeren {
+    bool an = false, sicher = false;   // sicher = das erste Feld ist wirklich leer geworden, die Felder liegen also da, wo wir denken
+    int schritt = 0, mal = 0, zx = 0, zy = 0;
+    float gui = 1, mx = 0, my = 0, links = 0;
+    size_t nr = 0;
+    ULONGLONG zeit = 0;
+    std::vector<int> felder;
+} g_leeren;
+constexpr ULONGLONG kLeerTakt = 40;    // ms je Schritt: hin, drücken, loslassen
+void leerenEnde(const char* text, const char* warum) {
+    if (g_leeren.schritt % 3 == 2) eingabe::druecken(false);
+    g_leeren = {};
+    melde("Trash Slot", text, &atlas::eimer_klein);
+    dateien::log(dateien::datenOrdner(), std::string("Inventar leeren: ") + warum);
+}
+void leerenStart(float x, float y, float b, float h) {
+    const float gui = guiGroesse(b, h);
+    if (g_leeren.an || g_serverSicher || std::abs(x - (b / 2 + 180 * gui)) > 16 * gui || std::abs(y - (h / 2 + 68 * gui)) > 16 * gui) return;
+    g_leeren = {};
+    g_leeren.an = true; g_leeren.gui = gui; g_leeren.mx = b / 2; g_leeren.my = h / 2; g_leeren.zeit = GetTickCount64() + 500;
+    melde("Trash Slot", "Clearing, move the mouse to stop", &atlas::eimer_klein);
+}
+void leeren(float x, float y) {  // jedes Bild
+    auto& q = g_leeren;
+    if (!q.an) return;
+    if (!eingabe::imSpielmenue() || !eingabe::vorn() || eingabe::unten(VK_ESCAPE)) { leerenEnde("Stopped", "Inventar zu"); return; }
+    const ULONGLONG jetzt = GetTickCount64();
+    if (jetzt < q.zeit) return;
+    if (eingabe::unten(VK_LSHIFT) || eingabe::unten(VK_RSHIFT)) { q.zeit = jetzt + 100; return; }  // sonst wären es Umschalt-Klicks
+    if (q.schritt && (std::abs(x - static_cast<float>(q.zx)) > 10 || std::abs(y - static_cast<float>(q.zy)) > 10)) { leerenEnde("Stopped", "Maus bewegt"); return; }
+    auto voll = [&](std::vector<int>& f) {
+        welt::Habe h;
+        f.clear();
+        if (!welt::habe(h)) return false;
+        for (int i = 0; i < 36; ++i) if (h.belegt >> i & 1) f.push_back(i);
+        return true;
+    };
+    auto hin = [&](float gx, float gy) { q.zx = static_cast<int>(q.mx + gx * q.gui); q.zy = static_cast<int>(q.my + gy * q.gui); eingabe::zeigerAuf(q.zx, q.zy); };
+    if (q.nr >= q.felder.size()) {  // Anfang oder eine Runde fertig: nachsehen, was noch da ist
+        if (!voll(q.felder)) { leerenEnde("Could not read your inventory", "Inventar nicht lesbar"); return; }
+        if (q.felder.empty()) { leerenEnde("Inventory is empty", "fertig"); return; }
+        if (q.mal++ == 3) { leerenEnde("Some items are left", "Rest bleibt liegen"); return; }
+        q.nr = 0; q.schritt = 0;
+    }
+    const int feld = q.felder[q.nr];
+    q.zeit = jetzt + kLeerTakt;
+    switch (q.schritt++) {
+        case 0: hin(3 + 18 * static_cast<float>(feld % 9) + q.links, feld < 9 ? 69 : 12 + 18 * static_cast<float>(feld / 9 - 1)); break;
+        case 3: hin(180, 68); break;
+        case 1: case 4: eingabe::druecken(true); break;
+        case 2: eingabe::druecken(false); break;
+        case 5: eingabe::druecken(false); if (!q.sicher) q.zeit = jetzt + 700; break;
+        default:
+            q.schritt = 0; q.zeit = jetzt;
+            if (!q.sicher) {
+                std::vector<int> f;
+                if (voll(f) && std::find(f.begin(), f.end(), feld) == f.end()) q.sicher = true;
+                else if (q.links == 0) { q.links = -75; return; }  // Ansicht ohne Rezeptbuch: das Inventar steht weiter links
+                else { leerenEnde("Open the normal inventory view", "Felder nicht gefunden"); return; }
+            }
+            ++q.nr;
+    }
+}
+
 // ---------- Mod-Menü ----------
 void karte(Leinwand& l, Rechteck r, const Bild& b, const std::string& name, const std::string& text, Zustand z, int nr) {
-    const bool schalter = nr >= kSicher;  // ohne eigene Einstellungen
+    const bool schalter = nr >= kSicher, mitMehr = !schalter || nr == kHandel;  // Schalter haben keine eigenen Einstellungen, außer Trade Preview
     const bool an = z == Zustand::An, u = ueber(r), neu = nr < kAussehen && g_module[nr].neu;
     l.platte(r, an ? akz(kKarteAn) : kKarteAus, u, !an, ecken());  // an = erhaben, aus = eingedrückt
     const Farbe f = mitDeck(kText, an ? 1 : kInhaltAus);
@@ -1512,9 +1675,10 @@ void karte(Leinwand& l, Rechteck r, const Bild& b, const std::string& name, cons
     l.text(name, r.x + 80, r.y + 41, true, 2, f);
     absatz(l, text, r.x + 80, r.y + 66, 286, 2, f);
     const Rechteck mehr{r.x + r.b - 46, r.y + 36, 34, 40};
-    if (!schalter && ueber(mehr)) l.flaeche(mehr, akz(.4f));
-    if (!schalter) for (float i = 0; i < 3; ++i) l.flaeche({mehr.x + 7 + i * 8, mehr.y + 18, 4, 4}, f);
-    if (schalter) {
+    if (mitMehr && ueber(mehr)) l.flaeche(mehr, akz(.4f));
+    if (mitMehr) for (float i = 0; i < 3; ++i) l.flaeche({mehr.x + 7 + i * 8, mehr.y + 18, 4, 4}, f);
+    if (nr == kHandel && (klick(mehr) || rechts(r))) oeffne(nr);
+    else if (schalter) {
         if (!klick(r) && !rechts(r)) return;
         if (nr == kJava) javaUi();
         else if (nr == kSpielen && g_spielen && !defektGrund("playscreen").empty()) spielenNeu();
@@ -1551,7 +1715,7 @@ float karten(Leinwand& l, float x, float y) {
     };
     const Seite seite = g_seite;
     if (seite != Seite::Client || !s.empty())
-        for (int i = 0; i < kAnzahl; ++i) if (seite != Seite::Hud || g_module[i].hud || i == kKreuz || (i >= kWege && i <= kKaesten) || !s.empty()) {
+        for (int i = 0; i < kAnzahl; ++i) if (i != kTausch && (seite != Seite::Hud || g_module[i].hud || i == kKreuz || (i >= kWege && i <= kKaesten) || !s.empty())) {  // Locked Trades steht bei Trade Preview
             const std::string g = defektGrund(g_module[i].id);
             eine(g_module[i].gross, g_module[i].name, !g.empty() ? "Click to try again: " + g : i >= kRennen && !g_umschalter[i - kRennen].grund.empty() ? g_umschalter[i - kRennen].grund : g_module[i].text, zustand(g_module[i]), i);
         }
@@ -1727,46 +1891,64 @@ struct Zeilen {
     }
 };
 
-// Liste der Waypoints dieser Welt: Farbe, Name (Klick = umbenennen), sichtbar, löschen
+// Zeile eines Waypoints: Farbe, Name, Dimension und Ort (Klick = ändern), sichtbar, löschen
+struct PunktKlick { int name = -1, ort = -1, weg = -1; };
+void punktZeile(Leinwand& l, Rechteck r, int i, PunktKlick& k) {
+    static const char* const kDimension[]{"Overworld", "Nether", "End"};
+    auto& q = g_punkte[static_cast<size_t>(i)];
+    const bool name = g_punktName == i && !g_punktOrt, ort = g_punktName == i && g_punktOrt;
+    l.platte(r, q.an ? akz(kKarteAn) : kKarteAus, ueber(r), !q.an, ecken());
+    const Rechteck farbe{r.x + 12, r.y + 12, 30, 30}, nr{r.x + 54, r.y + 8, 250, 38}, dr{r.x + 314, r.y + 5, 110, 19}, orr{r.x + 314, r.y + 25, 212, 24}, sicht{r.x + r.b - 250, r.y + 9, 110, 36}, loeschen{r.x + r.b - 130, r.y + 9, 118, 36};
+    l.flaeche(farbe, hex(q.farbe), ueber(farbe) ? kWeiss : grau(0, .6f), 2);
+    const Farbe f = mitDeck(kText, q.an ? 1 : kInhaltAus);
+    auto feld = [&](const Rechteck& z, bool schreibt, const std::string& fertig, bool dick, float gross, Farbe ton) {
+        if (schreibt || ueber(z)) l.platte(z, kGrube, true, true);
+        const std::string& wort = schreibt ? g_nameNeu : fertig;
+        if (schreibt && g_nameGanz) l.flaeche({z.x + 7, z.y + z.h / 2 - 5 * gross - 1, l.breite(wort, dick, gross) + 2, 11 * gross}, akz(.9f));
+        l.text(schreibt && !g_nameGanz && GetTickCount64() / 500 % 2 ? wort + "_" : wort, z.x + 8, z.y + z.h / 2 + 3 * gross, dick, gross, ton);
+    };
+    feld(nr, name, q.name, false, 2, f);
+    feld(dr, false, kDimension[q.dimension], true, 1, f);
+    const std::string stelle = punktOrtText(q);
+    feld(orr, ort, stelle, false, l.breite(ort ? g_nameNeu + "_" : stelle, false, 2) > orr.b - 12 ? 1.f : 2.f, ort ? kText : mitDeck(kNeben, f.a));
+    if (klick(farbe)) {
+        size_t n = 0;
+        while (n < std::size(kPunktFarben) && kPunktFarben[n] != q.farbe) ++n;
+        q.farbe = kPunktFarben[(n + 1) % std::size(kPunktFarben)];
+        wegeSpeichern();
+    }
+    if (klick(dr)) { q.dimension = (q.dimension + 1) % 3; wegeSpeichern(); }
+    if (klick(nr)) { if (name) g_nameGanz = false; else k.name = i; }
+    if (klick(orr)) { if (ort) g_nameGanz = false; else k.ort = i; }
+    if (knopf(l, q.an ? "Hide" : "Show", sicht)) { q.an = !q.an; wegeSpeichern(); }
+    if (knopf(l, gefragt(300 + i) ? "Sure?" : "Delete", loeschen) && sicher(300 + i)) k.weg = i;
+}
+// Erst nach dem Zeichnen, denn dabei kann ein Punkt verschwinden
+void punktAusfuehren(const PunktKlick& k) {
+    if (k.name >= 0) { if (const int i = punktFertigUnd(k.name); i >= 0) punktUmbenennen(i); }
+    if (k.ort >= 0) { if (const int i = punktFertigUnd(k.ort); i >= 0) punktOrtTippen(i, false); }
+    if (k.weg >= 0) if (const int i = punktFertigUnd(k.weg); i >= 0) { g_punkte.erase(g_punkte.begin() + i); wegeSpeichern(); }
+}
+// Liste der Waypoints dieser Welt
 float wegeListe(Leinwand& l, float x, float y, float b) {
     const float von = y;
     y += 14;
     l.flaeche({x, y, b - 18, 2}, akz(.6f));
     y += 14;
-    if (knopf(l, "Add Waypoint Here", {x, y, 280, 42}) && punktHinzu()) { punktUmbenennen(0); y += 56; return y - von; }
-    const std::string wo = !g_wegDa ? "Join a world to see its waypoints" : kuerzen("World: " + (g_wegWelt.empty() ? std::string("unnamed") : g_wegWelt), 44);
-    l.text(wo, x + 298, y + 28, false, 2, kNeben);
+    if (knopf(l, "Add Waypoint Here", {x, y, 280, 42})) { punktNameFertig(true); if (punktHinzu()) { punktUmbenennen(0); return y + 84 - von; } }
+    if (knopf(l, "Add at Coordinates", {x + 292, y, 290, 42})) { punktNameFertig(true); if (punktHinzu(nullptr, true)) { punktOrtTippen(0, true); return y + 84 - von; } }
     y += 56;
-    if (g_wegDa && g_punkte.empty()) l.text("No waypoints in this world yet", x + 12, y + 24, false, 2, kNeben);
-    int weg = -1;
-    static const char* const kDimension[]{"Overworld", "Nether", "End"};
+    const std::string wo = !g_wegDa ? "Join a world to see its waypoints" : g_punkte.empty() ? "No waypoints in this world yet" : "World: " + kuerzen(g_wegWelt.empty() ? std::string("unnamed") : g_wegWelt, 44);
+    l.text(wo, x + 2, y + 12, false, 2, kNeben);
+    y += 28;
+    PunktKlick k;
     for (int i = 0; i < static_cast<int>(g_punkte.size()); ++i, y += 60) {
         const Rechteck r{x, y, b - 18, 54};
         if (g_hatFeld && (r.y > g_feld.y + g_feld.h || r.y + r.h < g_feld.y)) continue;
-        auto& q = g_punkte[static_cast<size_t>(i)];
-        const bool schreibt = g_punktName == i;
-        l.platte(r, q.an ? akz(kKarteAn) : kKarteAus, ueber(r), !q.an, ecken());
-        const Rechteck farbe{r.x + 12, r.y + 12, 30, 30}, name{r.x + 54, r.y + 8, 260, 38}, sicht{r.x + r.b - 250, r.y + 9, 110, 36}, loeschen{r.x + r.b - 130, r.y + 9, 118, 36};
-        l.flaeche(farbe, hex(q.farbe), ueber(farbe) ? kWeiss : grau(0, .6f), 2);
-        if (schreibt || ueber(name)) l.platte(name, kGrube, true, true);
-        const std::string& wort = schreibt ? g_nameNeu : q.name;
-        if (schreibt && g_nameGanz) l.flaeche({name.x + 7, name.y + 8, l.breite(wort, false, 2) + 2, 22}, akz(.9f));
-        const Farbe f = mitDeck(kText, q.an ? 1 : kInhaltAus);
-        l.text(schreibt && !g_nameGanz && GetTickCount64() / 500 % 2 ? wort + "_" : wort, name.x + 8, name.y + 25, false, 2, f);
-        l.text(kDimension[q.dimension], r.x + 330, r.y + 23, true, 1, f);
-        l.text(std::to_string(q.x) + " " + std::to_string(q.y) + " " + std::to_string(q.z), r.x + 330, r.y + 41, true, 1, mitDeck(kNeben, f.a));
-        if (klick(farbe)) {
-            size_t n = 0;
-            while (n < std::size(kPunktFarben) && kPunktFarben[n] != q.farbe) ++n;
-            q.farbe = kPunktFarben[(n + 1) % std::size(kPunktFarben)];
-            wegeSpeichern();
-        }
-        if (klick(name)) { if (schreibt) g_nameGanz = false; else { punktNameFertig(true); punktUmbenennen(i); } }
-        if (knopf(l, q.an ? "Hide" : "Show", sicht)) { q.an = !q.an; wegeSpeichern(); }
-        if (knopf(l, gefragt(300 + i) ? "Sure?" : "Delete", loeschen) && sicher(300 + i)) weg = i;
+        punktZeile(l, r, i, k);
     }
-    if (m.klick && ueber({x, von, b, y - von})) punktNameFertig(true);  // Klick daneben übernimmt den Namen
-    if (weg >= 0) { punktNameFertig(true); g_punkte.erase(g_punkte.begin() + weg); wegeSpeichern(); }
+    if (m.klick && ueber({x, von, b, y - von})) punktNameFertig(true);  // Klick daneben übernimmt, was getippt ist
+    punktAusfuehren(k);
     return y - von + 10;
 }
 
@@ -1898,23 +2080,27 @@ bool besatz(Leinwand& l, float x, float y, float b) {
 // ---------- Weltkarte ----------
 double g_wkX = 0, g_wkZ = 0;
 int g_wkStufe = 2;
-bool g_wkZieht = false;
+bool g_wkZieht = false, g_wkHoch = false;  // g_wkHoch = Höhe g_wkY statt Oberfläche
+int g_wkY = 64;
+void wkHoehe(int um) { if (g_wkHoch) g_wkY = std::clamp(g_wkY + um, -64, 320); }
 welt::Blick g_wkBlick;  // zuletzt gesehen: zeichnet Minecraft die Welt gerade nicht, bleibt die Karte trotzdem stehen
 void karteAuf() {
     welt::Blick& b = g_wkBlick;
     if (!welt::blick(b)) { melde("World Map", "Join a world first", &atlas::globus_klein); return; }
-    g_wkX = b.x; g_wkZ = b.z; g_wkZieht = false;
+    g_wkX = b.x; g_wkZ = b.z; g_wkZieht = false; g_wkPunkt = -1; g_wkHoch = false;
     geheZu(Szene::Karte);
 }
 void weltkarteMalen(Leinwand& l, float B, float H) {
     const Rechteck f{20, 20, B - 40, H - 40}, k{f.x + 2, f.y + 58, f.b - 4, f.h - 58 - 40};
     if (welt::Blick neu; welt::blick(neu)) g_wkBlick = neu;
     const welt::Blick& b = g_wkBlick;
-    const bool karte = b.dimension != 1;
     static std::string weltName;
     static int dimension = 0;
     wegeWelt(b);
-    if (b.welt != weltName || b.dimension != dimension) { weltName = b.welt; dimension = b.dimension; g_wkX = b.x; g_wkZ = b.z; g_wkZieht = false; }
+    if (b.welt != weltName || b.dimension != dimension) { weltName = b.welt; dimension = b.dimension; g_wkX = b.x; g_wkZ = b.z; g_wkZieht = g_wkHoch = false; }
+    if (g_wkHoch && !ebeneErlaubt(b)) g_wkHoch = false;
+    if (g_wkHoch) welt::ebeneFest(g_wkY);
+    const bool karte = b.dimension != 1 || g_wkHoch;
     // Stufen: jeder n-te Block, ein Punkt ist „klein“ mal „mal“ groß. Er muss reichen, damit das Bild die ganze Fläche füllt
     static constexpr struct { int n; float mal; } kStufen[]{{4, 1}, {2, 1}, {1, 1}, {1, 2}, {1, 4}};
     const float klein = std::max(2.f, std::ceil(std::max(k.b / (weltkarte::kB - 8), k.h / (weltkarte::kH - 8)))), mx = k.x + k.b / 2, mz = k.y + k.h / 2;
@@ -1939,30 +2125,62 @@ void weltkarteMalen(Leinwand& l, float B, float H) {
     if (knopf(l, "+", {zu.x - 46, zu.y, 34, 34})) zoome(1, mx, mz);
     if (knopf(l, "-", {zu.x - 88, zu.y, 34, 34})) zoome(-1, mx, mz);
     if (knopf(l, "Find Me", {zu.x - 222, zu.y, 126, 34})) { g_wkX = b.x; g_wkZ = b.z; }
+    if (knopf(l, g_wkHoch ? "Height" : "Surface", {zu.x - 410, zu.y, 180, 34})) {
+        if (g_wkHoch) g_wkHoch = false;
+        else if (!erlaubnis(b, "[minimap]").frei) melde("Map shows the surface", "Height needs [minimap] in name", &atlas::globus_klein);
+        else { g_wkHoch = true; g_wkY = static_cast<int>(std::floor(b.y - 1.61f)); }
+    }
+    if (g_wkHoch) {
+        if (knopf(l, "+10", {zu.x - 472, zu.y, 54, 34})) wkHoehe(10);
+        mitte(l, "Y " + std::to_string(g_wkY), {zu.x - 552, zu.y, 76, 34}, true, 2, kWeiss);
+        if (knopf(l, "-10", {zu.x - 610, zu.y, 54, 34})) wkHoehe(-10);
+    }
 
     const bool drin = ueber(k);
-    if (drin && m.rad != 0) zoome(m.rad > 0 ? 1 : -1, m.x, m.y);
+    if (drin && m.rad != 0 && g_wkHoch && (eingabe::unten(VK_LSHIFT) || eingabe::unten(VK_RSHIFT))) wkHoehe(m.rad > 0 ? 1 : -1);
+    else if (drin && m.rad != 0) zoome(m.rad > 0 ? 1 : -1, m.x, m.y);
+    if (g_wkPunkt >= static_cast<int>(g_punkte.size()) || !karte) g_wkPunkt = -1;
+    const float zb = std::min(860.f, k.b - 20);
+    const Rechteck zeile{std::round(mx - zb / 2), k.y + 10, zb, 54};  // der angeklickte Waypoint
+    const bool inZeile = g_wkPunkt >= 0 && ueber(zeile);
+    if (m.klick && drin && !inZeile) {
+        int neu = -1;
+        float nah = 13;
+        if (karte && g_weltWerte.punkte) for (int i = 0; i < static_cast<int>(g_punkte.size()); ++i) if (const auto& q = g_punkte[static_cast<size_t>(i)]; q.an && q.dimension == b.dimension) {
+            const float weit = std::hypot(static_cast<float>(mx + (q.x + .5 - g_wkX) / pro) - m.x, static_cast<float>(mz + (q.z + .5 - g_wkZ) / pro) - m.y);
+            if (weit < nah) { nah = weit; neu = i; }
+        }
+        g_wkPunkt = punktFertigUnd(neu);
+        if (neu >= 0) m.klick = false;
+    }
     static double vonX = 0, vonZ = 0;
     static float abX = 0, abZ = 0;
-    if (klick(k)) { g_wkZieht = true; vonX = g_wkX; vonZ = g_wkZ; abX = m.x; abZ = m.y; }
+    if (!inZeile && klick(k)) { g_wkZieht = true; vonX = g_wkX; vonZ = g_wkZ; abX = m.x; abZ = m.y; }
     if (!m.links) g_wkZieht = false;
     if (g_wkZieht) { g_wkX = vonX - (m.x - abX) * pro; g_wkZ = vonZ - (m.y - abZ) * pro; }
     g_wkX = std::clamp(g_wkX, -3e7, 3e7); g_wkZ = std::clamp(g_wkZ, -3e7, 3e7);
     const int n = kStufen[g_wkStufe].n, ix = static_cast<int>(std::floor(g_wkX)), iz = static_cast<int>(std::floor(g_wkZ));
 
     l.flaeche(k, hex(0x1E1E1F, .92f));
-    if (!karte) mitte(l, "There is no map in the Nether", k, false, 2, kNeben);
+    if (!karte) mitte(l, "The Nether has no surface. Click \"Surface\" to switch to heights", k, false, 2, kNeben);
     else {
         static int gx = 0, gz = 0, gn = 0;
         static unsigned stand = 0;
         static ULONGLONG zeit = 0;
+        static int gy = 0;  // Höhe im Bild, kOben = Oberfläche
+        constexpr int kOben = 9999;
+        const int hy = g_wkHoch ? g_wkY : kOben;
         const int rx = static_cast<int>(std::floor(static_cast<double>(ix) / n)), rz = static_cast<int>(std::floor(static_cast<double>(iz) / n));
         const ULONGLONG jetzt = GetTickCount64();
         const unsigned s = weltkarte::stand();
-        if (g_grossVon != 1 || rx != gx || rz != gz || n != gn || (s != stand && jetzt - zeit > 250)) {
+        if (g_grossVon != 1 || rx != gx || rz != gz || n != gn || hy != gy || ((s != stand || g_wkHoch) && jetzt - zeit > 250)) {
             g_gross.resize(static_cast<size_t>(weltkarte::kB) * weltkarte::kH);
             weltkarte::bild(ix, iz, n, g_gross.data());
-            gx = rx; gz = rz; gn = n; stand = s; zeit = jetzt; g_grossVon = 1; ++g_grossNr;
+            if (g_wkHoch) {  // was um den Spieler geladen ist, in der gewählten Höhe, der Rest der Oberfläche dunkel
+                for (auto& q : g_gross) if (q) q = 0xFF000000u | (q >> 2 & 0x3F3F3F);
+                welt::ebeneBild(ix, iz, n, weltkarte::kB, weltkarte::kH, g_gross.data());
+            }
+            gy = hy; gx = rx; gz = rz; gn = n; stand = s; zeit = jetzt; g_grossVon = 1; ++g_grossNr;
         }
         l.gross = g_gross.data(); l.grossNr = g_grossNr;
         const float p = klein * kStufen[g_wkStufe].mal, pb = k.b / p, ph = k.h / p;
@@ -1970,9 +2188,10 @@ void weltkarteMalen(Leinwand& l, float B, float H) {
         l.schnittSetzen(k);
         auto wo = [&](double x, double z) { return std::pair{static_cast<float>(mx + (x - g_wkX) / pro), static_cast<float>(mz + (z - g_wkZ) / pro)}; };
         if (g_weltWerte.punkte) for (auto& q : g_punkte) if (q.an && q.dimension == b.dimension) {
+            const bool gewaehlt = g_wkPunkt >= 0 && &q == &g_punkte[static_cast<size_t>(g_wkPunkt)];
             const auto [px, py] = wo(q.x + .5, q.z + .5);
             if (!k.drin(px, py)) continue;
-            l.flaeche({std::round(px) - 7, std::round(py) - 7, 14, 14}, hex(q.farbe), grau(0, .9f), 2);
+            l.flaeche({std::round(px) - 7, std::round(py) - 7, 14, 14}, hex(q.farbe), gewaehlt || (drin && !inZeile && std::hypot(px - m.x, py - m.y) < 13) ? kWeiss : grau(0, .9f), 2);
             const Rechteck u{std::round(px - l.breite(q.name, true, 1) / 2 - 5), std::round(py) + 10, l.breite(q.name, true, 1) + 10, 17};
             l.flaeche(u, grau(0, .6f));
             mitte(l, q.name, u, true, 1, kWeiss);
@@ -1982,18 +2201,25 @@ void weltkarteMalen(Leinwand& l, float B, float H) {
         l.schnittWeg();
         if (drin) {
             int ort[3]{static_cast<int>(std::floor(g_wkX + (m.x - mx) * pro)), 0, static_cast<int>(std::floor(g_wkZ + (m.y - mz) * pro))};
-            const bool hoch = welt::hoehe(ort[0], ort[2], ort[1]);
+            const bool hoch = g_wkHoch ? welt::hoeheEbene(ort[0], ort[2], ort[1]) : welt::hoehe(ort[0], ort[2], ort[1]);
             l.text("X " + std::to_string(ort[0]) + (hoch ? "   Y " + std::to_string(ort[1]) : "") + "   Z " + std::to_string(ort[2]), f.x + 18, f.y + f.h - 14, false, 2, kText);
             ort[1] = hoch ? ort[1] + 1 : static_cast<int>(std::floor(b.y - 1.61f));
-            if (m.rechts) { m.rechts = false; punktHinzu(ort); }
+            if (m.rechts && !inZeile) { m.rechts = false; punktNameFertig(true); if (punktHinzu(ort)) g_wkPunkt = 0; }
+        }
+        if (g_wkPunkt >= 0) {
+            PunktKlick pk;
+            punktZeile(l, zeile, g_wkPunkt, pk);
+            if (m.klick && inZeile) { punktNameFertig(true); m.klick = false; }
+            punktAusfuehren(pk);
+            if (pk.weg >= 0) g_wkPunkt = -1;
         }
     }
-    const char* hilfe = "Drag: move    Wheel: zoom    Right click: new waypoint";
+    const std::string hilfe = g_wkHoch ? tastenName(g_karte.hoeher) + " / " + tastenName(g_karte.tiefer) + " or Shift + wheel: height    Wheel: zoom    Right click: new waypoint" : "Drag: move    Wheel: zoom    Click a waypoint: edit    Right click: new one";
     l.text(hilfe, f.x + f.b - 18 - l.breite(hilfe, true, 1), f.y + f.h - 16, true, 1, kNeben);
 }
 
 float einstellungen(Leinwand& l, float x, float y, float b) {
-    std::string info = g_offen < kAussehen ? g_module[g_offen].text : g_offen == kAussehen ? "Themes color all menus, Minecraft after a restart" : g_offen == kBesatz ? "Drag the figure to turn it" : "Tap it to open and close the menu";
+    std::string info = g_offen < kAussehen ? g_module[g_offen].text : g_offen == kAussehen ? "Themes color all menus, Minecraft after a restart" : g_offen == kBesatz ? "Drag the figure to turn it" : g_offen == kHandel ? "See locked villager trades early, after a restart" : "Tap it to open and close the menu";
     if (g_offen >= kRennen && g_offen < kAussehen) {
         const auto& u = g_umschalter[g_offen - kRennen];
         info = !u.grund.empty() ? u.grund : "Uses your key from Minecraft's settings: " + tastenName(u.taste);
@@ -2025,6 +2251,12 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
         auto& s = g_module[g_offen].s;
         z.regler("Size", s.groesse, 50, 200, 10, 100);
         z.regler("Blocks Around You", g_karte.bloecke, 24, 96, 8, 48);
+        z.liste("Map Shows", g_karte.ebene, "Your Height", "Surface");
+        if (g_karte.ebene) {
+            z.regler("Height Above or Below You", g_karte.versatz, -64, 64, 1, 0);
+            z.taste("Show Higher Key", g_karte.hoeher, false);
+            z.taste("Show Lower Key", g_karte.tiefer, false);
+        }
         z.liste("Shape", g_karte.rund, "Round", "Square");
         z.liste("Up Is", g_karte.drehen, "Where You Look", "North");
         z.haken("Waypoints", g_karte.punkte);
@@ -2049,7 +2281,9 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
     } else if (g_offen == kFlug) {
         z.taste("Freecam Key", g_flug.taste, false);
         z.regler("Speed (Blocks per Second)", g_flug.tempo, 2, 40, 1, 10);
-        z.regler("Range", g_flug.weite, 16, 96, 8, 48);
+        z.regler("Range on Other Servers", g_flug.weite, 16, 96, 8, 48);
+        z.haken("See Yourself", g_flug.selbst);
+        z.haken("Through Walls on [freecam] Servers", g_flug.durch);
     } else if (g_offen == kShulker) {
         z.regler("Size", g_shulkerGroesse, 50, 150, 10, 100);
     } else if (g_offen == kChunks) {
@@ -2070,7 +2304,7 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
         z.y += 56;
         z.taste("Map Key", g_weltWerte.taste, false);
         z.haken("Waypoints", g_weltWerte.punkte);
-    } else if (g_offen == kVsync || g_offen == kZieher) {  // nur die Taste
+    } else if (g_offen == kVsync || g_offen == kZieher || g_offen == kTausch || g_offen == kHaltText) {  // nur die Taste
     } else if (g_offen < kAussehen) {
         auto& s = g_module[g_offen].s;
         const Stil d = g_module[g_offen].standard();
@@ -2097,9 +2331,12 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
             z.haken("Item in Hand", g_ruestung.hand);
             z.liste("Layout", g_ruestung.neben, "Side by Side", "Stacked");
             z.liste("Design", g_ruestung.feld, "Inventory Slots", "Simple");
+            if (g_ruestung.neben) z.liste("Number Position", g_ruestung.wo, {"Above", "Left", "Right"});
+            else z.liste("Number Position", g_ruestung.links, "Left", "Right");
             int wert = g_ruestung.prozent ? 0 : g_ruestung.hoechstens ? 2 : 1;
             z.liste("Durability", wert, {"Percent", "Uses Left", "Uses Left / Maximum"});
             g_ruestung.prozent = !wert; g_ruestung.hoechstens = wert == 2;
+            z.haken("No Number at 100%", g_ruestung.vollWeg);
             z.haken("Color by Durability", g_ruestung.farbig);
         }
         if (g_offen == kZaehler) {
@@ -2137,6 +2374,20 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
             return 0;
         }
         z.y += trims::kH;
+    } else if (g_offen == kHandel) {
+        bool an = g_aus.handel;
+        z.haken("Trade Preview", an);
+        if (an != g_aus.handel) { if (g_javaUi != packs::Stand::An) melde("Trade Preview", "Needs Basalt UI", &atlas::java_klein); else nachNeustart(g_aus.handel, "Trade Preview", atlas::handel_klein); }
+        if (g_aus.handel) {
+            auto& q = g_module[kTausch];
+            const bool vorher = zustand(q) == Zustand::An;
+            bool kaufen = vorher;
+            z.haken("Buy Locked Trades", kaufen);
+            if (kaufen != vorher) schalte(q);
+            const std::string g = defektGrund(q.id);
+            l.text(!g.empty() ? "Turned off: " + g : std::string("Only in your own worlds, Realms and [trades] servers"), x + 12, z.y + 22, false, 2, kNeben);
+            z.y += 40;
+        }
     } else {
         z.taste("Key", g_aus.taste, false);
     }
@@ -2289,6 +2540,7 @@ void zuruecksetzen() {
     }
     else if (g_offen == kAussehen) { const Aussehen alt = g_aus; g_aus = {}; g_aus.taste = alt.taste; g_aus.feuer = alt.feuer; g_aus.schild = alt.schild; g_aus.wasser = alt.wasser; g_aus.lava = alt.lava; g_aus.handel = alt.handel; g_aus.eimer = alt.eimer; setzeThema(0); }
     else if (g_offen == kBesatz) { for (auto& q : g_besatz) q = {}; }
+    else if (g_offen == kHandel) { if (g_module[kTausch].an) schalte(g_module[kTausch]); return; }
     else { g_aus.taste = VK_RSHIFT; eingabe::menueTaste(g_aus.taste); }
     merken();
 }
@@ -2309,7 +2561,7 @@ void kopf(Leinwand& l, Rechteck f) {
     if (klick(sonne)) { g_aus.hell = !g_aus.hell; merken(); }
 
     if (g_offen >= 0) {
-        const char* n = g_offen < kAussehen ? g_module[g_offen].name : g_offen == kAussehen ? "Appearance" : g_offen == kBesatz ? "Armor Trims" : "Menu Key";
+        const char* n = g_offen < kAussehen ? g_module[g_offen].name : g_offen == kAussehen ? "Appearance" : g_offen == kBesatz ? "Armor Trims" : g_offen == kHandel ? "Trade Preview" : "Menu Key";
         const Rechteck z{f.x + 16, ky - 23, 40 + l.breite(n, true, 2), 46};
         l.text("<", f.x + kInnen, ky + 7, true, 2, ueber(z) ? kWeiss : kText);
         l.text(n, f.x + kInnen + 18, ky + 7, true, 2, ueber(z) ? kWeiss : kText);
@@ -2430,7 +2682,8 @@ void taste(int vk) {
         return;
     }
     if (g_punktName >= 0) {
-        if (vk == VK_ESCAPE || vk == VK_RETURN) punktNameFertig(vk == VK_RETURN);
+        if (vk == VK_RETURN && g_punktOrt && g_punktNeu) { if (const int i = punktFertigUnd(g_punktName); i >= 0) punktUmbenennen(i); }  // nach dem Ort gleich der Name
+        else if (vk == VK_ESCAPE || vk == VK_RETURN) punktNameFertig(vk == VK_RETURN);
         else if (vk == VK_RIGHT || vk == VK_END) g_nameGanz = false;
         return;
     }
@@ -2446,6 +2699,7 @@ void taste(int vk) {
         return;
     }
     if (g_szene == Szene::Karte && vk == g_weltWerte.taste) { geheZu(Szene::Spiel); return; }
+    if (g_szene == Szene::Karte && (vk == g_karte.hoeher || vk == g_karte.tiefer)) { wkHoehe(vk == g_karte.hoeher ? 1 : -1); return; }
     if (vk != VK_ESCAPE) return;
     if (g_szene == Szene::Editor) geheZu(Seite::Alle);
     else if (g_szene == Szene::Karte) geheZu(Szene::Spiel);
@@ -2465,33 +2719,34 @@ void buchstabe(int c) {
         if (t.size() + z.size() <= kNotizMax) { t.insert(g_schreib, z); g_schreib += z.size(); }
         return;
     }
-    if (g_szene != Szene::Menue || (!tippt() && (!g_sucheAktiv || g_offen >= 0))) return;
+    if ((g_szene != Szene::Menue && !(g_szene == Szene::Karte && g_punktName >= 0)) || (!tippt() && (!g_sucheAktiv || g_offen >= 0))) return;
     std::string& ziel = tippt() ? g_nameNeu : g_suche;
     if (tippt() && g_nameGanz && (c == 8 || (c >= 32 && c < 0x800))) { ziel.clear(); g_nameGanz = false; }
     if (c == 8) {
         while (!ziel.empty()) { const char w = ziel.back(); ziel.pop_back(); if ((w & 0xC0) != 0x80) break; }
-    } else if (c >= 32 && c < 0x800 && ziel.size() < (tippt() ? kNameMax : 40u)) {
+    } else if (c >= 32 && c < 0x800 && ziel.size() < (g_punktName >= 0 && g_punktOrt ? 26u : tippt() ? kNameMax : 40u)) {
         if (c < 128) ziel += static_cast<char>(c);
         else { ziel += static_cast<char>(0xC0 | c >> 6); ziel += static_cast<char>(0x80 | (c & 63)); }
     }
 }
 // ---------- Beim Spielen: Hotkeys, Zoom, Fullbright ----------
-// Freecam zeigt mehr, als man sonst sieht. Auf fremden Welten entscheidet deshalb der Besitzer: [freecam] im Namen der Welt
+// Freecam zeigt mehr, als man sonst sieht. Auf fremden Servern hält sie deshalb an Blöcken an und bleibt in der Nähe, es sei denn, der Besitzer schreibt [freecam] in den Namen der Welt
 void flugSchalten() {
     if (g_flugAn) { g_flugAn = false; return; }
     welt::Blick b;
     if (!welt::blick(b)) return;
     const auto [name, eigen, realm, frei] = erlaubnis(b, "[freecam]");
-    dateien::log(dateien::datenOrdner(), std::string("Freecam ") + (frei ? "erlaubt" : "gesperrt") + ": Welt \"" + b.welt + "\", [freecam] im Namen " + (name ? "ja" : "nein") + ", eigene Welt " + (eigen ? "ja" : "nein") + ", Realm " + (b.realm < 0 ? "nicht erkennbar" : b.realm ? "ja" : "nein"));
-    if (!frei) { melde("Freecam locked", "Needs [freecam] in name", &atlas::flug_klein); return; }
+    dateien::log(dateien::datenOrdner(), std::string("Freecam ") + (frei ? "erlaubt" : "nur mit Kollision") + ": Welt \"" + b.welt + "\", [freecam] im Namen " + (name ? "ja" : "nein") + ", eigene Welt " + (eigen ? "ja" : "nein") + ", Realm " + (b.realm < 0 ? "nicht erkennbar" : b.realm ? "ja" : "nein"));
+    g_flugDurch = eigen || realm || (name && g_flug.durch);
+    g_flugWeit = frei;
     g_flugAn = true;
-    melde("Freecam", g_flugHinweis ? "Same key to go back" : "Only if the owner agrees", &atlas::flug_klein);
+    melde("Freecam", !g_flugHinweis ? "Only if the owner agrees" : frei ? "Same key to go back" : "Stops at blocks here", &atlas::flug_klein);
     if (!g_flugHinweis) { g_flugHinweis = true; merken(); }
 }
 void flugWerte() {
     if (!g_flugAn) { spiel::freecam({}); return; }
     auto richtung = [](int plus, int minus) { return static_cast<float>(eingabe::unten(plus)) - static_cast<float>(eingabe::unten(minus)); };
-    spiel::Flug f{true, true, richtung('D', 'A'), richtung(VK_SPACE, VK_LSHIFT), richtung('W', 'S'), static_cast<float>(g_flug.tempo), static_cast<float>(g_flug.weite)};
+    spiel::Flug f{true, !g_flugDurch, g_flug.selbst, richtung('D', 'A'), richtung(VK_SPACE, VK_LSHIFT), richtung('W', 'S'), static_cast<float>(g_flug.tempo), g_flugWeit ? 1e6f : static_cast<float>(g_flug.weite)};
     if (eingabe::unten(VK_LCONTROL)) f.tempo *= 2;
     spiel::freecam(f);
 }
@@ -2517,6 +2772,7 @@ void spielTaste(int vk, bool runter) {  // vk 0 = Fenster verlassen, alles losge
     if (!vk) g_flugAn = false;
     if (runter && vk == g_flug.taste && zustand(g_module[kFlug]) == Zustand::An) flugSchalten();
     if (vk == g_liste.taste || !vk) g_listeAn = runter;
+    if (runter && vk && g_karte.ebene && (vk == g_karte.hoeher || vk == g_karte.tiefer) && zustand(g_module[kKarte]) == Zustand::An) { g_karte.versatz = std::clamp(g_karte.versatz + (vk == g_karte.hoeher ? 1 : -1), -64, 64); merken(); }
     if (runter && vk == g_wege.taste && zustand(g_module[kWege]) == Zustand::An) punktHinzu();
     if (runter && vk == g_weltWerte.taste && zustand(g_module[kWelt]) == Zustand::An) { karteAuf(); return; }
     if (runter && vk && vk == g_notizTaste && zustand(g_module[kNotiz]) == Zustand::An) { oeffne(kNotiz); return; }
@@ -2562,7 +2818,7 @@ void spielWerte(const Leinwand& l, float dt) {
     eingabe::radFuerUns(g_zoomt, g_zoom.ruhig ? 1 / g_zoomJetzt : 1);
     spiel::kreuzWeg(kreuzDran());
     auto an = [](int nr) { return !g_alleAus && zustand(g_module[nr]) == Zustand::An; };
-    welt::an(welt::Items, an(kRuestung) || an(kZaehler) || (an(kEssen) && g_essen.vorschau));
+    welt::an(welt::Items, g_leeren.an || an(kRuestung) || an(kZaehler) || (an(kEssen) && g_essen.vorschau));
     welt::an(welt::Werte, an(kEssen));
     welt::kaestenWerte(g_kaesten.weite, g_kaesten.alle, g_kaesten.eigene && spiel::ansicht() == 1);  // aus der eigenen Sicht stünde man mitten darin
     welt::an(welt::Wesen, an(kKaesten));
@@ -2577,7 +2833,7 @@ void spielWerte(const Leinwand& l, float dt) {
     if (!laeuft) g_freiAn = g_listeAn = false;
     spiel::freelook(g_freiAn && an(kFrei));
     const bool f3 = g_f3An && an(kF3);
-    welt::an(welt::Sicht, an(kWege) || an(kKarte) || an(kUmriss) || an(kFlug) || an(kChunks) || an(kKaesten) || an(kWelt) || f3);
+    welt::an(welt::Sicht, an(kWege) || an(kKarte) || an(kUmriss) || an(kFlug) || an(kChunks) || an(kKaesten) || an(kWelt) || an(kTausch) || f3);
     welt::an(welt::Ziel, an(kUmriss) || f3);
     welt::an(welt::Liste, g_listeAn && an(kListe));
     welt::an(welt::Karte, an(kKarte) || an(kWelt));
@@ -2624,16 +2880,16 @@ void einlesen(const json::Wert& e) {
     }
     for (int i = 0; i < eingabe::kHalten; ++i) { auto* w = t ? t->finde(g_module[kRennen + i].id) : nullptr; g_umschalter[i].zeigen = !w || w->wahr("zeigen", true); }
     g_ruestung = {}; g_zaehler = {}; g_wege = {}; g_karte = {};
-    if (auto* w = t ? t->finde("armor") : nullptr) g_ruestung = {{w->wahr("helm", true), w->wahr("brust", true), w->wahr("beine", true), w->wahr("schuhe", true)}, w->wahr("hand", true), w->wahr("prozent", true), w->wahr("hoechstens"), w->wahr("farbig", true), w->wahr("neben", true), w->wahr("feld", true)};
+    if (auto* w = t ? t->finde("armor") : nullptr) g_ruestung = {{w->wahr("helm", true), w->wahr("brust", true), w->wahr("beine", true), w->wahr("schuhe", true)}, w->wahr("hand", true), w->wahr("prozent", true), w->wahr("hoechstens"), w->wahr("farbig", true), w->wahr("neben", true), w->wahr("feld", true), w->wahr("vollWeg", true), w->wahr("links"), std::clamp(static_cast<int>(w->zahl("wo", 0)), 0, 2)};
     if (auto* w = t ? t->finde("itemcounter") : nullptr) {
         g_zaehler.hand = w->wahr("hand", true); g_zaehler.null = w->wahr("null");
         for (int i = 0; i < kGezaehltZahl; ++i) g_zaehler.an[i] = w->wahr(kGezaehlt[i].id, kGezaehlt[i].standard);
     }
     if (auto* w = t ? t->finde("waypoints") : nullptr)
         g_wege = {std::clamp(w->zahl("neutaste", 'J'), 0, 254), std::clamp(w->zahl("groesse", 100), 50, 200), std::clamp(w->zahl("weit"), 0, 5000), w->wahr("name", true), w->wahr("entfernung", true)};
-    if (auto* w = t ? t->finde("minimap") : nullptr) g_karte = {w->wahr("rund"), w->wahr("drehen"), w->wahr("ort", true), w->wahr("punkte", true), std::clamp(w->zahl("bloecke", 48), 24, 96)};
+    if (auto* w = t ? t->finde("minimap") : nullptr) g_karte = {w->wahr("rund"), w->wahr("drehen"), w->wahr("ort", true), w->wahr("punkte", true), std::clamp(w->zahl("bloecke", 48), 24, 96), w->wahr("ebene"), std::clamp(w->zahl("versatz"), -64, 64), w->zahl("hoeher", VK_PRIOR), w->zahl("tiefer", VK_NEXT)};
     g_flug = {}; g_flugAn = g_flugHinweis = false;
-    if (auto* w = t ? t->finde("freecam") : nullptr) g_flugHinweis = w->wahr("hinweis", false), g_flug = {std::clamp(w->zahl("flugtaste", 'G'), 1, 254), std::clamp(w->zahl("tempo", 10), 2, 40), std::clamp(w->zahl("weite", 48), 16, 96)};
+    if (auto* w = t ? t->finde("freecam") : nullptr) g_flugHinweis = w->wahr("hinweis", false), g_flug = {std::clamp(w->zahl("flugtaste", 'G'), 1, 254), std::clamp(w->zahl("tempo", 10), 2, 40), std::clamp(w->zahl("weite", 48), 16, 96), w->wahr("durch"), w->wahr("selbst", true)};
     g_frei = {}; g_f3 = {}; g_liste = {}; g_umriss = {}; g_shulkerGroesse = 100;
     if (auto* w = t ? t->finde("freelook") : nullptr) g_frei = {std::clamp(w->zahl("blicktaste", 'V'), 1, 254), w->wahr("halten", true)};
     if (auto* w = t ? t->finde("f3") : nullptr) g_f3 = {std::clamp(w->zahl("zeigtaste", VK_F3), 1, 254), std::clamp(w->zahl("groesse", 100), 50, 200), w->wahr("allein", true)};
@@ -2747,6 +3003,8 @@ bool zeichne(Leinwand& l) {
     const float B = l.bildB / S, H = l.bildH / S;
     m = {e.x / S, e.y / S, e.links, false, false, 0};
     const bool menueDa = g_v->zustand("menue") == Zustand::An;
+    static float eimerX = 0, eimerY = 0;
+    static bool eimerAlles = false;
     for (auto& q : e.neu) {
         if (q.art == Art::Notaus) {
             g_alleAus = !g_alleAus;
@@ -2758,7 +3016,7 @@ bool zeichne(Leinwand& l) {
             if (menueDa && !g_taste && !g_sucheAktiv && !tippt() && g_notiz < 0) { if (g_szene == Szene::Spiel) geheZu(Seite::Alle); else geheZu(Szene::Spiel); }
         } else if (q.art == Art::SpielRunter || q.art == Art::SpielHoch) spielTaste(q.wert, q.art == Art::SpielRunter);
         else if (q.art == Art::Rad && g_szene == Szene::Spiel) { if (g_zoomt) g_zoomZiel = std::clamp(g_zoomZiel * std::pow(kZoomSchritt, static_cast<float>(q.wert) / 120), kZoomMin, kZoomMax); }
-        else if (q.art == Art::SpielKlick) { if (menueDa && g_szene == Szene::Spiel) overlay::knopfFragen(static_cast<int>(q.x), static_cast<int>(q.y)); }
+        else if (q.art == Art::SpielKlick) { if (menueDa && g_szene == Szene::Spiel) { overlay::knopfFragen(static_cast<int>(q.x), static_cast<int>(q.y)); eimerX = q.x; eimerY = q.y; eimerAlles = eingabe::unten(VK_LSHIFT) || eingabe::unten(VK_RSHIFT); } }
         else if (g_szene == Szene::Spiel) continue;
         else if (q.art == Art::Links) { m.klick = true; m.x = q.x / S; m.y = q.y / S; }
         else if (q.art == Art::Rechts) { m.rechts = true; m.x = q.x / S; m.y = q.y / S; }
@@ -2769,9 +3027,11 @@ bool zeichne(Leinwand& l) {
     if (g_schliessen && jetzt > g_schliessen) { g_schliessen = 0; geheZu(Szene::Spiel); eingabe::schliessen(); }
     if (g_profilNeu && jetzt > g_profilNeu) profilNachfuehren(false);
     spielWerte(l, dt);
-    const bool knopf = overlay::knopfGefunden();
-    if (g_alleAus) return false;
-    if (knopf && menueDa && g_szene == Szene::Spiel) geheZu(Seite::Alle);
+    const int knopf = overlay::knopfGefunden();
+    if (g_alleAus) { g_leeren = {}; return false; }
+    if (knopf == 2 && eimerAlles && menueDa && g_szene == Szene::Spiel) leerenStart(eimerX, eimerY, l.bildB, l.bildH);
+    if (std::string warum; !teile::geschuetzt([&] { leeren(e.x, e.y); }, warum)) leerenEnde("Stopped", warum.c_str());
+    if (knopf == 1 && menueDa && g_szene == Szene::Spiel) geheZu(Seite::Alle);
     if (!menueDa && g_szene != Szene::Spiel) geheZu(Szene::Spiel);  // nie in einem Menü festhängen
 
     naeher(g_tEditor, g_szene == Szene::Editor ? 1.f : 0.f, dt);
@@ -2795,6 +3055,8 @@ bool zeichne(Leinwand& l) {
     frei(l, kF3, f3, [&] { f3Malen(l, B); });
     frei(l, kListe, draussen && g_listeAn, [&] { listeMalen(l, B, H); });
     frei(l, kFlug, true, [&] { if (const std::string e = spiel::freecamEnde(); !e.empty()) { g_flugAn = false; melde("Freecam", e, &atlas::flug_klein); } });
+    frei(l, kTausch, true, tausch);
+    frei(l, kHaltText, true, itemtext::an);
     frei(l, kShulker, !draussen, [&] { shulkerMalen(l, B, H); });
 
     // Fehler im Menü: Menü schließen und abschalten, das Spiel läuft weiter

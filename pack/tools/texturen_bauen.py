@@ -4,6 +4,7 @@ Farben an eigenen Screenshots gemessen. Aufruf:  python pack/tools/texturen_baue
 """
 import json
 from pathlib import Path
+from themen import MARKE_EIMER
 from PIL import Image
 
 PACK = Path(__file__).resolve().parents[1]
@@ -124,11 +125,12 @@ def pack_icon(pack: str):
     im.resize((128, 128), Image.NEAREST).save(PACK / pack / "pack_icon.png")
 
 
-def eimer() -> Image.Image:
+def eimer(zeigt: bool = False) -> Image.Image:
     """Mülleimer 16x16 für das Löschfeld im Kreativ-Inventar, selbst gezeichnet."""
     bild = ["................", "......kkkk......", "......k..k......", "..kkkkkkkkkkkk..", "..kwwwwwwwwwgk..", "..kkkkkkkkkkkk..", "...kwhhhhhhgk...", "...kwhkhkhkgk...", "...kwhkhkhkgk...",
             "...kwhkhkhkgk...", "...kwhkhkhkgk...", "...kwhkhkhkgk...", "...kwhkhkhkgk...", "...kwhhhhhhgk...", "...kggggggggk...", "...kkkkkkkkkk..."]
     ton = {".": (0, 0, 0, 0), "k": (30, 30, 31, 255), "w": (214, 214, 214, 255), "h": (160, 160, 160, 255), "g": (110, 110, 110, 255)}
+    if zeigt: ton |= {".": (*MARKE_EIMER, 255), "h": (*MARKE_EIMER, 255)}  # daran erkennt die Mod den Klick
     im = Image.new("RGBA", (16, 16))
     for y, z in enumerate(bild):
         for x, c in enumerate(z): im.putpixel((x, y), ton[c])
@@ -160,6 +162,7 @@ def main():
     speichern("container", "highlight_slot", flach(SLOT_HELL, (1, 1)))
     speichern("container", "dialog_background_opaque", java_fenster(), 4)
     speichern("container", "basalt_eimer", eimer())
+    speichern("container", "basalt_eimer_hell", eimer(True))
     print("Texturen gebaut in", PACK)
 
 

@@ -5,6 +5,7 @@
 #include "menue.h"
 #include "oreui.h"
 #include "overlay.h"
+#include "itemtext.h"
 #include "shulker.h"
 #include "spiel.h"
 #include "teile.h"
@@ -116,6 +117,8 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("trims", "Armor Trims", false, overlayLaeuft, nichts);
     teil("notes", "Notes", false, overlayLaeuft, nichts);
     teil("mousetweaks", "Mouse Tweaks", false, overlayLaeuft, nichts);
+    teil("trades", "Locked Trades", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::handelDa(g) && (g = welt::fehler(welt::Sicht)).empty(); }, spiel::handelEinhaengen);
+    teil("durability", "Item Durability", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && itemtext::da(g); }, itemtext::einhaengen);
     teil("shulker", "Shulker Preview", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && shulker::da(g); }, shulker::einhaengen);
     teil("crosshair", "Crosshair", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::kreuzDa(g); }, spiel::kreuzEinhaengen);
     teil("fullbright", "Fullbright", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::helligkeitDa(g); }, spiel::helligkeitEinhaengen);
@@ -134,7 +137,7 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
             if (takt == 60 && !gameInput) meldung = "Eingabe: GameInput liefert noch keine Maus, wird weiter versucht";
             if (!meldung.empty()) dateien::log(ordner, meldung);
         }
-        if (takt == kStabilNachSekunden * 10) for (auto& z : {spiel::diagnose(), welt::diagnose(), overlay::diagnose(), shulker::diagnose(), itembilder::diagnose(), eingabe::ziehDiagnose()}) dateien::log(ordner, z);
+        if (takt == kStabilNachSekunden * 10) for (auto& z : {spiel::diagnose(), welt::diagnose(), overlay::diagnose(), shulker::diagnose(), itemtext::diagnose(), itembilder::diagnose(), eingabe::ziehDiagnose()}) dateien::log(ordner, z);
         if (takt == kStabilNachSekunden * 2) {
             { std::lock_guard s(g_teile->sperre); g_schutz->stabil(); }
             dateien::log(ordner, "Client läuft stabil, " + std::to_string(overlay::bilder()) + " Bilder gezeichnet");

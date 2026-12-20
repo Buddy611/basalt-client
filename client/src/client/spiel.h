@@ -11,7 +11,7 @@ namespace spiel {
 struct Fund { std::vector<void**> plaetze; std::string fehler = "not searched yet"; };  // Tabellenplätze, die auf die Funktion zeigen
 // Abstände und Plätze, um vom Spiel zum Spieler und zum Biom zu kommen. biom = nullptr: Biom nicht gefunden
 struct Wege { int klient, spieler, drehung, koerper, dimension, welt, biomName; void* biom; std::string fehler, biomFehler; };
-struct Funde { Fund sichtfeld, helligkeit, kreuz, ansicht, figur, kameraOrt, realm; Wege wege; };
+struct Funde { Fund sichtfeld, helligkeit, kreuz, ansicht, figur, kameraOrt, realm, handel; Wege wege; };
 // Funktion mit diesem Muster und alle Tabellenplätze, die auf sie zeigen. pruefe bekommt die Fundstelle
 Fund finde(const unsigned char* basis, const char* sig, size_t hoechstens, bool (*pruefe)(const unsigned char*));
 void einhaengen(const Fund& f, void* neu, void** alt);  // bleibt eingehängt, ausgeschaltet reicht sie nur durch
@@ -32,15 +32,18 @@ void freelookEinhaengen();
 bool freecamDa(std::string& grund);
 void freecamEinhaengen();
 void ortEinhaengen();
+bool handelDa(std::string& grund);
+void handelEinhaengen();
 
 void zoom(float faktor);                    // jedes Bild; 1 = normal. Bleibt der Aufruf aus, gilt nach 1 s wieder 1
 void helligkeit(float wert);                // 0 = Einstellung des Spiels
 void kreuzWeg(bool weg);                    // jedes Bild; true = Minecraft zeichnet sein Fadenkreuz nicht. Bleibt der Aufruf aus, ist es nach 0,5 s wieder da
 void freelook(bool an);                     // jedes Bild; true = Blick von außen, die Maus dreht nur die Kamera. Bleibt der Aufruf aus, ist sofort alles wieder normal
 int ansicht();                              // 0 = eigene Augen, 1 = von hinten, 2 = von vorn, was Minecraft eingestellt hat. Unbekannt = 0
+void handelFrei(bool frei);                 // jedes Bild; true = auch gesperrte Trades lassen sich anklicken. Bleibt der Aufruf aus, gilt nach 1 s wieder das Original. Wirft, wenn es fehlschlug
 bool freelookLaeuft();                      // Kamera zeigt noch woanders hin als die Figur
 // Freecam: verschiebt nur, wo die Kamera steht. Die Figur bleibt, wo sie ist, der Server erfährt nichts davon
-struct Flug { bool an = false, waende = true; float rechts = 0, hoch = 0, vor = 0, tempo = 10, weite = 48; };  // tempo in Blöcken je Sekunde
+struct Flug { bool an = false, waende = true, selbst = true; float rechts = 0, hoch = 0, vor = 0, tempo = 10, weite = 48; };  // tempo in Blöcken je Sekunde. selbst = die eigene Figur ist zu sehen, dafür steht die Kamera etwas hinter ihr
 void freecam(const Flug& f);                // jedes Bild. Bleibt der Aufruf aus, ist die Kamera sofort zurück
 std::string freecamEnde();                  // einmal nach jedem Ende, das nicht vom Spieler kam, sonst leer. Wirft, wenn ein Zugriff fehlschlug
 bool kreuzGefragt();                        // false = Minecraft zeigt gerade keines (Anzeigen versteckt, Hauptmenü)

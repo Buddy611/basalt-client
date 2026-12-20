@@ -45,7 +45,7 @@ echo "== Nur die Karte fällt aus"; neu
 lauf 'warte 4500\nspielt 1\ndabei karte\nort 5.5 68 10.5 180 plains\nlaufe 2500'; soll log.txt "Teil minimap abgeschaltet"; nicht log.txt "Teil \(armor\|itemcounter\|effects\|waypoints\|coordinates\) abgeschaltet"
 for t in armor itemcounter effects waypoints minimap; do neu "\"$t\":\"betrieb\""; lauf 'warte 4500\nspielt 1\nort 5.5 68 10.5 180 plains\nlaufe 500'; soll log.txt "Teil $t abgeschaltet"; [ "$(grep -c abgeschaltet "$D/log.txt")" = 1 ] || { echo "   FEHLER: mehr als ein Teil aus"; F=1; }; done
 echo "== Armor in jeder Form"; i=0
-for a in '"neben":true,"feld":false' '"neben":false,"feld":true' '"neben":false,"feld":false,"prozent":false,"hoechstens":true,"helm":false,"schuhe":false'; do i=$((i+1)); neu; echo "{\"teile\":{\"armor\":{\"an\":true,$a}}}" > "$D/einstellungen.json"
+for a in '"neben":true,"feld":false' '"neben":false,"feld":true' '"neben":false,"feld":false,"prozent":false,"hoechstens":true,"helm":false,"schuhe":false' '"neben":true,"feld":true,"wo":1' '"neben":true,"feld":true,"wo":2' '"neben":true,"feld":false,"wo":1' '"neben":false,"feld":true,"links":true' '"neben":false,"feld":true,"vollWeg":false'; do i=$((i+1)); neu; echo "{\"teile\":{\"armor\":{\"an\":true,$a}}}" > "$D/einstellungen.json"
 lauf "warte 4500\nspielt 1\ndabei an\nort 5.5 68 10.5 180 plains\nlaufe 400\nbild testdaten/a$i.ppm"; png a$i; done
 [ $F = 0 ] && echo "MODULE BESTANDEN" || echo "MODULE FEHLERHAFT"
 exit $F

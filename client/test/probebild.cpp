@@ -70,7 +70,11 @@ static int g_wellen = 0;
 static int hoehe(int x, int z) { return 64 + static_cast<int>(std::lround(7 * std::sin((x + g_wellen) / 13.) * std::cos(z / 17.) + 3 * std::sin(z / 5.))); }
 struct Block { void* leer[13]; void* art; } g_block[5]; static void *g_art[0x40]{g_tabArt}, *g_luft[0x40];  // g_luft erst, wenn es Wesen gibt
 struct Fest { float f[4]; unsigned char ton; } g_fest[5]{{}, {{.45f, .7f, .25f, 1}, 1}, {{.25f, .35f, 1, .9f}, 0}, {}, {{0, 0, 0, 0}, 0}};
-static const void* holeBlock(void*, const int* o) { const int h = hoehe(o[0], o[2]); return &g_block[o[1] >= h && o[1] > 61 ? 0 : h <= 61 ? 2 : h <= 63 ? 3 : 1]; }
+static bool g_haus = false;  // Haus um (0, 0): Dach auf 80, Wände, eine Innenwand mit Tür, Boden auf 66
+static bool imHaus(int x, int z) { return g_haus && std::abs(x) <= 14 && std::abs(z) <= 14; }
+static const void* holeBlock(void*, const int* o) {
+    if (imHaus(o[0], o[2])) { const bool wand = std::abs(o[0]) == 14 || std::abs(o[2]) == 14 || (o[2] == 0 && std::abs(o[0]) > 2); return &g_block[o[1] > 80 ? 0 : o[1] == 80 || o[1] <= 66 ? 3 : wand ? 1 : 0]; }
+    const int h = hoehe(o[0], o[2]); return &g_block[o[1] >= h && o[1] > 61 ? 0 : h <= 61 ? 2 : h <= 63 ? 3 : 1]; }
 extern "C" const void* attrappeFest(const void* b) { const auto i = static_cast<const Block*>(b) - g_block; return i == 1 || i == 2 ? &g_fest[i] : nullptr; }
 static void* g_ton[1]{g_tabTon};
 extern "C" void* attrappeTon(unsigned char) { return g_ton; }
@@ -80,7 +84,7 @@ static unsigned char g_chunk[0x1000], g_dimension[0x100]; static bool g_karteKap
 static void* holeStueck(void*, const int* o) {
     if (g_karteKaputt) return reinterpret_cast<void*>(0x10);
     const int x0 = o[0] & ~15, z0 = o[2] & ~15; g_chunk[0xF0] = 0x0B; setzeFeld<void*>(g_chunk, 0x58, g_dimension); setzeFeld<short>(g_dimension, 0xC8, -64);
-    for (int i = 0; i < 256; ++i) setzeFeld<short>(g_chunk, 0xC68 + i * 2, static_cast<short>(std::max(hoehe(x0 + (i & 15), z0 + (i >> 4)), 62) + 64)); return g_chunk;
+    for (int i = 0; i < 256; ++i) setzeFeld<short>(g_chunk, 0xC68 + i * 2, static_cast<short>((imHaus(x0 + (i & 15), z0 + (i >> 4)) ? 81 : std::max(hoehe(x0 + (i & 15), z0 + (i >> 4)), 62)) + 64)); return g_chunk;
 }
 static void* holeDaten(void*) { return g_daten; }
 static void weltName(const std::string& n, int oben, int unten) {
@@ -107,8 +111,31 @@ struct Wort { const char* t; size_t n; }; static void* g_tabFach[8]; static int 
 extern "C" const void* kisteByte(const void* t, const Wort* n) { auto* f = static_cast<const KisteFach*>(t); return n->t[0] == 'S' ? f->slot : f->zahl; }
 extern "C" const void* kisteName(const void* t, const Wort*) { return &static_cast<const KisteFach*>(t)->name; }
 extern "C" const void* kisteListe(const void*, const Wort*) { return g_kisteKaputt ? reinterpret_cast<void*>(16) : &g_kisteListe; }
+extern "C" void* tabelleItem[];
+extern "C" void itemText(void*, const void*, void*, std::string* aus, bool) { *aus = "Diamond Pickaxe"; }
+extern "C" void itemAnhang(std::string* aus, const std::string* dazu) { *aus += *dazu; }
+extern "C" short itemHoechstens(void* s) { return holeHoechstens(s); }
+// „Trash Slot“: linker Klick nimmt einen Stapel auf oder wirft ihn in das Löschfeld. Felder wie im Kreativ-Inventar, Oberfläche 4-fach, um g_felderLinks verschoben
+static int g_felderLinks = 0; static bool g_haelt = false;
+static void feldKlick(int x, int y) {
+    const double gx = (x - 960) / 4., gy = (y - 540) / 4.;
+    if (std::abs(gx - 180) < 10 && std::abs(gy - 68) < 10) { g_haelt = false; return; }
+    for (int i = 0; i < 36; ++i) { const double fx = 3 + 18 * (i % 9) + g_felderLinks, fy = i < 9 ? 69 : 12 + 18 * (i / 9 - 1);
+        if (std::abs(gx - fx) < 9 && std::abs(gy - fy) < 9 && !g_haelt && g_inventarK.fach[i]) { g_inventarK.fach[i] = nullptr; g_haelt = true; } }
+}
+static void inventarSoll(int soll) { int da = 0; for (int nr = 0; nr < 36; ++nr) da += g_inventarK.fach[nr] != nullptr; std::printf("%s: Inventar %d (soll %d)\n", da == soll ? "ok" : "FEHLER", da, soll); }
+static void textSoll(int schaden, int hoechstens, const std::string& soll) {  // ~ = Leerzeichen, | = neue Zeile
+    const void* s = sache("diamond_pickaxe", 1, schaden, hoechstens); void* ding = *static_cast<void**>(*reinterpret_cast<void* const*>(static_cast<const unsigned char*>(s) + 8));
+    const void* tab = tabelleItem; std::memcpy(ding, &tab, 8); std::string aus, z;
+    reinterpret_cast<void (*)(void*, const void*, void*, std::string*, bool)>(tabelleItem[53])(ding, s, nullptr, &aus, false);
+    for (char c : aus) z += c == ' ' ? '~' : c == '\n' ? '|' : c;
+    std::printf("%s: Text %s\n", z == soll ? "ok" : "FEHLER", z.c_str());
+}
 extern "C" void kisteText(void*, const void*, void*, std::string* aus, bool) { *aus = g_kisteText; }
 extern "C" int kisteHinweis(void*, void*, void*, void*) { return 1; }
+struct HandelName { const char* t; size_t n; };
+extern "C" void handelEintrag(int* ablage, const HandelName* n, const bool* ja) { *ablage = std::string_view(n->t, n->n) == "#trade_toggle_enabled" && *ja ? 1 : -1; }
+extern "C" { extern void* volatile tabelleHandel; }
 extern "C" { extern void* volatile tabelleAnsicht; extern void* volatile tabelleFigur; extern void* volatile tabelleKiste; extern void* volatile tabelleHinweis; extern int volatile wertAnsicht; extern int volatile zaehlFigur; }
 static void aufbauen() {
     g_tabSpiel[0x508 / 8] = reinterpret_cast<void*>(holeMaler); g_tabSpiel[0x478 / 8] = reinterpret_cast<void*>(holeLevel); g_tabLevel[0xA78 / 8] = reinterpret_cast<void*>(holeTreffer); g_tabLevel[0x9F8 / 8] = reinterpret_cast<void*>(holeListe);
@@ -137,6 +164,7 @@ static int g_schliessen = 0;       // wie oft das Spiel schließen sollte
 static LRESULT CALLBACK spielProc(HWND w, UINT m, WPARAM a, LPARAM b) {
     if (m == WM_CLOSE) { ++g_schliessen; return 0; }
     if (m == WM_LBUTTONDOWN || m == WM_RBUTTONDOWN || m == WM_KEYDOWN || m == WM_MOUSEWHEEL) ++g_spielEreignisse;
+    if (m == WM_LBUTTONDOWN) feldKlick(static_cast<short>(LOWORD(b)), static_cast<short>(HIWORD(b)));
     if ((m == WM_KEYDOWN || m == WM_KEYUP) && a < 256) g_unten[a] = m == WM_KEYDOWN;
     return DefWindowProcW(w, m, a, b);
 }
@@ -295,6 +323,10 @@ int main(int n, char** arg) {
             }
             for (int mal = 0; mal < 40; ++mal) { float ist[2]; reinterpret_cast<float*(*)(void*, float*)>(tabelleSicht)(g_kamera, ist); bilder(1); }
         }
+        else if (b == "felder") i >> g_felderLinks;
+        else if (b == "inventarsoll") { int soll; i >> soll; inventarSoll(soll); }
+        else if (b == "textsoll") { int schaden, hoechstens; std::string soll; i >> schaden >> hoechstens >> soll; textSoll(schaden, hoechstens, soll); }
+        else if (b == "haus") { int a; i >> a; g_haus = a != 0; }
         else if (b == "dabei") {  // Rüstung, Inventar und Effekte: an, leer, kaputt, "karte kaputt" = karte
             std::string a; i >> a; g_sachenZahl = 0; g_ruestungK = {}; g_handK = {}; g_inventarK = {}; effektListe(0); g_karteKaputt = a == "karte"; setzeFeld<void*>(g_spieler, 0x5F8, a == "kaputt" ? reinterpret_cast<void*>(16) : g_inventarHalter);
             if (a == "an") {
@@ -325,6 +357,11 @@ int main(int n, char** arg) {
         else if (b == "spieler") { std::string t; g_kopf.naechster = &g_kopf; g_liste.zahl = 0; Knoten* vor = &g_kopf; while (i >> t) { g_listeKaputt = t == "kaputt"; auto& q = g_leute[g_liste.zahl++]; q.name = t; vor->naechster = &q; q.naechster = &g_kopf; vor = &q; } }
         else if (b == "ansicht") { int a; i >> a >> g_dahinter; wertAnsicht = a; bilder(2); }
         else if (b == "ansichtsoll") { int soll; i >> soll; const int ist = reinterpret_cast<int (*)(void*)>(tabelleAnsicht)(nullptr); std::printf("%s: Ansicht %d (soll %d)\n", ist == soll ? "ok" : "FEHLER", ist, soll); }
+        else if (b == "handelsoll") {  // 1 = gesperrter Trade anklickbar, 0 = Minecrafts eigene Antwort, 2 = Ablage nicht lesbar, Minecraft darf trotzdem weiterlaufen
+            int soll, ablage = 0; i >> soll; const std::string name = "#trade_toggle_enabled";
+            reinterpret_cast<void (*)(void*, const void*, void*)>(tabelleHandel)(nullptr, soll == 2 ? reinterpret_cast<const void*>(16) : &name, &ablage);
+            std::printf("%s: Trade %s (soll %d)\n", ablage == (soll == 1 ? 1 : 2) ? "ok" : "FEHLER", ablage == 1 ? "frei" : "gesperrt", soll);
+        }
         else if (b == "figursoll") { int soll; i >> soll; zaehlFigur = 0; reinterpret_cast<void (*)(void*, void*)>(tabelleFigur)(nullptr, reinterpret_cast<void*>(0x4321)); std::printf("%s: Figur dreht %s\n", zaehlFigur == soll ? "ok" : "FEHLER", zaehlFigur ? "mit" : "nicht mit"); }
         else if (b == "kiste") {  // "kiste name zahl name zahl ...", "kiste weg", "kiste kaputt": Hinweistext einer Shulkerkiste
             std::string was; int zahl, nr = 0; g_kisteKaputt = false; g_kisteText = "Items:";
@@ -344,6 +381,9 @@ int main(int n, char** arg) {
             kameraFragen(); std::string soll; bool gut = !g_kameraFalsch; const float a[3]{(g_koerper[0] + g_koerper[3]) / 2, g_koerper[1] + 1.62f, (g_koerper[2] + g_koerper[5]) / 2};
             for (int j = 0; j < 3; ++j) { i >> soll; const float w = g_kameraJetzt[j] - a[j]; if (soll == "+") gut &= w > 1; else if (soll != "-") gut &= std::abs(w - std::stof(soll)) < std::max(.1f, std::abs(std::stof(soll)) * .01f); }
             std::printf("%s: Kamera %.2f %.2f %.2f%s (soll %s)\n", gut ? "ok" : "FEHLER", g_kameraJetzt[0] - a[0], g_kameraJetzt[1] - a[1], g_kameraJetzt[2] - a[2], g_kameraFalsch ? " Angaben falsch" : "", z.c_str() + 7); }
+        else if (b == "kameraweiter") {  // x: Kamera ist mindestens so weit in Richtung +x von den Augen weg
+            kameraFragen(); float soll; i >> soll; const float w = g_kameraJetzt[0] - (g_koerper[0] + g_koerper[3]) / 2; const bool gut = !g_kameraFalsch && w > soll;
+            std::printf("%s: Kamera %.2f weit (soll ueber %.2f)\n", gut ? "ok" : "FEHLER", w, soll); }
         else if (b == "laufe") { int m; i >> m; const ULONGLONG t = GetTickCount64(); while (GetTickCount64() - t < static_cast<ULONGLONG>(m)) { float ist[2]; kameraFragen(); reinterpret_cast<float*(*)(void*, float*)>(tabelleSicht)(g_kamera, ist); bilder(1); } }
         else if (b == "biomort") { int v[3]; for (int& w : v) i >> w; const bool ok = !std::memcmp(v, g_biomOrt, sizeof v); std::printf("%s: Biom gefragt bei %d %d %d\n", ok ? "ok" : "FEHLER", g_biomOrt[0], g_biomOrt[1], g_biomOrt[2]); }
         else if (b == "seite") {  // Play-Bildschirm öffnen wie das Spiel: "unser" oder "original" soll kommen, Größe muss zum Inhalt passen

@@ -43,7 +43,7 @@ for t in themen.THEMEN:
         b = Image.open(f"{ZIEL}/textures/ui/{d}").convert("RGBA"); pixel = b.load()
         for x in range(b.width):
             for y in range(b.height):
-                p = pixel[x, y]; pixel[x, y] = (*(hell if p[:3] == themen.MARKE else dunkel if p[:3] == themen.MARKE_DUNKEL else themen.toenen(p[:3], t)), p[3])
+                p = pixel[x, y]; pixel[x, y] = (*(hell if p[:3] == themen.MARKE else dunkel if p[:3] == themen.MARKE_DUNKEL else p[:3] if p[:3] == themen.MARKE_EIMER else themen.toenen(p[:3], t)), p[3])
         b.save(f"{ordner}/{d}")
 json.dump(variablen, open(f"{ZIEL}/ui/_global_variables.json", "w", encoding="utf-8"), indent=2)
 json.dump({"format_version": 2,

@@ -7,7 +7,7 @@
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
-[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.12-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-1.0.13-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
 <img src="images/menu.png" alt="The Basalt mod menu" width="760">
 
@@ -28,15 +28,15 @@
 | **Armor** | Shows your armor and the item in your hand with durability |
 | **Item Counter** | Counts items in your inventory, like arrows and totems |
 | **Effects** | Shows potion effects and time left |
-| **Waypoints** | Marks places in the world and on the map |
-| **Minimap** | Map of the surface around you. No mobs, no players, no caves |
-| **World Map** | A big map of everything you explored, with your waypoints. No mobs, no players, no caves, nothing in the Nether |
+| **Waypoints** | Marks places in the world and on the map, where you stand or at coordinates you type |
+| **Minimap** | Map of the surface around you, or of the level you are on when you are under a roof or underground (own worlds, Realms and `[minimap]` servers). No mobs, no players |
+| **World Map** | A big map of everything you explored, with your waypoints. Pick a height to see the caves and floors loaded around you, also in the Nether (own worlds, Realms and `[minimap]` servers). No mobs, no players |
 | **Notes** | Write things down in the game and pin them to your screen |
 | **Clock** | Shows the time and how long you play |
 | **Crosshair** | Draw your own crosshair |
 | **Toggle Sprint / Sneak** | Press the key once to keep sprinting or sneaking |
 | **Freelook** | Hold a key and look around without turning |
-| **Freecam** | Fly the camera around while you stay where you are. Great for looking at builds. On servers it only works if the owner puts `[freecam]` in the world name |
+| **Freecam** | Fly the camera around while you stay where you are. Great for looking at builds. It flies through walls in your own worlds and Realms. On servers it stops at blocks, unless the owner puts `[freecam]` in the world name |
 | **F3 Screen** | Position, biome, chunk, the block you look at and more in one place |
 | **Player List** | Hold a key to see who is online |
 | **Block Outline** | Your own outline around the block you look at, with color, thickness and rainbow |
@@ -47,8 +47,8 @@
 | **Mouse Tweaks** | Hold Shift and the left mouse button and drag over slots to move many items |
 | **Disable VSync** | Minecraft no longer waits for your monitor |
 | **Armor Trims** | Try out every armor trim on a 3D figure |
-| **Trade Preview** | See the locked trades of villagers early. They stay locked |
-| **Trash Slot** | Delete the item you hold in the creative inventory |
+| **Trade Preview** | See the locked trades of villagers early. They stay locked, unless you turn on Buy Locked Trades (own worlds, Realms and `[trades]` servers) |
+| **Trash Slot** | Delete the item you hold in the creative inventory, or everything with Shift + click |
 | **Clear Water / Clear Lava** | See further under water and in lava |
 | **Low Fire** | Less fire in front of your eyes when you burn |
 | **Low Shield** | Holds the shield in your off hand lower |
@@ -59,6 +59,15 @@
 - **Basalt UI:** gray buttons, menus, chat and containers. You can turn it off at any time.
 
 <img src="images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
+
+## New in 1.0.13
+
+- **Trash Slot:** Shift + click clears your whole inventory.
+- **Minimap and World Map:** show the level you are on, for caves, houses and the Nether.
+- **Waypoints:** add one at coordinates, and click them on the World Map to change or delete them.
+- **Freecam:** flies through walls in your own worlds and Realms, works on servers with collision, and can show yourself.
+- **Trade Preview:** can buy locked trades in your own worlds and on Realms.
+- **Armor:** no number at 100 %, and you choose where the number sits.
 
 ## New in 1.0.12
 
@@ -108,6 +117,7 @@ Open the installer again to **update, repair or remove** the mod. It always gets
 | <kbd>Right click</kbd> on a card | Settings |
 | <kbd>J</kbd> | New waypoint, when Waypoints is on |
 | <kbd>M</kbd> | World map, when World Map is on |
+| <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Minimap and World Map one block higher or lower, when they show a height |
 | <kbd>N</kbd> | Notes, when Notes is on |
 | <kbd>F3</kbd> + <kbd>G</kbd> | Chunk borders on / off |
 | <kbd>F3</kbd> + <kbd>B</kbd> | Hitboxes on / off |

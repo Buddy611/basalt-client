@@ -1,6 +1,9 @@
 ; Nachbau der beiden Minecraft-Stellen fuer probebild: gleiche Bytes wie in signaturen.h, dahinter nie ausgefuehrt
 EXTERN attrappeBiom:PROC, attrappeGueltig:PROC, attrappeSchaden:PROC, attrappeFest:PROC, attrappeTon:PROC
 EXTERN kisteText:PROC, kisteHinweis:PROC, kisteByte:PROC, kisteName:PROC, kisteListe:PROC
+EXTERN handelEintrag:PROC, itemText:PROC, itemAnhang:PROC, itemHoechstens:PROC
+PUBLIC tabelleItem
+PUBLIC tabelleHandel
 EXTERN kameraOrt:PROC, kameraStrahl:PROC
 PUBLIC tabelleKamera, tabelleRealm
 PUBLIC tabelleAnsicht, tabelleFigur, tabelleKiste, tabelleHinweis, wertAnsicht, zaehlFigur
@@ -18,6 +21,8 @@ tabelleKreuz DQ attrappeKreuz
 tabelleHell DQ attrappeHell
 DQ 0
 DQ attrappeHell
+tabelleItem DQ 35 DUP(0), itemHoechstens, 17 DUP(0), attrappeItemText, 45 DUP(0)
+tabelleHandel DQ attrappeHandel
 tabelleAnsicht DQ attrappeAnsicht
 tabelleFigur DQ attrappeFigur
 tabelleKiste DQ attrappeKiste
@@ -67,6 +72,14 @@ attrappeStrahl PROC FRAME
     DB 08Bh,084h,024h,0BCh,0,0,0,089h,046h,008h,048h,08Bh,084h,024h,0B4h,0,0,0,048h,089h,006h,0C6h,046h,00Ch,001h
     ret
 attrappeStrahl ENDP
+attrappeHandel PROC FRAME
+    .endprolog
+    mov DWORD PTR [r8], 2
+    ret
+    DB 044h,039h,0F3h,00Fh,09Eh,045h,0FFh,048h,08Bh,047h,010h,048h,083h,07Fh,018h,010h,072h,003h,048h,08Bh,03Fh,048h,089h,07Dh,0E0h,048h,089h,045h,0E8h,048h,08Dh,055h,0E0h,04Ch,08Dh,045h,0FFh,048h,089h,0F1h
+    call handelEintrag
+    ret
+attrappeHandel ENDP
 attrappeKreuz PROC FRAME
     .endprolog
     inc zaehlKreuz
@@ -291,6 +304,14 @@ attrappeForm PROC FRAME
     DB 00Fh,07Fh,043h,068h,0F3h,00Fh,010h,04Bh,07Ch,048h,089h,0D9h
     ret
 attrappeForm ENDP
+attrappeItemText PROC FRAME
+    .endprolog
+    jmp itemText
+; kItemText
+    DB 048h,083h,07Dh,0C0h,000h,074h,00Dh,048h,08Dh,055h,0B0h,048h,089h,0F1h
+    call itemAnhang
+    ret
+attrappeItemText ENDP
 attrappeKiste PROC FRAME
     .endprolog
     jmp kisteText

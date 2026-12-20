@@ -12,7 +12,7 @@ public:
     void einrichten(IDXGISwapChain3* kette, ID3D12CommandQueue* schlange);
     void zeichnen(IDXGISwapChain3* kette, const Leinwand& l, bool unscharf);
     void fragen(int x, int y) { frage_ = {true, x, y}; }  // Liegt dort der Knopf „Basalt Client“ aus dem Pack?
-    bool knopfGefunden();     // true = ja, einmal je Frage
+    int knopfGefunden();      // einmal je Frage: 1 = Knopf „Basalt Client“, 2 = Löschfeld, 0 = nichts
     void warten();        // bis die Grafikkarte fertig ist
     void groesseNeu();    // vor ResizeBuffers
     ID3D12CommandQueue* schlange() const { return schlange_.Get(); }

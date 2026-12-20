@@ -151,6 +151,6 @@ float fps() { return g_fps; }
 void ohneVsync(bool an) { g_ohneVsync = an; }
 std::string diagnose() { return "Bildausgabe: Minecraft will auf " + std::to_string(g_gewuenscht.load()) + " Bildwechsel warten, VSync " + (g_ohneVsync ? "ausgeschaltet" : "wie eingestellt"); }
 void knopfFragen(int x, int y) { if (g_zeichner) g_zeichner->fragen(x, y); }
-bool knopfGefunden() { return g_zeichner && g_zeichner->knopfGefunden(); }
+int knopfGefunden() { return g_zeichner ? g_zeichner->knopfGefunden() : 0; }
 
 }  // namespace overlay

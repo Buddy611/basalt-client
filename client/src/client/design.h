@@ -7,6 +7,7 @@ constexpr Farbe grau(float v, float a) { return {v, v, v, a}; }
 constexpr Farbe hex(unsigned v, float a = 1) { return {(v >> 16 & 255) / 255.f, (v >> 8 & 255) / 255.f, (v & 255) / 255.f, a}; }
 
 constexpr unsigned kMarke = 0x6B6F75;  // Fläche des Pack-Knopfs „Basalt Client“, gleich BTN_CLIENT in pack/tools/texturen_bauen.py
+constexpr unsigned kMarkeEimer = 0xB04A44;  // Fläche des Löschfelds, wenn man darauf zeigt, gleich MARKE_EIMER in pack/tools/themen.py
 constexpr unsigned kMarkeDunkel = 0x484C52;  // derselbe Knopf im Escape-Menü, gleich BTN_CLIENT_DUNKEL
 // Dieselben Knöpfe im Farbthema, mit dem Minecraft gestartet ist, und im zuletzt gewählten (Minecraft kann Bilder schon beim Betreten einer Welt neu laden)
 inline unsigned g_marken[4]{kMarke, kMarkeDunkel, kMarke, kMarkeDunkel};
