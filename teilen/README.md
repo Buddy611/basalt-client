@@ -40,6 +40,7 @@
 | **F3 Screen** | Position, biome, chunk, the block you look at and more in one place |
 | **Player List** | Hold a key to see who is online |
 | **Block Outline** | Your own outline around the block you look at, with color, thickness and rainbow |
+| **Item Durability** | Shows how much is left when you point at a damaged item |
 | **Shulker Preview** | See what is inside a shulker box when you point at it |
 | **Food** | Shows saturation and what your food gives, right on your hunger bar |
 | **Chunk Borders** | Shows the edges of chunks |
@@ -62,6 +63,7 @@
 
 ## New in 1.0.13
 
+- **Item Durability:** point at a damaged item to see how much is left.
 - **Trash Slot:** Shift + click clears your whole inventory.
 - **Minimap and World Map:** show the level you are on, for caves, houses and the Nether.
 - **Waypoints:** add one at coordinates, and click them on the World Map to change or delete them.
