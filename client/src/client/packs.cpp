@@ -125,13 +125,43 @@ bool variablen(std::initializer_list<std::pair<const char*, std::string>> werte)
     return s == vorher || dateien::schreiben(p, s);
 }
 bool loeschfeld(bool ja) { return variablen({{"$basalt_eimer", ja ? "true" : "false"}}); }
+// Alle Stufen zeigen. Gesperrte Zeilen sind abgeschaltet, dort erscheinen auch keine Namen beim Zeigen. Deshalb liegt ihr Inhalt
+// dort noch einmal außerhalb des Schalters darüber, an genau derselben Stelle. Handeln kann man damit nicht
+constexpr char kHandel[] = R"J({
+  "namespace": "trade2",
+  "tier_stack_panel": { "bindings": [] },
+  "trade_toggle_holder": {
+    "size": [ "100%", "100%cm - 1px" ],
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "basalt_namen@trade2.toggle_content_holder": {
+              "size": [ "100%", 24 ],
+              "anchor_from": "top_middle",
+              "anchor_to": "top_middle",
+              "layer": 20,
+              "bindings": [
+                { "binding_type": "collection_details" },
+                { "binding_name": "(not #trade_toggle_enabled)", "binding_name_override": "#visible" }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
+)J";
 bool handelVorschau(bool ja) {  // eigene Datei statt Variable: so steht bei „aus“ wirklich nichts Eigenes drin
     json::Wert v;
     std::wstring o;
     std::string s;
     if (!version(v, &o)) return false;
     const std::wstring p = o + L"\\ui\\trade_2_screen.json";
-    const std::string soll = ja ? "{\n  \"namespace\": \"trade2\",\n  \"tier_stack_panel\": { \"bindings\": [] }\n}\n" : "{\n  \"namespace\": \"trade2\"\n}\n";
+    const std::string soll = ja ? kHandel : "{\n  \"namespace\": \"trade2\"\n}\n";
     return (dateien::lesen(p, s) && s == soll) || dateien::schreiben(p, soll);
 }
 bool ohneKoordinaten(bool ja) { return variablen({{"$basalt_ohne_koordinaten", ja ? "true" : "false"}}); }

@@ -1,8 +1,29 @@
 {
   "namespace": "trade2",
 
-  // Auch die Stufen zeigen, die noch nicht freigeschaltet sind. Handeln geht dort weiterhin nicht. Die Mod leert diese Datei, wenn es ausgeschaltet ist
-  "tier_stack_panel": {
-    "bindings": []
+  // Auch die Stufen zeigen, die noch nicht freigeschaltet sind, mit Namen beim Zeigen. Handeln geht dort weiterhin nicht. Die Mod schreibt diese Datei neu (packs.cpp, kHandel) oder leert sie
+  "tier_stack_panel": { "bindings": [] },
+  "trade_toggle_holder": {
+    "size": [ "100%", "100%cm - 1px" ],
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_back",
+        "value": [
+          {
+            "basalt_namen@trade2.toggle_content_holder": {
+              "size": [ "100%", 24 ],
+              "anchor_from": "top_middle",
+              "anchor_to": "top_middle",
+              "layer": 20,
+              "bindings": [
+                { "binding_type": "collection_details" },
+                { "binding_name": "(not #trade_toggle_enabled)", "binding_name_override": "#visible" }
+              ]
+            }
+          }
+        ]
+      }
+    ]
   }
 }
