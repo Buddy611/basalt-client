@@ -9,7 +9,7 @@ namespace spiel { struct Wege; }
 
 namespace welt {
 
-enum Gruppe { Items, Effekte, Sicht, Karte, Ziel, Liste, Wesen, Werte, kGruppen };
+enum Gruppe { Items, Effekte, Sicht, Karte, Ziel, Liste, Wesen, Werte, Leben, Rolle, Name, kGruppen };
 
 struct Ding { std::string name; int anzahl = 0, schaden = 0, hoechstens = 0; };  // hoechstens 0 = geht nicht kaputt
 struct Habe { Ding ruestung[4], hand; std::vector<Ding> inventar; unsigned long long belegt = 0; };  // Kopf, Brust, Beine, Füße. belegt: Bit je Platz, 0 bis 8 Hotbar, dann das Inventar von oben
@@ -25,7 +25,12 @@ struct Zielblock { int ort[3]{}, seite = 0; float umriss[6]{}; std::string name;
 };
 
 // Ein Wesen in der Nähe, das man gerade auch sieht (nicht hinter Blöcken, nicht unsichtbar)
-struct Kasten { float ecken[6]{}; bool trifft = false, eigen = false; };  // trifft = Minecraft würde es beim Klicken jetzt treffen, eigen = der Spieler selbst
+struct Kasten { float ecken[6]{}; bool trifft = false, eigen = false, lebt = false, mensch = false; float weit = 0, leben = -1, hoechstens = 0;
+    unsigned id = 0; std::string art; long long nr = 0;  // art = Kennung wie „zombie“, nr = eindeutige Nummer. Beides nur beim getroffenen Wesen
+    bool nameFrei = true; };                      // nur beim Spieler selbst: steht kein Block vor dem Namen über dem Kopf?
+  // lebt = Mob oder Spieler, leben < 0 = unbekannt
+struct Mitspieler { std::string name; int rolle = -1; bool selbst = false; long long nr = 0; };  // rolle: 0 Visitor, 1 Member, 2 Operator, 3 Custom, -1 = noch nie in der Nähe gewesen
+//  // trifft = Minecraft würde es beim Klicken jetzt treffen, eigen = der Spieler selbst
 struct Nahrung { float hunger = 0, saettigung = 0; int art = 0; };  // art = Spielmodus: 1 Kreativ, 6 Zuschauer
 
 void suchen(const unsigned char* basis, bool dimensionDa);  // Muster suchen, von spiel::suchen gerufen
@@ -40,9 +45,10 @@ bool haltbarkeit(const void* stapel, int& schaden, int& hoechstens);  // eines S
 bool effekte(std::vector<Effekt>& aus);
 bool blick(Blick& aus);
 bool ziel(Zielblock& aus);                        // false = man zeigt auf keinen Block
-bool spieler(std::vector<std::string>& aus);      // Namen aller Spieler der Welt
+bool spieler(std::vector<Mitspieler>& aus);       // alle Spieler der Welt
 void kaestenWerte(int weite, bool alle, bool eigene);  // alle = auch Gegenstände, Pfeile, Boote. eigene = auch der Spieler selbst
 bool kaesten(std::vector<Kasten>& aus);
+void erwarte(Gruppe g);                           // wirft, wenn das Lesen dieser Gruppe fehlgeschlagen ist
 bool nahrung(Nahrung& aus);
 constexpr int kKarte = 256;                       // Kantenlänge des Bildes, ein Punkt je Block
 // Bild der Oberfläche um x, z (Mitte = Punkt 128, 128), Norden oben. false = noch nichts gelesen oder Dimension mit Decke

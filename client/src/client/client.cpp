@@ -94,8 +94,7 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("zoom", "Zoom", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::sichtfeldDa(g); }, spiel::sichtfeldEinhaengen);
     teil("coordinates", "Coordinates", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::ortDa(g); }, spiel::ortEinhaengen);
     teil("clock", "Clock", false, overlayLaeuft, nichts);
-    teil("sprint", "Toggle Sprint", false, overlayLaeuft, nichts);
-    teil("sneak", "Toggle Sneak", false, overlayLaeuft, nichts);
+    teil("togglekeys", "Toggle Keys", false, overlayLaeuft, nichts);
     const auto lesbar = [overlayLaeuft](welt::Gruppe gruppe) {
         return [=](std::string& g) { return overlayLaeuft(g) && spiel::ortDa(g) && (g = welt::fehler(gruppe)).empty(); };
     };
@@ -111,11 +110,16 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("outline", "Block Outline", false, lesbar(welt::Ziel), spiel::ansichtEinhaengen);
     teil("chunks", "Chunk Borders", false, lesbar(welt::Sicht), spiel::ansichtEinhaengen);
     teil("hitboxes", "Hitboxes", false, lesbar(welt::Wesen), spiel::ansichtEinhaengen);
+    teil("health", "Health Indicator", false, lesbar(welt::Leben), spiel::ansichtEinhaengen);
+    teil("infobox", "Info Box", false, [lesbar](std::string& g) { return lesbar(welt::Leben)(g) && lesbar(welt::Ziel)(g); }, spiel::ansichtEinhaengen);
+    teil("ownname", "Own Name", false, [lesbar](std::string& g) { return lesbar(welt::Wesen)(g) && lesbar(welt::Rolle)(g); }, spiel::ansichtEinhaengen);
     teil("vsync", "Disable VSync", false, overlayLaeuft, nichts);
     teil("food", "Food", false, lesbar(welt::Werte), spiel::sichtfeldEinhaengen);
     teil("worldmap", "World Map", false, lesbar(welt::Karte), spiel::sichtfeldEinhaengen);
     teil("trims", "Armor Trims", false, overlayLaeuft, nichts);
     teil("notes", "Notes", false, overlayLaeuft, nichts);
+    teil("calculator", "Calculator", false, overlayLaeuft, [] { std::string g; if (spiel::ortDa(g)) spiel::ortEinhaengen(); });  // rechnet auch ohne Inventar und Ort
+    teil("quickleave", "Quick Leave", false, overlayLaeuft, nichts);
     teil("mousetweaks", "Mouse Tweaks", false, overlayLaeuft, nichts);
     teil("trades", "Locked Trades", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::handelDa(g) && (g = welt::fehler(welt::Sicht)).empty(); }, spiel::handelEinhaengen);
     teil("durability", "Item Durability", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && itemtext::da(g); }, itemtext::einhaengen);

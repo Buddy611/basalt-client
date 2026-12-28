@@ -7,9 +7,9 @@
 
 namespace neustart {
 
-inline std::wstring auftrag() { return dateien::datenOrdner() + L"\\neustart.json"; }
+inline std::wstring auftrag(const std::wstring& ort = dateien::datenOrdner()) { return ort + L"\\neustart.json"; }
 constexpr wchar_t kWartet[] = L"Local\\BasaltRestartWartet";  // gibt es, solange ein Helfer auf das Spielende wartet
-inline std::wstring nachtragDatei() { return dateien::datenOrdner() + L"\\nachtrag.json"; }
+inline std::wstring nachtragDatei(const std::wstring& ort = dateien::datenOrdner()) { return ort + L"\\nachtrag.json"; }
 inline std::string utf8(const std::wstring& w) {
     std::string s(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr)), '\0');
     WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(), static_cast<int>(s.size()), nullptr, nullptr);
@@ -30,6 +30,11 @@ inline bool erlaubt(const std::string& k) {
                     "block_light_quality", "volumetric_fog_quality", "reflections_quality", "bloom_strength", "bloom_custom_strength", "show_control_tips", "chat_message_duration", "toast_notification_duration"})
         if (k == g) return true;
     return false;
+}
+// Nummer des Kontos aus ...\Users\<Nummer>\games\com.mojang\minecraftpe\options.txt
+inline std::string konto(const std::wstring& optionen) {
+    const size_t e = optionen.rfind(L"\\games\\com.mojang\\"), a = e == std::wstring::npos || !e ? e : optionen.rfind(L'\\', e - 1);
+    return a == std::wstring::npos ? "" : utf8(optionen.substr(a + 1, e - a - 1));
 }
 // Ruft f(Name, Anfang und Länge des Werts) für jede Zeile auf
 template <class F> void zeilen(const std::string& s, F&& f) {

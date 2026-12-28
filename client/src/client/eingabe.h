@@ -23,13 +23,14 @@ bool steuert();                    // Spieler läuft herum: kein Chat, kein Inve
 void radFuerUns(bool an, float mausTempo);  // beim Zoomen: Mausrad bleibt bei uns, Kamera dreht langsamer
 void schliessen();                 // Minecraft schließen wie mit dem X am Fenster
 bool vorn();                       // Spielfenster im Vordergrund?
-constexpr int kHalten = 2;         // 0 Rennen, 1 Schleichen
+constexpr int kHalten = 4;         // 0 Rennen, 1 Schleichen
 void halten(int nr, int taste);    // jedes Bild: diese Taste (VK, ohne links/rechts) schaltet um statt gehalten zu werden. 0 = aus, lässt los
 bool gehalten(int nr);             // gerade für den Spieler gedrückt?
 void schweben(bool an);            // Freecam: Tasten und Klicks bekommt das Spiel nicht, nur Umsehen, Esc und F11 gehen weiter
 void kombiTaste(int vk);            // F3 halten und G oder B dazu: diese beiden bekommt Minecraft dann nicht
 void zeigerAuf(int x, int y);      // Zeiger im Spielfenster versetzen, linke Taste drücken und loslassen. Wie mit der Maus, nur für „Trash Slot“
 void druecken(bool runter);
+void escape();                     // Esc antippen, nur für „Quick Leave“
 void ziehKlicks(float schritt);     // Mouse Tweaks: Umschalt + Links ziehen klickt nach je so vielen Bildpunkten neu, 0 = aus. Nur in Menüs des Spiels
 bool unten(int vk);                // echte Taste gerade gedrückt?
 int klicks(int taste);             // Klicks in der letzten Sekunde: 0 links, 1 rechts

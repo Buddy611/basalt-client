@@ -160,6 +160,9 @@ constexpr const char* kWesenArt = "41 83 E0 7F 42 81 3C 80 3F 01 00 00";
 constexpr const char* kWerte = "4D 89 C1 49 C1 E1 05 4F 8D 04 41 4C 03 41 18";
 constexpr const char* kWertJetzt = "C7 43 78 00 00 A0 41 66 0F 6F 05 ?? ?? ?? ?? F3 0F 7F 43 68 F3 0F 10 4B ?? 48 89 D9";
 constexpr int kWertFeld = 24;
+// Rolle eines Spielers (Visitor, Member, Operator, Custom): zweites Byte seiner Rechte. Die Zahl im Muster ist deren Größe
+constexpr const char* kRolle = "81 E2 FF FF 03 00 83 E2 7F 48 69 CA ?? ?? ?? ?? 0F B6 44 08 01 48 83 C4 28 C3";
+constexpr int kRolleGroesse = 12;
 constexpr int kHinweisFeld = 3, kHinweisLaenge = 7, kHinweisPlatz = 11;
 
 }  // namespace signaturen

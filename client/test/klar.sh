@@ -60,7 +60,7 @@ wunsch true false false; start; pruefe "nur Wasser" w
 wunsch true true false; start; pruefe "Wasser und Lava" wl
 rm -r "$M/fogs" "$M/biomes" "$M/klar.txt" "$M/textures/blocks"; wunsch false true false; start; pruefe "neu installiertes Pack, nur Lava" l
 wunsch true true true; start; pruefe "Server Safe nimmt beides weg" -
-wunsch false false false; start 'taste A1\nwarte 400\nlinks 504 440\nwarte 300\nmaus 1000 600\nrad -12\nwarte 400\nlinks 1226 500\nwarte 300\nlinks 797 620\nwarte 300\nbild testdaten/klar.ppm'; pruefe "beide angeklickt" wl
+wunsch false false false; start 'taste A1\nwarte 400\nlinks 504 530\nwarte 300\nlinks 797 500\nwarte 300\nlinks 1226 500\nwarte 300\nbild testdaten/klar.ppm'; pruefe "beide angeklickt" wl
 X="$BASALT_PACKS"; rm -r "$M/klar.txt"; export BASALT_PACKS="$JAVACLIENT_TESTORDNER"; start; export BASALT_PACKS="$X"; pruefe "Spieldateien nicht gefunden: Original bleibt" -
 [ $F = 0 ] && echo "KLAR BESTANDEN" || { echo "KLAR FEHLERHAFT"; grep -iE "klar|fehler" "$D/log.txt"; }
 exit $F

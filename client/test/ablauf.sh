@@ -1,4 +1,5 @@
 #!/bin/bash
+# NUR=1: ohne die Tests der einzelnen Module (die laufen mit parallel.sh nebeneinander)
 # Ganzer Ablauf mit den Ersatzprogrammen: Lader + Client + Absturzschutz + Menü (ohne Minecraft)
 cd "$(dirname "$0")/../build" || exit 1
 rm -rf testdaten/einzel testdaten/ablauf && mkdir -p testdaten/einzel testdaten/ablauf
@@ -39,9 +40,9 @@ echo "== Profile, Farbthema, Neustart"; neu > /dev/null; L="$D/Users/1/games/com
 cp -r ../../pack/build/basalt_client/. "$M/"; echo '[{"pack_id":"b0dd71c1-7a3e-4c52-9d1f-5e2a8c6f4b10","version":[1,0,0]},{"pack_id":"fremd","version":[2,3,4]}]' > "$L/global_resource_packs.json"
 opt() { printf "mp_username:Ich\r\ngfx_gamma:$1\r\nkeyboard_type_0_key.chat:$2\r\nlast_xuid:5\r\naudio_main:0.5\r\n" > "$L/options.txt"; }
 bild() { ./spiel/probebild.exe testdaten/gross.rgba 1920 1080 testdaten/skript.txt > testdaten/aus.txt 2>/dev/null; grep -E "FEHLER|ok:" testdaten/aus.txt; grep -q FEHLER testdaten/aus.txt && F=1; }
-opt 1 84; printf 'warte 4500\ntaste A1\nwarte 400\nlinks 504 440\nwarte 300\nlinks 800 380\nwarte 300\nlinks 900 415\nwarte 300\nlinks 504 530\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 900\n' > testdaten/skript.txt; bild
+opt 1 84; printf 'warte 4500\ntaste A1\nwarte 400\nlinks 504 440\nwarte 300\nlinks 800 380\nwarte 300\nlinks 900 415\nwarte 300\nlinks 504 616\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 900\n' > testdaten/skript.txt; bild
 grep -q midnight "$D"/Users/Shared/games/com.mojang/development_resource_packs/*/farben/aktiv.txt && echo "   ok: Farben im Pack" || { echo "   FEHLER: Farben nicht im Pack"; F=1; }; soll $J fremd; soll einstellungen.json '"thema": "midnight"'; soll profile.json '"gfx_gamma": "1"'; grep -qE "xuid|username" "$D/profile.json" && { echo "   FEHLER: Konto im Profil"; F=1; }
-rm "$D/einstellungen.json"; opt 0.3 66; printf 'warte 4500\ntaste A1\nwarte 400\nlinks 504 530\nwarte 300\nlinks 1130 453\nwarte 400\nbild testdaten/profil.ppm\nlinks 732 845\nwarte 200\nschliesst 0\nlinks 732 845\nwarte 1800\nschliesst 1\n' > testdaten/skript.txt; bild
+rm "$D/einstellungen.json"; opt 0.3 66; printf 'warte 4500\ntaste A1\nwarte 400\nlinks 504 616\nwarte 300\nlinks 1130 453\nwarte 400\nbild testdaten/profil.ppm\nlinks 732 845\nwarte 200\nschliesst 0\nlinks 732 845\nwarte 1800\nschliesst 1\n' > testdaten/skript.txt; bild
 soll einstellungen.json '"thema": "midnight"'; soll Users/1/games/com.mojang/minecraftpe/options.txt "gfx_gamma:0.3"; sleep 4
 soll Users/1/games/com.mojang/minecraftpe/options.txt "gfx_gamma:1"; soll Users/1/games/com.mojang/minecraftpe/options.txt "chat:84"; soll Users/1/games/com.mojang/minecraftpe/options.txt "last_xuid:5"; soll options.sicherung.txt "gfx_gamma:0.3"
 soll log.txt "2 Minecraft-Einstellungen eingetragen"; soll log.txt "würde jetzt öffnen minecraft:"; [ -f "$D/neustart.json" ] && { echo "   FEHLER: Auftrag liegt noch da"; F=1; }; rm -rf "${D:?}/Users"
@@ -82,19 +83,25 @@ neu '"overlay":"pruefung"'; lauf 4000 'taste A1\nlinks 300 300\nspielbekam 2'; z
 neu; mv spiel/javaclient/client.dll spiel/javaclient/weg.dll; lauf 3500; mv spiel/javaclient/weg.dll spiel/javaclient/client.dll
 soll log.txt "client.dll fehlt"
 neu; lauf 34000; soll log.txt "Client läuft stabil"; soll zustand.json '"stabil"'
-bash ../test/profile.sh || F=1
-bash ../test/update.sh || F=1
-bash ../test/umschalten.sh || F=1
-bash ../test/module.sh || F=1
-bash ../test/stufe3.sh || F=1
-bash ../test/freecam.sh || F=1
-bash ../test/hoehe.sh || F=1
-bash ../test/trash.sh || F=1
-bash ../test/packliste.sh || F=1
-bash ../test/koordinaten.sh || F=1
-bash ../test/niedrig.sh || F=1
-bash ../test/klar.sh || F=1
-bash ../test/meldungen.sh || F=1
-bash ../test/neun.sh || F=1
+[ -n "$NUR" ] || bash ../test/profile.sh || F=1
+[ -n "$NUR" ] || bash ../test/update.sh || F=1
+[ -n "$NUR" ] || bash ../test/umschalten.sh || F=1
+[ -n "$NUR" ] || bash ../test/namen.sh || F=1
+[ -n "$NUR" ] || bash ../test/infobox.sh || F=1
+[ -n "$NUR" ] || bash ../test/doppel.sh || F=1
+[ -n "$NUR" ] || bash ../test/raus.sh || F=1
+[ -n "$NUR" ] || bash ../test/rechner.sh || F=1
+[ -n "$NUR" ] || bash ../test/ort.sh || F=1
+[ -n "$NUR" ] || bash ../test/module.sh || F=1
+[ -n "$NUR" ] || bash ../test/stufe3.sh || F=1
+[ -n "$NUR" ] || bash ../test/freecam.sh || F=1
+[ -n "$NUR" ] || bash ../test/hoehe.sh || F=1
+[ -n "$NUR" ] || bash ../test/trash.sh || F=1
+[ -n "$NUR" ] || bash ../test/packliste.sh || F=1
+[ -n "$NUR" ] || bash ../test/koordinaten.sh || F=1
+[ -n "$NUR" ] || bash ../test/niedrig.sh || F=1
+[ -n "$NUR" ] || bash ../test/klar.sh || F=1
+[ -n "$NUR" ] || bash ../test/meldungen.sh || F=1
+[ -n "$NUR" ] || bash ../test/neun.sh || F=1
 [ $F = 0 ] && echo "ABLAUF BESTANDEN" || { echo "ABLAUF FEHLERHAFT"; cat "$D/log.txt"; }
 exit $F

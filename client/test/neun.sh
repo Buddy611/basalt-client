@@ -38,7 +38,7 @@ lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nlaufe 500\nfremd\nlaufe 300\nbild testda
 farbe q1 FFFFFF nein "andere Dimension ohne Kasten"; farbe q2 FFFFFF nein "entfernte Wesen ohne Kasten"; farbe q3 FFFFFF ja "eigener Kasten von hinten"; nicht log.txt abgeschaltet
 neu '' '{"teile":{"fps":{"an":false},"cps":{"an":false},"keystrokes":{"an":false},"coordinates":{"an":false},"hitboxes":{"an":true,"eigene":false}}}'; lauf "warte 4500\nspielt 1\n$W\n$O\nansicht 1 4\nansichtsoll 1\nlaufe 500\nbild testdaten/q4.ppm"; farbe q4 FFFFFF nein "eigener Kasten ausgeschaltet"
 neu hitboxes; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nansicht 2 -4\nansichtsoll 2\nlaufe 500\nbild testdaten/q5.ppm"; farbe q5 FFFFFF nein "Ansicht von vorn, ohne Freelook: nichts Falsches"
-echo "== Hitboxes auf fremdem Server"; neu hitboxes; lauf "warte 4500\nspielt 1\nweltname Fremd 320 -64\n$O\n$Z\nlaufe 800\nbild testdaten/n7.ppm"; farbe n7 FFFFFF nein "gesperrt"; soll log.txt "Hitboxes gesperrt"
+echo "== Hitboxes auf fremdem Server"; neu hitboxes; lauf "warte 4500\nspielt 1\nweltname Fremd_[nobasalt] 320 -64\n$O\n$Z\nlaufe 800\nbild testdaten/n7.ppm"; farbe n7 FFFFFF nein "gesperrt"; soll log.txt "Hitboxes gesperrt"
 echo "== Server Safe"; neu hitboxes '{"serverSicher":true}'; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nlaufe 500\nbild testdaten/n8.ppm"; farbe n8 FFFFFF nein "gesperrt"
 echo "== F3 + G, F3 + B: schaltet, Minecraft bekommt die Tasten nicht"; neu f3,freecam
 lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nrunter 72\nrunter 47\nspielsoll 47 0\nhoch 47\nrunter 42\nspielsoll 42 0\nhoch 42\nhoch 72\nlaufe 600\nbild testdaten/n9.ppm\nrunter 42\nspielsoll 42 1\nhoch 42"
@@ -76,8 +76,8 @@ echo "== Locked Trades: nur in erlaubten Welten"; neu trades
 lauf "warte 4500\nhandelsoll 0\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 1\nspielt 0\nlaufe 500\nhandelsoll 1\nweltname Fremder_Server 320 -64\nlaufe 800\nhandelsoll 0\nweltname Meine_[Trades] 320 -64\nlaufe 800\nhandelsoll 1\nwarte 100\nhandelsoll 2\nhandelsoll 0\nlaufe 500\nhandelsoll 0"; soll log.txt "Locked Trades gesperrt"; soll log.txt "Locked Trades erlaubt"; soll log.txt "trades.*abgeschaltet"
 neu ''; lauf "warte 4500\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 0"
 neu trades '{"serverSicher":true}'; lauf "warte 4500\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 0"
-echo "== Auswahllisten, Food im HUD-Editor"; neu armor,food
-lauf "warte 4500\ntaste A1\nwarte 400\nlinks 1250 256\ntext armor\nwarte 300\nrechts 700 380\nwarte 400\nlinks 1280 645\nwarte 300\nbild testdaten/l1.ppm\nlinks 1280 715\nwarte 300\ntaste 1B\nlinks 830 256\nwarte 600\nbild testdaten/l2.ppm\nzieh 1100 935 900 700\nwarte 400\nbild testdaten/l3.ppm"; soll einstellungen.json '"balken": false'
+echo "== Auswahllisten, Food lässt sich im HUD-Editor nicht verschieben"; neu armor,food
+lauf "warte 4500\ntaste A1\nwarte 400\nlinks 1250 256\ntext armor\nwarte 300\nrechts 700 380\nwarte 400\nlinks 1280 645\nwarte 300\nbild testdaten/l1.ppm\nlinks 1280 715\nwarte 300\ntaste 1B\nlinks 830 256\nwarte 600\nbild testdaten/l2.ppm\nzieh 1100 935 900 700\nwarte 400\nbild testdaten/l3.ppm"; nicht einstellungen.json '"balken"'
 echo "== Einstellungen"; neu chunks,hitboxes,food,vsync
 lauf "warte 4500\ntaste A1\nwarte 500\nbild testdaten/e1.ppm\nmaus 1000 600\nrad -30\nwarte 300\nbild testdaten/e2.ppm"; png n1 n2 n3 n4 n5 n6 f1 f2 f3 f4 w1 w2 w3 w4 w5 z1 z2 z3 t1 t2 l1 l2 l3 e1 e2
 [ $F = 0 ] && echo "NEUN BESTANDEN" || { echo "NEUN FEHLERHAFT"; tail -20 "$D/log.txt"; }

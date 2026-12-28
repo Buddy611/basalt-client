@@ -4,106 +4,119 @@ namespace atlas {
 constexpr int kGroesse = 512;
 struct Bild { short x, y, b, h; };
 struct Zeichen { int code; short x, y, b, h, dx, dy, weite; };
-constexpr Bild mods{168, 18, 48, 48};
-constexpr Bild hud{217, 18, 48, 48};
-constexpr Bild client{266, 18, 48, 48};
-constexpr Bild profil{315, 18, 48, 48};
-constexpr Bild status{364, 18, 48, 48};
-constexpr Bild fps{413, 18, 48, 48};
-constexpr Bild cps{462, 18, 48, 48};
-constexpr Bild keys{0, 67, 48, 48};
-constexpr Bild palette{49, 67, 48, 48};
-constexpr Bild pos{98, 67, 48, 48};
-constexpr Bild zoom{147, 67, 48, 48};
-constexpr Bild licht{196, 67, 48, 48};
-constexpr Bild schild{245, 67, 48, 48};
-constexpr Bild java{294, 67, 48, 48};
-constexpr Bild uhr{343, 67, 48, 48};
-constexpr Bild kreuz{392, 67, 48, 48};
-constexpr Bild rennen{441, 67, 48, 48};
-constexpr Bild schleichen{0, 116, 48, 48};
-constexpr Bild panzer{49, 116, 48, 48};
-constexpr Bild trank{98, 116, 48, 48};
-constexpr Bild kiste{147, 116, 48, 48};
-constexpr Bild fahne{196, 116, 48, 48};
-constexpr Bild karte{245, 116, 48, 48};
-constexpr Bild frei{294, 116, 48, 48};
-constexpr Bild f3{343, 116, 48, 48};
-constexpr Bild liste{392, 116, 48, 48};
-constexpr Bild rahmen{441, 116, 48, 48};
-constexpr Bild shulker{0, 165, 48, 48};
-constexpr Bild flug{49, 165, 48, 48};
-constexpr Bild flamme{98, 165, 48, 48};
-constexpr Bild abwehr{147, 165, 48, 48};
-constexpr Bild tropfen{196, 165, 48, 48};
-constexpr Bild lava{245, 165, 48, 48};
-constexpr Bild chunk{294, 165, 48, 48};
-constexpr Bild kasten{343, 165, 48, 48};
-constexpr Bild vsync{392, 165, 48, 48};
-constexpr Bild keule{441, 165, 48, 48};
-constexpr Bild globus{0, 214, 48, 48};
-constexpr Bild besatz{49, 214, 48, 48};
-constexpr Bild notiz{98, 214, 48, 48};
-constexpr Bild handel{147, 214, 48, 48};
-constexpr Bild eimer{196, 214, 48, 48};
-constexpr Bild zieher{245, 214, 48, 48};
-constexpr Bild sonne_klein{294, 214, 32, 32};
-constexpr Bild fps_klein{327, 214, 32, 32};
-constexpr Bild cps_klein{360, 214, 32, 32};
-constexpr Bild keys_klein{393, 214, 32, 32};
-constexpr Bild palette_klein{426, 214, 32, 32};
-constexpr Bild status_klein{459, 214, 32, 32};
-constexpr Bild info_klein{0, 263, 32, 32};
-constexpr Bild pos_klein{33, 263, 32, 32};
-constexpr Bild zoom_klein{66, 263, 32, 32};
-constexpr Bild licht_klein{99, 263, 32, 32};
-constexpr Bild schild_klein{132, 263, 32, 32};
-constexpr Bild java_klein{165, 263, 32, 32};
-constexpr Bild profil_klein{198, 263, 32, 32};
-constexpr Bild uhr_klein{231, 263, 32, 32};
-constexpr Bild kreuz_klein{264, 263, 32, 32};
-constexpr Bild rennen_klein{297, 263, 32, 32};
-constexpr Bild schleichen_klein{330, 263, 32, 32};
-constexpr Bild panzer_klein{363, 263, 32, 32};
-constexpr Bild trank_klein{396, 263, 32, 32};
-constexpr Bild kiste_klein{429, 263, 32, 32};
-constexpr Bild fahne_klein{462, 263, 32, 32};
-constexpr Bild karte_klein{0, 296, 32, 32};
-constexpr Bild frei_klein{33, 296, 32, 32};
-constexpr Bild f3_klein{66, 296, 32, 32};
-constexpr Bild liste_klein{99, 296, 32, 32};
-constexpr Bild rahmen_klein{132, 296, 32, 32};
-constexpr Bild shulker_klein{165, 296, 32, 32};
-constexpr Bild flug_klein{198, 296, 32, 32};
-constexpr Bild flamme_klein{231, 296, 32, 32};
-constexpr Bild abwehr_klein{264, 296, 32, 32};
-constexpr Bild tropfen_klein{297, 296, 32, 32};
-constexpr Bild lava_klein{330, 296, 32, 32};
-constexpr Bild chunk_klein{363, 296, 32, 32};
-constexpr Bild kasten_klein{396, 296, 32, 32};
-constexpr Bild vsync_klein{429, 296, 32, 32};
-constexpr Bild keule_klein{462, 296, 32, 32};
-constexpr Bild globus_klein{0, 329, 32, 32};
-constexpr Bild besatz_klein{33, 329, 32, 32};
-constexpr Bild notiz_klein{66, 329, 32, 32};
-constexpr Bild handel_klein{99, 329, 32, 32};
-constexpr Bild eimer_klein{132, 329, 32, 32};
-constexpr Bild zieher_klein{165, 329, 32, 32};
-constexpr Bild helm{198, 329, 16, 16};
-constexpr Bild brust{215, 329, 16, 16};
-constexpr Bild beine{232, 329, 16, 16};
-constexpr Bild schuhe{249, 329, 16, 16};
-constexpr Bild schwert{266, 329, 16, 16};
-constexpr Bild hacke{283, 329, 16, 16};
-constexpr Bild axt{300, 329, 16, 16};
-constexpr Bild schaufel{317, 329, 16, 16};
-constexpr Bild block{334, 329, 16, 16};
-constexpr Bild stift{351, 329, 16, 16};
-constexpr Bild haken{368, 329, 16, 16};
-constexpr Bild zeiger{385, 329, 11, 17};
-constexpr Bild laden{397, 329, 48, 48};
-constexpr Bild warnung{446, 329, 48, 48};
-constexpr Bild logo{0, 378, 48, 48};
+constexpr Bild mods{197, 18, 48, 48};
+constexpr Bild hud{246, 18, 48, 48};
+constexpr Bild client{295, 18, 48, 48};
+constexpr Bild profil{344, 18, 48, 48};
+constexpr Bild status{393, 18, 48, 48};
+constexpr Bild fps{442, 18, 48, 48};
+constexpr Bild cps{0, 67, 48, 48};
+constexpr Bild keys{49, 67, 48, 48};
+constexpr Bild palette{98, 67, 48, 48};
+constexpr Bild info{147, 67, 48, 48};
+constexpr Bild pos{196, 67, 48, 48};
+constexpr Bild zoom{245, 67, 48, 48};
+constexpr Bild licht{294, 67, 48, 48};
+constexpr Bild schild{343, 67, 48, 48};
+constexpr Bild java{392, 67, 48, 48};
+constexpr Bild uhr{441, 67, 48, 48};
+constexpr Bild kreuz{0, 116, 48, 48};
+constexpr Bild rennen{49, 116, 48, 48};
+constexpr Bild schleichen{98, 116, 48, 48};
+constexpr Bild panzer{147, 116, 48, 48};
+constexpr Bild trank{196, 116, 48, 48};
+constexpr Bild kiste{245, 116, 48, 48};
+constexpr Bild fahne{294, 116, 48, 48};
+constexpr Bild karte{343, 116, 48, 48};
+constexpr Bild frei{392, 116, 48, 48};
+constexpr Bild f3{441, 116, 48, 48};
+constexpr Bild liste{0, 165, 48, 48};
+constexpr Bild rahmen{49, 165, 48, 48};
+constexpr Bild shulker{98, 165, 48, 48};
+constexpr Bild flug{147, 165, 48, 48};
+constexpr Bild flamme{196, 165, 48, 48};
+constexpr Bild abwehr{245, 165, 48, 48};
+constexpr Bild tropfen{294, 165, 48, 48};
+constexpr Bild lava{343, 165, 48, 48};
+constexpr Bild chunk{392, 165, 48, 48};
+constexpr Bild kasten{441, 165, 48, 48};
+constexpr Bild vsync{0, 214, 48, 48};
+constexpr Bild keule{49, 214, 48, 48};
+constexpr Bild globus{98, 214, 48, 48};
+constexpr Bild besatz{147, 214, 48, 48};
+constexpr Bild notiz{196, 214, 48, 48};
+constexpr Bild handel{245, 214, 48, 48};
+constexpr Bild eimer{294, 214, 48, 48};
+constexpr Bild zieher{343, 214, 48, 48};
+constexpr Bild herz{392, 214, 48, 48};
+constexpr Bild namen{441, 214, 48, 48};
+constexpr Bild raus{0, 263, 48, 48};
+constexpr Bild rechner{49, 263, 48, 48};
+constexpr Bild spielen_klein{98, 263, 32, 32};
+constexpr Bild zahnrad_klein{131, 263, 32, 32};
+constexpr Bild laden_klein{164, 263, 32, 32};
+constexpr Bild warnung_klein{197, 263, 32, 32};
+constexpr Bild sonne_klein{230, 263, 32, 32};
+constexpr Bild fps_klein{263, 263, 32, 32};
+constexpr Bild cps_klein{296, 263, 32, 32};
+constexpr Bild keys_klein{329, 263, 32, 32};
+constexpr Bild palette_klein{362, 263, 32, 32};
+constexpr Bild status_klein{395, 263, 32, 32};
+constexpr Bild info_klein{428, 263, 32, 32};
+constexpr Bild pos_klein{461, 263, 32, 32};
+constexpr Bild zoom_klein{0, 312, 32, 32};
+constexpr Bild licht_klein{33, 312, 32, 32};
+constexpr Bild schild_klein{66, 312, 32, 32};
+constexpr Bild java_klein{99, 312, 32, 32};
+constexpr Bild profil_klein{132, 312, 32, 32};
+constexpr Bild uhr_klein{165, 312, 32, 32};
+constexpr Bild kreuz_klein{198, 312, 32, 32};
+constexpr Bild rennen_klein{231, 312, 32, 32};
+constexpr Bild schleichen_klein{264, 312, 32, 32};
+constexpr Bild panzer_klein{297, 312, 32, 32};
+constexpr Bild trank_klein{330, 312, 32, 32};
+constexpr Bild kiste_klein{363, 312, 32, 32};
+constexpr Bild fahne_klein{396, 312, 32, 32};
+constexpr Bild karte_klein{429, 312, 32, 32};
+constexpr Bild frei_klein{462, 312, 32, 32};
+constexpr Bild f3_klein{0, 345, 32, 32};
+constexpr Bild liste_klein{33, 345, 32, 32};
+constexpr Bild rahmen_klein{66, 345, 32, 32};
+constexpr Bild shulker_klein{99, 345, 32, 32};
+constexpr Bild flug_klein{132, 345, 32, 32};
+constexpr Bild flamme_klein{165, 345, 32, 32};
+constexpr Bild abwehr_klein{198, 345, 32, 32};
+constexpr Bild tropfen_klein{231, 345, 32, 32};
+constexpr Bild lava_klein{264, 345, 32, 32};
+constexpr Bild chunk_klein{297, 345, 32, 32};
+constexpr Bild kasten_klein{330, 345, 32, 32};
+constexpr Bild vsync_klein{363, 345, 32, 32};
+constexpr Bild keule_klein{396, 345, 32, 32};
+constexpr Bild globus_klein{429, 345, 32, 32};
+constexpr Bild besatz_klein{462, 345, 32, 32};
+constexpr Bild notiz_klein{0, 378, 32, 32};
+constexpr Bild handel_klein{33, 378, 32, 32};
+constexpr Bild eimer_klein{66, 378, 32, 32};
+constexpr Bild zieher_klein{99, 378, 32, 32};
+constexpr Bild herz_klein{132, 378, 32, 32};
+constexpr Bild namen_klein{165, 378, 32, 32};
+constexpr Bild raus_klein{198, 378, 32, 32};
+constexpr Bild rechner_klein{231, 378, 32, 32};
+constexpr Bild helm{264, 378, 16, 16};
+constexpr Bild brust{281, 378, 16, 16};
+constexpr Bild beine{298, 378, 16, 16};
+constexpr Bild schuhe{315, 378, 16, 16};
+constexpr Bild schwert{332, 378, 16, 16};
+constexpr Bild hacke{349, 378, 16, 16};
+constexpr Bild axt{366, 378, 16, 16};
+constexpr Bild schaufel{383, 378, 16, 16};
+constexpr Bild block{400, 378, 16, 16};
+constexpr Bild stift{417, 378, 16, 16};
+constexpr Bild haken{434, 378, 16, 16};
+constexpr Bild zeiger{451, 378, 11, 17};
+constexpr Bild laden{463, 378, 48, 48};
+constexpr Bild warnung{0, 427, 48, 48};
+constexpr Bild logo{49, 427, 48, 48};
 constexpr Zeichen kTitel[] = {
     {32, 0, 0, 0, 0, 0, 0, 4},
     {33, 5, 0, 1, 7, 0, -7, 2},
@@ -286,16 +299,21 @@ constexpr Zeichen kText[] = {
     {124, 88, 18, 1, 7, 2, -7, 6},
     {125, 90, 18, 4, 7, 1, -7, 6},
     {126, 95, 18, 5, 3, 0, -5, 6},
-    {196, 101, 18, 5, 9, 0, -9, 6},
-    {214, 107, 18, 5, 9, 0, -9, 6},
-    {220, 113, 18, 5, 9, 0, -9, 6},
-    {223, 119, 18, 5, 8, 0, -7, 6},
-    {228, 125, 18, 5, 7, 0, -7, 6},
-    {246, 131, 18, 5, 7, 0, -7, 6},
-    {252, 137, 18, 5, 7, 0, -7, 6},
-    {8211, 143, 18, 6, 1, 0, -4, 6},
-    {8220, 150, 18, 4, 3, 0, -7, 6},
-    {8222, 155, 18, 4, 3, 0, -2, 6},
-    {8230, 160, 18, 7, 1, 0, -1, 6},
+    {178, 101, 18, 4, 5, 0, -7, 6},
+    {196, 106, 18, 5, 9, 0, -9, 6},
+    {214, 112, 18, 5, 9, 0, -9, 6},
+    {215, 118, 18, 5, 5, 0, -6, 6},
+    {220, 124, 18, 5, 9, 0, -9, 6},
+    {223, 130, 18, 5, 8, 0, -7, 6},
+    {228, 136, 18, 5, 7, 0, -7, 6},
+    {246, 142, 18, 5, 7, 0, -7, 6},
+    {247, 148, 18, 5, 5, 0, -6, 6},
+    {252, 154, 18, 5, 7, 0, -7, 6},
+    {960, 160, 18, 5, 5, 0, -5, 6},
+    {8211, 166, 18, 6, 1, 0, -4, 6},
+    {8220, 173, 18, 4, 3, 0, -7, 6},
+    {8222, 178, 18, 4, 3, 0, -2, 6},
+    {8230, 183, 18, 7, 1, 0, -1, 6},
+    {8592, 191, 18, 5, 5, 0, -6, 6},
 };
 }  // namespace atlas

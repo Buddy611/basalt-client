@@ -4,7 +4,7 @@ Farben an eigenen Screenshots gemessen. Aufruf:  python pack/tools/texturen_baue
 """
 import json
 from pathlib import Path
-from themen import MARKE_EIMER
+from themen import MARKE_EIMER, MARKE_RAUS
 from PIL import Image
 
 PACK = Path(__file__).resolve().parents[1]
@@ -162,6 +162,7 @@ def main():
     speichern("container", "highlight_slot", flach(SLOT_HELL, (1, 1)))
     speichern("container", "dialog_background_opaque", java_fenster(), 4)
     speichern("container", "basalt_eimer", eimer())
+    speichern("pause", "basalt_raus", flach((*MARKE_RAUS, 255)))
     speichern("container", "basalt_eimer_hell", eimer(True))
     print("Texturen gebaut in", PACK)
 

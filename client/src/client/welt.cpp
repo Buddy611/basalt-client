@@ -19,10 +19,10 @@ struct Stellen {
     int fach, haltbarkeit, itemName, hand, inventar, behaelter, level, weltDaten, weltName, oben, unten;
     int stueck, stueckDimension, tief, hoehen, geladen, geladenAb, block, tonFeld, tonPlatz, art, farbePlatz;
     int maler, malerSpieler, kamera, zielLevel, ziel, zielOrt, formArt, form, blockName, liste;
-    int wertFeld;
+    int wertFeld, rechte;
     void *schaden, *farbeFest, *ton;
 } g;
-std::string g_fehler[kGruppen]{"not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet"};
+std::string g_fehler[kGruppen]{"not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet", "not searched yet"};
 std::atomic<bool> g_an[kGruppen]{};
 struct Zaehler { int fehler = 0; ULONGLONG pause = 0; };
 Zaehler g_zaehler[kGruppen];
@@ -36,6 +36,11 @@ constexpr unsigned kRuestungTeil = 0xB06141A9, kEffektTeil = 0xE6A1B550;
 static_assert(kRuestungTeil == kennzahl("ActorEquipmentComponent") && kEffektTeil == kennzahl("MobEffectsComponent"));
 constexpr unsigned kKastenTeil = 0xBAC1B3CF, kMerkmalTeil = 0xC67426F3, kArtTeil = 0x4F6BA419, kWerteTeil = 0xFD3B0613, kModusTeil = 0x88D3EDDF, kOrtTeil = 0xAF993816, kEntferntTeil = 0x4434E84F, kWegTeil = 0xE88B4C85;
 static_assert(kKastenTeil == kennzahl("AABBShapeComponent") && kMerkmalTeil == kennzahl("ActorDataFlagComponent") && kArtTeil == kennzahl("ActorTypeComponent") && kWerteTeil == kennzahl("AttributesComponent") && kModusTeil == kennzahl("ActorGameTypeComponent") && kOrtTeil == kennzahl("DimensionTypeComponent") && kEntferntTeil == kennzahl("ActorRemovedFlagComponent") && kWegTeil == kennzahl("ActorIsBeingDestroyedFlagComponent"));
+constexpr unsigned kNummerTeil = 0x18F957AF, kRechteTeil = 0x68B75D48;
+static_assert(kNummerTeil == kennzahl("ActorUniqueIDComponent") && kRechteTeil == kennzahl("AbilitiesComponent"));
+constexpr unsigned kNameTeil = 0xDEB6534F;
+static_assert(kNameTeil == kennzahl("ActorDefinitionIdentifierComponent"));
+constexpr int kNameGroesse = 0xB8;  // im Programmcode von 1.26.71.1 an 16 Stellen nachgesehen
 constexpr int kEffektGroesse = 0xA8;
 
 // ---------- Rohdaten: nur einfache Werte, damit __try erlaubt ist ----------
@@ -46,10 +51,12 @@ struct RohEffekte { int zahl; RohEffekt e[40]; };
 struct RohBlick { bool da; float fuss[3], drehung, neigung; int oben, unten; char welt[96]; };
 struct RohZiel { bool da; int ort[3], seite; float umriss[6]; char name[64]; bool frei[6]; };
 constexpr int kSpielerMax = 200;
-struct RohListe { int zahl; char name[kSpielerMax][40]; };
+struct RohListe { int zahl; char name[kSpielerMax][40]; long long nr[kSpielerMax]; };
+struct RohRollen { int zahl; long long selbst, nr[kSpielerMax]; unsigned char rolle[kSpielerMax]; };
 constexpr int kKaestenMax = 64;
-struct RohKasten { unsigned id; float u[6], weit; bool eigen; };
+struct RohKasten { unsigned id; float u[6], weit; bool eigen, lebt, mensch; float leben, hoechstens; };
 struct RohKaesten { int zahl, entfernt, fremd, unecht; bool trifft; RohKasten k[kKaestenMax]; };
+struct RohName { char art[64]; long long nr; };
 struct RohWerte { bool hunger, saettigung; float wert[2]; int art; };
 struct RohStueck { bool da; std::uint32_t farbe[256]; short hoehe[256]; };
 
@@ -214,7 +221,7 @@ void kaestenRoh(void* klient, void* spieler, const spiel::Wege& w, const float (
     for (size_t i = 0; i < zahl; ++i) {
         const unsigned id = nr[i];
         if ((id == selbst && !eigene) || (id & 0x3FFFF) == 0x3FFFF) continue;  // leerer Platz
-        RohKasten k{id, {}, 0, id == selbst};
+        RohKasten k{id, {}, 0, id == selbst, false, false, -1, 0};
         std::memcpy(k.u, seiten[i >> 7] + (i & 0x7F) * 32, sizeof k.u);
         bool gut = true;
         for (int a = 0; a < 3; ++a) {
@@ -232,6 +239,7 @@ void kaestenRoh(void* klient, void* spieler, const spiel::Wege& w, const float (
         if (!m || !art || nummer == 93 || nummer == 95) { ++r.unecht; continue; }  // kein richtiges Wesen. 93 Blitz, 95 Wolke eines Tranks
         if (lesen<unsigned>(m, 0) & 1u << 5) continue;  // unsichtbar
         if (!alle && !(lesen<int>(art, 0) & 0x100)) continue;  // 0x100 = Mobs und Spieler
+        k.lebt = (lesen<int>(art, 0) & 0x100) != 0; k.mensch = k.lebt && nummer == 63;
         if (r.zahl < kKaestenMax) { r.k[r.zahl++] = k; continue; }
         int weg = 0;
         for (int j = 1; j < kKaestenMax; ++j) if (r.k[j].weit > r.k[weg].weit) weg = j;
@@ -277,13 +285,55 @@ void werteRoh(void* spieler, RohWerte& r) {
         if (name == 0x5185ACC9F6E9A50Bu) { r.saettigung = true; r.wert[1] = lesen<float>(e, g.wertFeld); }  // minecraft:player.saturation
     }
 }
+// Leben der gefundenen Wesen. Dieselbe Liste wie oben, der Höchstwert steht vor dem jetzigen
+void lebenRoh(void* spieler, RohKaesten& r) {
+    const void* topf = topfVon(spieler, kWerteTeil);
+    for (int n = 0; topf && n < r.zahl; ++n) {
+        const Byte* t = r.k[n].lebt ? imTopf(topf, r.k[n].id, 80) : nullptr;
+        if (!t) continue;
+        const Byte *e = lesen<const Byte*>(t, 0x18), *ende = lesen<const Byte*>(t, 0x20);
+        for (int i = 0; e && e < ende && i < 100; ++i, e += 0x88) {
+            const void* a = lesen<void*>(e, 8);
+            if (!a || lesen<unsigned long long>(a, 8) != 0xB1A77EE7B920668Eu) continue;  // minecraft:health
+            const float jetzt = lesen<float>(e, g.wertFeld), hoch = lesen<float>(e, g.wertFeld - 4);
+            if (jetzt >= 0 && jetzt < 100000) { r.k[n].leben = jetzt; r.k[n].hoechstens = hoch >= jetzt && hoch < 100000 ? hoch : 0; }
+            break;
+        }
+    }
+}
+// Art eines Wesens als Text. Wo er im Bestandteil steht, zeigt der Spieler selbst: dort steht „minecraft“, gleich danach „player“
+void nameRoh(void* spieler, unsigned id, RohName& r) {
+    static int feld = -1;
+    const void* topf = topfVon(spieler, kNameTeil);
+    if (feld < 0) {
+        const Byte* ich = imTopf(topf, lesen<unsigned>(spieler, 0x18), kNameGroesse);
+        for (int a = 0; ich && a + 64 <= kNameGroesse; a += 8) if (lesen<size_t>(ich, a + 16) == 9 && lesen<size_t>(ich, a + 24) == 15 && !std::memcmp(ich + a, "minecraft", 9)) { feld = a; break; }
+        if (feld < 0) return;
+    }
+    if (const Byte* t = imTopf(topf, id, kNameGroesse)) textRoh(t + feld + 32, r.art, sizeof r.art);
+    if (const Byte* n = imTopf(topfVon(spieler, kNummerTeil), id, 8)) r.nr = lesen<long long>(n, 0);
+}
+// Rolle jedes geladenen Spielers mit seiner eindeutigen Nummer. Dieselbe Nummer steht in der Spielerliste
+void rollenRoh(void* spieler, RohRollen& r) {
+    const void *rechte = topfVon(spieler, kRechteTeil), *nummern = topfVon(spieler, kNummerTeil);
+    const Byte* ich = imTopf(nummern, lesen<unsigned>(spieler, 0x18), 8);
+    if (!ich) return;
+    r.selbst = lesen<long long>(ich, 0);
+    if (!rechte) return;
+    const unsigned *id = lesen<const unsigned*>(rechte, 0x20), *ende = lesen<const unsigned*>(rechte, 0x28);
+    for (int i = 0; id && id < ende && i < 2000 && r.zahl < kSpielerMax; ++i, ++id) {
+        const Byte *a = imTopf(rechte, *id, g.rechte), *n = imTopf(nummern, *id, 8);
+        if (!a || !n || a[1] > 3) continue;
+        r.nr[r.zahl] = lesen<long long>(n, 0); r.rolle[r.zahl++] = a[1];
+    }
+}
 void listeRoh(void* spieler, RohListe& r) {
     void* level = lesen<void*>(spieler, g.level);
     const void* liste = level ? ruf(level, g.liste) : nullptr;
     const void* kopf = liste ? lesen<void*>(liste, 8) : nullptr;
     if (!kopf) return;
     const size_t zahl = lesen<size_t>(liste, 0x10);
-    for (const void* k = lesen<void*>(kopf, 0); k && k != kopf && r.zahl < kSpielerMax && static_cast<size_t>(r.zahl) < zahl; k = lesen<void*>(k, 0)) textRoh(static_cast<const Byte*>(k) + 0x38, r.name[r.zahl++], sizeof r.name[0]);
+    for (const void* k = lesen<void*>(kopf, 0); k && k != kopf && r.zahl < kSpielerMax && static_cast<size_t>(r.zahl) < zahl; k = lesen<void*>(k, 0)) { r.nr[r.zahl] = lesen<long long>(k, 0x20); textRoh(static_cast<const Byte*>(k) + 0x38, r.name[r.zahl++], sizeof r.name[0]); }
 }
 struct Ton { float r, g, b, a; };
 __declspec(guard(nocf)) void farbeVon(void* b, const void* block, const int* ort, Ton& t) {
@@ -390,6 +440,9 @@ SICHER(Karte, stueckSicher, (void* s, const spiel::Wege& w, int x, int z, int eb
 SICHER(Karte, freiObenSicher, (void* s, const spiel::Wege& w, int x, int y, int z, bool& f), freiOben(s, w, x, y, z, f))
 SICHER(Wesen, kaestenSicher, (void* klient, void* s, const spiel::Wege& w, const float (&auge)[3], float weite, bool alle, bool eigene, RohKaesten& r), kaestenRoh(klient, s, w, auge, weite, alle, eigene, r))
 SICHER(Wesen, freiSicher, (void* s, const spiel::Wege& w, const float (&von)[3], const float (&bis)[3], bool& frei), freiRoh(s, w, von, bis, frei))
+SICHER(Leben, lebenSicher, (void* s, RohKaesten& r), lebenRoh(s, r))
+SICHER(Name, nameSicher, (void* s, unsigned id, RohName& r), nameRoh(s, id, r))
+SICHER(Rolle, rollenSicher, (void* s, RohRollen& r), rollenRoh(s, r))
 SICHER(Werte, werteSicher, (void* s, RohWerte& r), werteRoh(s, r))
 #undef SICHER
 
@@ -399,7 +452,7 @@ Habe g_habe; ULONGLONG g_habeZeit = 0;
 std::vector<Effekt> g_effekte; ULONGLONG g_effekteZeit = 0;
 Blick g_blick; ULONGLONG g_blickZeit = 0;
 Zielblock g_ziel; ULONGLONG g_zielZeit = 0; bool g_zielDa = false;
-std::vector<std::string> g_spieler; ULONGLONG g_spielerZeit = 0;
+std::vector<Mitspieler> g_spieler; ULONGLONG g_spielerZeit = 0;
 std::vector<Kasten> g_kaesten; ULONGLONG g_kaestenZeit = 0;
 std::atomic<int> g_kaestenWeite{32}; std::atomic<bool> g_kaestenAlle{true}, g_kaestenEigen{false};
 std::atomic<int> g_aussortiert[3];  // höchste Zahl auf einmal: entfernt, andere Dimension, kein richtiges Wesen
@@ -462,7 +515,7 @@ float strahlTrifft(const float (&o)[3], const float (&d)[3], const float (&u)[6]
     return von <= bis ? von : -1;
 }
 void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG jetzt) {
-    struct Merke { Gleit g; ULONGLONG gesehen = 0, geprueft = 0; bool frei = false; };
+    struct Merke { Gleit g; ULONGLONG gesehen = 0, geprueft = 0; bool frei = false, name = true; };
     static std::unordered_map<unsigned, Merke> merke;
     static RohKaesten r;
     if (g_blickZeit != jetzt) return;
@@ -470,6 +523,7 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
     const float auge[3]{g_blick.x, g_blick.y, g_blick.z};  // diese Werte schreibt nur dieser Faden
     if (!gezaehlt(Wesen, kaestenSicher(klient, spieler, w, auge, static_cast<float>(g_kaestenWeite), g_kaestenAlle, g_kaestenEigen, r), jetzt)) return;
     for (int i = 0; const int n : {r.entfernt, r.fremd, r.unecht}) { if (n > g_aussortiert[i]) g_aussortiert[i] = n; ++i; }
+    if (dran(Leben, jetzt)) gezaehlt(Leben, lebenSicher(spieler, r), jetzt);
     std::vector<Kasten> neu;
     for (int i = 0; i < r.zahl; ++i) {
         auto& k = r.k[i];
@@ -480,8 +534,17 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
         m.gesehen = jetzt;
         gleiten(m.g, p);
         for (int a = 0; a < 3; ++a) { k.u[a] = p[a]; k.u[a + 3] = p[a] + gross[a]; }
-        if (k.eigen) m.frei = true;
-        else if (jetzt - m.geprueft >= 100) {
+        if (k.eigen) {
+            m.frei = true;
+            if (jetzt - m.geprueft >= 50) {  // Name über dem Kopf. Steckt er in der Decke, zählt der Kopf selbst
+                m.geprueft = jetzt;
+                const float mx = p[0] + gross[0] / 2, mz = p[2] + gross[2] / 2, oben = k.u[4];
+                const float kopf[3]{mx, oben - .2f, mz}, name[3]{mx, oben + .5f, mz}, darueber[3]{mx, oben + 1.5f, mz};
+                bool luft = false, frei = false;
+                if (!gezaehlt(Wesen, freiSicher(spieler, w, kopf, darueber, luft) && freiSicher(spieler, w, g_blick.kamera, luft ? name : kopf, frei), jetzt)) return;
+                m.name = frei;
+            }
+        } else if (jetzt - m.geprueft >= 100) {
             m.geprueft = jetzt; m.frei = false;
             static constexpr float kPunkt[7][3]{{.5f, .5f, .5f}, {.5f, .95f, .5f}, {.5f, .1f, .5f}, {.05f, .8f, .05f}, {.95f, .8f, .95f}, {.05f, .8f, .95f}, {.95f, .8f, .05f}};
             for (auto& f : kPunkt) {
@@ -495,7 +558,7 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
         if (!m.frei) continue;
         Kasten n;
         std::memcpy(n.ecken, k.u, sizeof n.ecken);
-        n.eigen = k.eigen;
+        n.eigen = k.eigen; n.lebt = k.lebt; n.mensch = k.mensch; n.weit = std::sqrt(k.weit); n.leben = k.leben; n.hoechstens = k.hoechstens; n.id = k.id; n.nameFrei = m.name;
         neu.push_back(n);
     }
     if (merke.size() > 400) std::erase_if(merke, [&](const auto& e) { return jetzt - e.second.gesehen > 1000; });
@@ -507,7 +570,11 @@ void kaestenLesen(void* klient, void* spieler, const spiel::Wege& w, ULONGLONG j
             for (auto& k : neu) if (const float e = k.eigen ? -1 : strahlTrifft(auge, d, k.ecken, luft); e >= 0 && e < best) { best = e; wer = &k; }
             if (wer) break;
         }
-        if (wer) wer->trifft = true;
+        if (wer) {
+            wer->trifft = true;
+            RohName a{};
+            if (dran(Name, jetzt) && gezaehlt(Name, nameSicher(spieler, wer->id, a), jetzt)) { wer->art = a.art; wer->nr = a.nr; }
+        }
     }
     std::lock_guard s(g_sperre);
     g_kaesten = std::move(neu); g_kaestenZeit = jetzt;
@@ -661,6 +728,13 @@ void suchen(const unsigned char* basis, bool dimensionDa) {
         g.wertFeld = jetzt[signaturen::kWertFeld];
         if (g.wertFeld % 4 == 0 && g.wertFeld < 0x85) g_fehler[Werte].clear();
     }
+    if (g_fehler[Wesen].empty() && g_fehler[Werte].empty()) { g_fehler[Leben].clear(); g_fehler[Name].clear(); }
+    if (const Byte* ro = eine(signaturen::kRolle); ro && g_fehler[Liste].empty()) {
+        g.rechte = zahl(ro + signaturen::kRolleGroesse);
+        bool passt = false;  // dieselbe Funktion sucht vorher nach der Kennzahl der Rechte
+        for (int i = 0; i < 0x100; ++i) passt = passt || *reinterpret_cast<const unsigned*>(ro - i) == kRechteTeil;
+        if (passt && feld(g.rechte)) g_fehler[Rolle].clear();
+    }
     if (g_fehler[Sicht].empty() && stueck && geladen && farbe && !selbst.empty()) {
         g.stueck = zahl(stueck + signaturen::kStueckPlatz); g.stueckDimension = stueck[signaturen::kStueckDimension];
         g.tief = zahl(stueck + signaturen::kStueckTief); g.hoehen = zahl(stueck + signaturen::kStueckHoehen);
@@ -719,9 +793,19 @@ void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld) {
         r = {};
         listeZeit = jetzt;
         if (gezaehlt(Liste, listeSicher(spieler, r), jetzt)) {
+            static std::unordered_map<long long, int> rollen;  // auch wer inzwischen weit weg ist, behält seine Rolle
+            static std::string welt;
+            static RohRollen o;
+            o = {};
+            const bool mit = dran(Rolle, jetzt) && gezaehlt(Rolle, rollenSicher(spieler, o), jetzt);
             std::lock_guard s(g_sperre);
+            if (welt != g_blick.welt) { welt = g_blick.welt; rollen.clear(); }
+            if (mit) for (int i = 0; i < o.zahl; ++i) rollen[o.nr[i]] = o.rolle[i];
             g_spieler.clear();
-            for (int i = 0; i < r.zahl; ++i) if (r.name[i][0]) g_spieler.push_back(r.name[i]);
+            for (int i = 0; i < r.zahl; ++i) if (r.name[i][0]) {
+                const auto f = rollen.find(r.nr[i]);
+                g_spieler.push_back({r.name[i], f == rollen.end() ? -1 : f->second, r.zahl == 1 || (mit && o.selbst && o.selbst == r.nr[i]), r.nr[i]});
+            }
             g_spielerZeit = jetzt;
         }
     }
@@ -761,13 +845,14 @@ void abtasten(void* kamera, const spiel::Wege& w, float sichtfeld) {
 namespace { bool frisch(ULONGLONG zeit) { return zeit && GetTickCount64() - zeit < 1000; } }
 bool haltbarkeit(const void* stapel, int& schaden, int& hoechstens) { RohDing r{}; if (!dingSicher(stapel, r)) return false; schaden = r.schaden; hoechstens = r.hoechstens; return true; }
 bool habe(Habe& aus) { wirf(Items); std::lock_guard s(g_sperre); if (!frisch(g_habeZeit)) return false; aus = g_habe; return true; }
+void erwarte(Gruppe n) { wirf(n); }
 bool effekte(std::vector<Effekt>& aus) { wirf(Effekte); std::lock_guard s(g_sperre); if (!frisch(g_effekteZeit)) return false; aus = g_effekte; return true; }
 bool blick(Blick& aus) { wirf(Sicht); std::lock_guard s(g_sperre); if (!frisch(g_blickZeit)) return false; aus = g_blick; return true; }
 bool ziel(Zielblock& aus) { wirf(Ziel); std::lock_guard s(g_sperre); if (!frisch(g_zielZeit) || !g_zielDa) return false; aus = g_ziel; return true; }
 void kaestenWerte(int weite, bool alle, bool eigene) { g_kaestenWeite = weite; g_kaestenAlle = alle; g_kaestenEigen = eigene; }
 bool kaesten(std::vector<Kasten>& aus) { wirf(Wesen); std::lock_guard s(g_sperre); if (!frisch(g_kaestenZeit)) return false; aus = g_kaesten; return true; }
 bool nahrung(Nahrung& aus) { wirf(Werte); std::lock_guard s(g_sperre); if (!frisch(g_nahrungZeit)) return false; aus = g_nahrung; return true; }
-bool spieler(std::vector<std::string>& aus) { wirf(Liste); std::lock_guard s(g_sperre); if (!frisch(g_spielerZeit)) return false; aus = g_spieler; return true; }
+bool spieler(std::vector<Mitspieler>& aus) { wirf(Liste); std::lock_guard s(g_sperre); if (!frisch(g_spielerZeit)) return false; aus = g_spieler; return true; }
 bool karte(int x, int z, std::uint32_t* aus) {
     wirf(Karte);
     std::lock_guard s(g_sperre);
@@ -829,6 +914,7 @@ std::string stellen(Gruppe n) {
     if (n == Karte) std::snprintf(b, sizeof b, "Stueck 0x%X, Tiefe +0x%X +0x%X, Hoehen +0x%X, geladen +0x%X ab %d, Block 0x%X, Ton +0x%X 0x%X, Art +0x%X, Farbe 0x%X", g.stueck, g.stueckDimension, g.tief, g.hoehen, g.geladen, g.geladenAb, g.block, g.tonFeld, g.tonPlatz, g.art, g.farbePlatz);
     if (n == Ziel) std::snprintf(b, sizeof b, "Level 0x%X, Treffer 0x%X +0x%X, Form +0x%X 0x%X, Name +0x%X, Kamera 0x%X +0x%X +0x%X", g.zielLevel, g.ziel, g.zielOrt, g.formArt, g.form, g.blockName, g.maler, g.malerSpieler, g.kamera);
     if (n == Liste) std::snprintf(b, sizeof b, "Spieler 0x%X", g.liste);
+    if (n == Rolle) std::snprintf(b, sizeof b, "Rechte 0x%X Byte", g.rechte);
     if (n == Werte) std::snprintf(b, sizeof b, "Wert +0x%X", g.wertFeld);
     return b;
 }
@@ -843,9 +929,9 @@ std::string diagnose() {
     std::lock_guard s(g_sperre);
     char b[520];
     const char* k[]{"", " (abgebrochen)"};
-    std::snprintf(b, sizeof b, "Welt: Items %u-mal gelesen%s, Effekte %u-mal%s, Blick %u-mal%s, Karte %u-mal%s (%zu Stücke, Dimension %d), Ziel %u-mal%s, Spielerliste %u-mal%s, Wesen %u-mal%s, Hunger %u-mal%s. Hitboxes aussortiert: %d entfernt, %d andere Dimension, %d unecht", g_gelesen[Items].load(), k[g_kaputt[Items]],
+    std::snprintf(b, sizeof b, "Welt: Items %u-mal gelesen%s, Effekte %u-mal%s, Blick %u-mal%s, Karte %u-mal%s (%zu Stücke, Dimension %d), Ziel %u-mal%s, Spielerliste %u-mal%s, Wesen %u-mal%s, Hunger %u-mal%s, Leben %u-mal%s, Rollen %u-mal%s. Hitboxes aussortiert: %d entfernt, %d andere Dimension, %d unecht", g_gelesen[Items].load(), k[g_kaputt[Items]],
                   g_gelesen[Effekte].load(), k[g_kaputt[Effekte]], g_gelesen[Sicht].load(), k[g_kaputt[Sicht]], g_gelesen[Karte].load(), k[g_kaputt[Karte]], g_karte.size(), g_blick.dimension,
-                  g_gelesen[Ziel].load(), k[g_kaputt[Ziel]], g_gelesen[Liste].load(), k[g_kaputt[Liste]], g_gelesen[Wesen].load(), k[g_kaputt[Wesen]], g_gelesen[Werte].load(), k[g_kaputt[Werte]], g_aussortiert[0].load(), g_aussortiert[1].load(), g_aussortiert[2].load());
+                  g_gelesen[Ziel].load(), k[g_kaputt[Ziel]], g_gelesen[Liste].load(), k[g_kaputt[Liste]], g_gelesen[Wesen].load(), k[g_kaputt[Wesen]], g_gelesen[Werte].load(), k[g_kaputt[Werte]], g_gelesen[Leben].load(), k[g_kaputt[Leben]], g_gelesen[Rolle].load(), k[g_kaputt[Rolle]], g_aussortiert[0].load(), g_aussortiert[1].load(), g_aussortiert[2].load());
     return b;
 }
 

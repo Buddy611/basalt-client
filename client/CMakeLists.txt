@@ -39,7 +39,7 @@ target_include_directories(client PRIVATE ${CMAKE_BINARY_DIR}/erzeugt)
 file(STRINGS ${CMAKE_SOURCE_DIR}/../teilen/version.txt BASALT_VERSION LIMIT_COUNT 1)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/../teilen/version.txt)
 target_compile_definitions(client PRIVATE BASALT_VERSION="${BASALT_VERSION}")
-target_link_libraries(client PRIVATE dxguid winhttp shell32 ole32 windowscodecs cabinet)
+target_link_libraries(client PRIVATE gdi32 dxguid winhttp shell32 ole32 windowscodecs cabinet)
 set_source_files_properties(src/client/client.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/src/client/erzeugt/atlas.bin)
 set_target_properties(client PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/spiel/javaclient)
 
@@ -49,14 +49,14 @@ target_link_libraries(helfer PRIVATE ole32 oleaut32 uuid)
 set_target_properties(helfer PROPERTIES OUTPUT_NAME BasaltRestart RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/spiel/javaclient)
 
 # Installer zum Teilen: ein Fenster im Stil des Mod-Menüs, lädt alles andere von GitHub
-add_executable(installer WIN32 src/installer/fenster.cpp src/installer/arbeit.cpp src/client/leinwand.cpp src/installer/installer.rc src/installer/installer.manifest)
-target_link_libraries(installer PRIVATE winhttp bcrypt version)
+add_executable(installer WIN32 src/installer/fenster.cpp src/installer/arbeit.cpp src/installer/skins.cpp src/client/leinwand.cpp src/installer/installer.rc src/installer/installer.manifest)
+target_link_libraries(installer PRIVATE winhttp bcrypt version ole32 shell32 uuid advapi32 windowscodecs)
 set_source_files_properties(src/installer/installer.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/src/client/erzeugt/atlas.bin)
 set_target_properties(installer PROPERTIES OUTPUT_NAME "Basalt Client Installer" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/installer)
 
 # Nur zum Testen: malt jeden Zustand des Installer-Fensters in eine Bilddatei
-add_executable(installerbild test/installerbild.cpp src/installer/arbeit.cpp src/client/leinwand.cpp src/installer/installer.rc)
-target_link_libraries(installerbild PRIVATE winhttp bcrypt version)
+add_executable(installerbild test/installerbild.cpp src/installer/arbeit.cpp src/installer/skins.cpp src/client/leinwand.cpp src/installer/installer.rc)
+target_link_libraries(installerbild PRIVATE winhttp bcrypt version ole32 shell32 uuid advapi32 windowscodecs)
 # Nur zum Testen: Einzeltests und ein winziges Programm, das wie das Spiel wtsapi32.dll lädt
 add_executable(tests test/tests.cpp src/client/teile.cpp src/client/neustart.cpp src/client/packs.cpp src/client/update.cpp)
 target_compile_definitions(tests PRIVATE BASALT_VERSION="${BASALT_VERSION}")

@@ -39,7 +39,7 @@ decltype(&GetCursorPos) g_pos = GetCursorPos;
 decltype(&SetCursor) g_setz = SetCursor;
 decltype(&GetRawInputData) g_roh = GetRawInputData;
 
-// Toggle Sprint/Sneak: Die Mod hält die Taste für den Spieler. Minecraft sieht beim Herumlaufen nur noch, ob umgeschaltet ist,
+// Toggle Keys (0 Rennen, 1 Schleichen, 2 Angreifen, 3 Benutzen): Die Mod hält die Taste für den Spieler. Minecraft sieht beim Herumlaufen nur noch, ob umgeschaltet ist,
 // nicht mehr die echte Taste. In Chat, Inventar und Menüs ist sie losgelassen und die echte Taste gilt wieder.
 struct Halt {
     std::atomic<int> taste{0};
@@ -57,6 +57,7 @@ Halt* haltFuer(int vk) {
     if (vk != g_taste) for (auto& h : g_halt) if (h.taste && h.taste == ohneSeite(vk)) return &h;
     return nullptr;
 }
+int32_t mausBit(int vk) { return vk == VK_LBUTTON ? GameInputMouseLeftButton : vk == VK_RBUTTON ? GameInputMouseRightButton : 0; }
 
 std::atomic<bool> g_schwebt{false};
 std::atomic<bool> g_unten[256];
@@ -149,6 +150,11 @@ LRESULT CALLBACK fensterProc(HWND w, UINT m, WPARAM a, LPARAM b) {
             if (GetForegroundWindow() == w && g_pos(&p) && ScreenToClient(w, &p)) weiter(WM_MOUSEMOVE, 0, MAKELPARAM(p.x, p.y));
         }
     }
+    const int knopf = m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK || m == WM_LBUTTONUP ? VK_LBUTTON : m == WM_RBUTTONDOWN || m == WM_RBUTTONDBLCLK || m == WM_RBUTTONUP ? VK_RBUTTON : 0;
+    if (Halt* h = knopf ? haltFuer(knopf) : nullptr) {
+        if (m == WM_LBUTTONUP || m == WM_RBUTTONUP) haltWeg = h->gesendet != 0;
+        else if (!zu && steuert()) { haltWeg = true; h->an = !h->an; }
+    }
     {
         std::lock_guard s(g_sperre);
         auto ort = [&] { g_stand.x = static_cast<float>(GET_X_LPARAM(b)); g_stand.y = static_cast<float>(GET_Y_LPARAM(b)); };
@@ -192,11 +198,20 @@ LRESULT CALLBACK fensterProc(HWND w, UINT m, WPARAM a, LPARAM b) {
         }
         if (schlucken && m != WM_MOUSEMOVE && m != WM_SETCURSOR && !((m == WM_KEYDOWN || m == WM_CHAR) && a == VK_ESCAPE)) haltWeg = true;
     }
+    // Klicks laufen nach einem Menü nicht weiter: Rechtsklick auf eine Kiste ginge sonst nach dem Schließen sofort wieder auf
+    if (zu || !steuert()) for (int i = 2; i < kHalten; ++i) g_halt[i].an = false;
     for (auto& h : g_halt) {
         const int soll = h.an && !zu && !fliegt && steuert() && vorn() ? h.taste.load() : 0;
         const int ist = h.gesendet;
         if (soll == ist) continue;
         h.gesendet = soll;  // vor dem Senden: das Spiel kann dabei selbst neue Meldungen auslösen
+        if (mausBit(soll ? soll : ist)) {
+            const LPARAM wo = MAKELPARAM(static_cast<int>(g_stand.x), static_cast<int>(g_stand.y));
+            auto sende = [&](int t, bool runter) { weiter(t == VK_LBUTTON ? runter ? WM_LBUTTONDOWN : WM_LBUTTONUP : runter ? WM_RBUTTONDOWN : WM_RBUTTONUP, !runter ? 0 : t == VK_LBUTTON ? MK_LBUTTON : MK_RBUTTON, wo); };
+            if (ist) sende(ist, false);
+            if (soll) sende(soll, true);
+            continue;
+        }
         const LPARAM ort = h.zuletzt ? h.zuletzt : static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(soll ? soll : ist), MAPVK_VK_TO_VSC)) << 16;
         if (ist) weiter(WM_KEYUP, static_cast<WPARAM>(ist), static_cast<LPARAM>(0xC0000001u) | ort);
         if (soll) weiter(WM_KEYDOWN, static_cast<WPARAM>(soll), 1 | ort);
@@ -275,6 +290,7 @@ void* geraet(void* lesung, int neu) {
 void knoepfe(MausStand& m, int32_t& k, bool zu) {
     m.knoepfe = zu ? m.knoepfe | k : m.knoepfe & k;
     k = zu ? 0 : k & ~m.knoepfe;
+    if (!zu && steuert() && vorn()) for (auto& h : g_halt) if (const int32_t bit = mausBit(h.taste)) k = h.an ? k | bit : k & ~bit;
 }
 bool STDMETHODCALLTYPE meinGiMausAlt(void* r, void* ziel) {
     if (!g_giMaus[0](r, ziel)) return false;
@@ -321,7 +337,7 @@ uint32_t giTasten(int neu, void* r, GameInputKeyState (&aus)[64]) {
         if (h) h->gi = alle[i];
         else if (!g_giGehalten[alle[i].virtualKey]) aus[m++] = alle[i];
     }
-    if (!zu && steuert() && vorn()) for (auto& h : g_halt) if (const int t = h.taste; t && h.an && m < 64) {
+    if (!zu && steuert() && vorn()) for (auto& h : g_halt) if (const int t = h.taste; t && !mausBit(t) && h.an && m < 64) {
         GameInputKeyState k = h.gi;
         if (ohneSeite(k.virtualKey) != t) {
             k = {};
@@ -454,6 +470,13 @@ void druecken(bool runter) {
     if (g_test) { std::lock_guard s(g_sperre); PostMessageW(g_fenster, runter ? WM_LBUTTONDOWN : WM_LBUTTONUP, runter ? MK_LBUTTON : 0, MAKELPARAM(static_cast<int>(g_stand.x), static_cast<int>(g_stand.y))); return; }
     INPUT i{}; i.type = INPUT_MOUSE; i.mi.dwFlags = runter ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
     SendInput(1, &i, sizeof i);
+}
+void escape() {
+    if (!g_fenster || !vorn()) return;
+    if (g_test) { PostMessageW(g_fenster, WM_KEYDOWN, VK_ESCAPE, 0x10001); PostMessageW(g_fenster, WM_KEYUP, VK_ESCAPE, static_cast<LPARAM>(0xC0010001u)); return; }
+    INPUT i[2]{}; for (auto& q : i) { q.type = INPUT_KEYBOARD; q.ki.wVk = VK_ESCAPE; q.ki.wScan = 1; }
+    i[1].ki.dwFlags = KEYEVENTF_KEYUP;
+    SendInput(2, i, sizeof *i);
 }
 void ziehKlicks(float schritt) { g_schritt = schritt; }
 void schliessen() { if (g_fenster) PostMessageW(g_fenster, WM_CLOSE, 0, 0); }

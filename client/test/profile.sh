@@ -18,7 +18,7 @@ ok=(w["aktiv"],ist,g)==(aktiv,soll,gamma) and "Ich" in o and "xuid" not in json.
 print("   ok:" if ok else "   FEHLER",was,"" if ok else f": aktiv {w['aktiv']!r}, {ist}, options {g}"); sys.exit(not ok)
 P
 }
-CLIENT='links 504 440\nwarte 300\n'; PROFILE='links 504 530\nwarte 300\n'; THEMA="${CLIENT}links 800 380\nwarte 300\n"; EINS='links 700 453\nwarte 500\n'; ZWEI='links 1130 453\nwarte 500\n'
+CLIENT='links 504 440\nwarte 300\n'; PROFILE='links 504 616\nwarte 300\n'; THEMA="${CLIENT}links 800 380\nwarte 300\n"; EINS='links 700 453\nwarte 500\n'; ZWEI='links 1130 453\nwarte 500\n'
 opt 1
 lauf "${PROFILE}links 800 365\nwarte 300\ntext A\ntaste 0D\nwarte 300\n${THEMA}links 900 415\nwarte 1500\n${PROFILE}links 800 365\nwarte 300\ntext B\ntaste 0D\nwarte 300\n${THEMA}links 900 455\nwarte 300\nlinks 504 270\nwarte 300\nlinks 720 380\nwarte 1500\n${PROFILE}maus 1800 900\nbild testdaten/p1.ppm\n$ZWEI\nwarte 2500\nbild testdaten/p2.ppm"
 cat "$D/profile.json" | tr -d '\n' | grep -o '"aktiv": *"[^"]*"'

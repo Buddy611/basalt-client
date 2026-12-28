@@ -35,7 +35,7 @@ int main(int n, char** a) {
     if (w.biom) std::printf("Dimension +0x%X, Welt Platz 0x%X, Name +0x%X, Funktion +0x%llX", w.dimension, w.welt, w.biomName, static_cast<unsigned long long>(static_cast<const unsigned char*>(w.biom) - basis));
     std::puts("");
     fehler += !w.fehler.empty() + !w.biom;
-    const char* namen[]{"Items (Armor, Item Counter)", "Effekte (Effects)", "Blick und Weltname (Waypoints)", "Karte (Minimap)", "Angesehener Block (Block Outline)", "Spielerliste (Player List)", "Wesen (Hitboxes)", "Hunger (Food)"};
+    const char* namen[]{"Items (Armor, Item Counter)", "Effekte (Effects)", "Blick und Weltname (Waypoints)", "Karte (Minimap)", "Angesehener Block (Block Outline)", "Spielerliste (Player List)", "Wesen (Hitboxes)", "Hunger (Food)", "Leben (Health Indicator)", "Rollen und eigener Name (Player List, Own Name)", "Namen der Wesen (Info Box)"};
     for (int i = 0; i < welt::kGruppen; ++i) {
         const auto& g = welt::fehler(static_cast<welt::Gruppe>(i));
         std::printf("%s %s: %s\n", g.empty() ? "ok    " : "FEHLT ", namen[i], g.empty() ? welt::stellen(static_cast<welt::Gruppe>(i)).c_str() : g.c_str());

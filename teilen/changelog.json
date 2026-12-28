@@ -1,0 +1,155 @@
+[
+ {
+  "version": "2.0.0",
+  "date": "2026-12-28",
+  "changes": [
+   "#New",
+   "Launcher: play, profiles, skins, themes, updates and changelog in one window",
+   "Info Box: shows the block and the right tool, or a mob or player with its hearts",
+   "Health Indicator: health above mobs and players, in your own colors",
+   "Own Name: see your name in F5, Freelook and Freecam",
+   "Quick Leave: press a key twice to leave a world or server",
+   "Calculator: with your items and coordinates, results in stacks and shulker boxes",
+   "Toggle Keys: sprint, sneak, left and right click in one module",
+   "Player List: a color for each role",
+   "World Map: double click to set a waypoint",
+   "#Better",
+   "Servers: [basalt] in the world name allows all limited features at once",
+   "Hitboxes and Health Indicator: work everywhere, unless the world name has [nobasalt]",
+   "Mod menu: new page for texture packs, and displays can be moved from their settings",
+   "Food: always sits on your hunger bar"
+  ]
+ },
+ {
+  "version": "1.0.13",
+  "date": "2026-12-20",
+  "changes": [
+   "#New",
+   "Item Durability: point at a damaged item to see how much is left",
+   "Trash Slot: Shift + click clears your whole inventory",
+   "Minimap and World Map: show the level you are on, for caves, houses and the Nether",
+   "Waypoints: add one at coordinates, click them on the World Map to change or delete them",
+   "Freecam: flies through walls in your own worlds and Realms. On servers it stops at blocks",
+   "Trade Preview: new option to buy locked trades",
+   "Armor: no number at 100 %, and you choose where the number sits"
+  ]
+ },
+ {
+  "version": "1.0.12",
+  "date": "2026-12-20",
+  "changes": [
+   "#New",
+   "Trade Preview: point at an item in a locked trade to see its name and enchantment"
+  ]
+ },
+ {
+  "version": "1.0.11",
+  "date": "2026-12-18",
+  "changes": [
+   "#New",
+   "Hitboxes: see your own from behind with F5",
+   "#Fixed",
+   "Hitboxes in empty places",
+   "Hitboxes, waypoints and chunk borders in the wrong place when seen from the front"
+  ]
+ },
+ {
+  "version": "1.0.10",
+  "date": "2026-12-18",
+  "changes": [
+   "#New",
+   "World Map, Notes, Food, Chunk Borders, Hitboxes, Mouse Tweaks and Disable VSync",
+   "Armor Trims, Trade Preview, Trash Slot, Clear Water and Clear Lava on the Client page",
+   "#Better",
+   "Designs in the module settings are picked from a list"
+  ]
+ },
+ {
+  "version": "1.0.9",
+  "date": "2026-12-18",
+  "changes": [
+   "#New",
+   "Low Fire, Low Shield and Hide Original Display for Coordinates",
+   "#Fixed",
+   "\"Save & Quit\" was cut off in Realms",
+   "Messages were hidden behind the minimap"
+  ]
+ },
+ {
+  "version": "1.0.8",
+  "date": "2026-12-17",
+  "changes": [
+   "#Fixed",
+   "Basalt UI could be off after starting Minecraft without the mod"
+  ]
+ },
+ {
+  "version": "1.0.7",
+  "date": "2026-12-17",
+  "changes": [
+   "#Fixed",
+   "Event button in the main menu no longer sticks to the small buttons"
+  ]
+ },
+ {
+  "version": "1.0.6",
+  "date": "2026-12-17",
+  "changes": [
+   "#New",
+   "Freecam: press G and fly the camera around while you stay where you are"
+  ]
+ },
+ {
+  "version": "1.0.5",
+  "date": "2026-12-17",
+  "changes": [
+   "#New",
+   "Freelook, F3 Screen, Player List, Block Outline and Shulker Preview",
+   "#Better",
+   "Armor shows Minecraft's own item pictures",
+   "Much faster start"
+  ]
+ },
+ {
+  "version": "1.0.4",
+  "date": "2026-12-16",
+  "changes": [
+   "#New",
+   "Armor, Item Counter, Effects, Waypoints, Minimap, Clock, Crosshair, Toggle Sprint and Toggle Sneak",
+   "#Better",
+   "More of Minecraft's menus are gray",
+   "The mod tells you when there is an update"
+  ]
+ },
+ {
+  "version": "1.0.3",
+  "date": "2026-12-16",
+  "changes": [
+   "#New",
+   "Color themes, profiles, gray play screen, Hide Ads and a \"Restart Minecraft\" button",
+   "#Better",
+   "Main menu, pause menu and chat are tidier"
+  ]
+ },
+ {
+  "version": "1.0.2",
+  "date": "2026-12-15",
+  "changes": [
+   "New installer, new look for the mod menu, own screen for the HUD editor"
+  ]
+ },
+ {
+  "version": "1.0.1",
+  "date": "2026-12-15",
+  "changes": [
+   "New name: Basalt Client. New button in the main and pause menu"
+  ]
+ },
+ {
+  "version": "1.0.0",
+  "date": "2026-12-15",
+  "changes": [
+   "First version"
+  ]
+ }
+]

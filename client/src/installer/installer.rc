@@ -1,9 +1,10 @@
 #include <winver.h>
+#include "fassung.h"
 1 ICON "basalt.ico"
 ATLAS 10 "../client/erzeugt/atlas.bin"
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION BC_FASSUNG,0,0,0
+PRODUCTVERSION BC_FASSUNG,0,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -11,10 +12,10 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Basalt Client Installer"
+      VALUE "FileDescription", "Basalt Client Launcher"
       VALUE "ProductName", "Basalt Client"
-      VALUE "FileVersion", "1.0"
-      VALUE "ProductVersion", "1.0"
+      VALUE "FileVersion", "3.0"
+      VALUE "ProductVersion", "3.0"
       VALUE "OriginalFilename", "Basalt Client Installer.exe"
       VALUE "Comments", "Unofficial fan project, not affiliated with Mojang or Microsoft"
     END

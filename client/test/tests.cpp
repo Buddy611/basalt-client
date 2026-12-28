@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <stdexcept>
 #include "../src/client/neustart.h"
+#include "../src/client/rechner.h"
 #include "../src/client/teile.h"
 #include "../src/client/update.h"
 #include "../src/client/erzeugt/themen.h"
@@ -113,10 +114,22 @@ static void optionenTests() {
     PRUEFE(design::toenen(0x48494A, design::kThemen[0]) == 0x48494A && design::toenen(0xFFFFFF, design::kThemen[1]) == 0xFFFFFF && design::toenen(0, design::kThemen[1]) == 0);
 }
 
+static void rechnerTests() {
+    auto r = [](const char* s, bool grad = true) { try { return rechner::schreibe(rechner::rechne(s, grad)); } catch (const std::runtime_error& e) { return std::string("!") + e.what(); } };
+    const char* const gut[][2]{{"1+2*3", "7"}, {"(1+2)*3", "9"}, {"-2^2", "-4"}, {"2^3^2", "512"}, {"2^-1", "0.5"}, {"1,5+.5", "2"}, {"0.1+0.2", "0.3"}, {"3s+8", "200"}, {"2(3+4", "14"}, {"2pi", "6.283185307"},
+        {"sin(30)", "0.5"}, {"sin(180)", "0"}, {"cos(60)", "0.5"}, {"tan(45)", "1"}, {"sqrt(16)", "4"}, {"log(1000)", "3"}, {"ln(e)", "1"}, {"abs(-5)", "5"}, {"5!", "120"}, {"50%", "0.5"}, {"-7mod3", "2"},
+        {"10^20", "1E+20"}, {"1E+20/10^18", "100"}, {"2e", "5.436563657"}, {"1728*10", "17280"}, {"5+-120", "-115"}, {"123456789012", "123456789012"},
+        {"", "!"}, {"5+", "!"}, {"1/0", "!Cannot divide by zero"}, {"sqrt(-1)", "!Not possible"}, {"tan(90)", "!Not possible"}, {"5)", "!Check your input"}, {"1..2", "!Check your input"}, {"9^999", "!Too large"}, {"2.5!", "!Only whole numbers up to 170"}};
+    for (auto& [s, soll] : gut) if (r(s) != soll) { ++fehler; std::printf("FEHLER Rechner: %s = %s, soll %s\n", s, r(s).c_str(), soll); }
+    PRUEFE(r(std::string(120, '(').c_str()) == "!Too many brackets" && r(std::string(120, '-').c_str()) == "!");
+    PRUEFE(r("sin(pi/2)", false) == "1");
+    PRUEFE(rechner::stacks(200) == "3 stacks + 8" && rechner::stacks(64) == "1 stack" && rechner::stacks(1728) == "27 stacks, 1 shulker box" && rechner::stacks(99985) == "1562 stacks + 17, 57.86 shulker boxes" && rechner::stacks(63).empty() && rechner::stacks(64.5).empty());
+}
+
 int wmain(int n, wchar_t** a) {
     if (n < 2) return 2;
     g_basis = a[1];
-    jsonTests(); updateTests(); schutzTests(); teileTests(); einstellungenTests(); optionenTests();
+    jsonTests(); updateTests(); schutzTests(); teileTests(); einstellungenTests(); optionenTests(); rechnerTests();
     std::printf(fehler ? "%d Fehler\n" : "Alle Einzeltests bestanden\n", fehler);
     return fehler ? 1 : 0;
 }
