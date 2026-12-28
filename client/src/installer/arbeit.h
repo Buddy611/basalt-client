@@ -27,7 +27,7 @@ struct Lage {
 using Fortschritt = void (*)(const char* was, float anteil);
 Lage nachsehen();
 void installieren(const Lage& l, Fortschritt f);
-void entfernen(const Lage& l, Fortschritt f);  // Mod und Launcher
+void entfernen(const Lage& l, bool daten, Fortschritt f);  // Mod und Launcher, auf Wunsch auch Einstellungen, Profile, Karten, Skins
 std::wstring launcherOrt();                    // leer = im Test ohne Launcher
 bool imLauncher();                             // läuft diese Datei als Launcher?
 void launcherAnlegen();                        // kopiert diese Datei in seinen Ordner und legt Verknüpfungen an

@@ -318,7 +318,7 @@ void installieren(const Lage& l, Fortschritt f) {
     f("Done", 1);
 }
 
-void entfernen(const Lage& l, Fortschritt f) {
+void entfernen(const Lage& l, bool daten, Fortschritt f) {
     if (l.spiel.empty() || !l.drauf) fehler("Basalt Client is not installed.");
     mussZuSein();
     f("Removing...", .2f);
@@ -326,6 +326,12 @@ void entfernen(const Lage& l, Fortschritt f) {
     skins::aufraeumen();
     for (auto& k : o.konten) packAustragen(k / L"global_resource_packs.json");
     weg(o.pack); weg(o.packAlt);
+    if (daten) {  // vor der Mod: geht es schief, bleibt „Uninstall“ für einen zweiten Versuch da. Nur unser eigener Ordner, nie der von Minecraft
+        const fs::path d = datenOrdner();
+        std::error_code e;
+        if (d.is_absolute()) fs::remove_all(d, e);
+        if (e || !d.is_absolute()) fehler("Your data could not be deleted completely. Close programs that use it and try again.");
+    }
     weg(o.lader);
     weg(o.mod);
     if (const std::wstring p = launcherOrt(); !p.empty()) {

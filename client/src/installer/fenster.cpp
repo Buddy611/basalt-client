@@ -52,7 +52,7 @@ std::wstring g_skinOrdner;  // aufgeschlagener Ordner, leer = ganz oben
 skins::Stand g_skins; std::string g_wahl, g_name;         // g_wahl = angesehener Skin, leer = der aus Minecraft
 std::string g_hinweis; bool g_hinweisSchlecht = false;    // Antwort auf den letzten Klick bei Skins und Einstellungen
 float g_dreh = -.45f, g_ziehX = 0; Rechteck g_figurOrt;                // Figur mit der Maus drehen
-bool g_klick = false, g_hand = false, g_sicher = false;  // g_sicher = „Uninstall“ wurde einmal geklickt
+bool g_klick = false, g_hand = false, g_sicher = false, g_datenWeg = false, g_letzteFrage = false, g_allesWeg = false;  // g_sicher = „Uninstall“ wurde einmal geklickt, g_datenWeg = Haken dazu, g_allesWeg = so wird gerade entfernt
 
 void neu() { if (g_w) PostMessageW(g_w, kNeuZeichnen, 0, 0); }
 void fortschritt(const char* was, float a) { { std::lock_guard s(g_sperre); g_stand.meldung = was; g_stand.anteil = a; } neu(); }
@@ -65,6 +65,7 @@ bool oeffnen(const std::wstring& was) {
     if (const DWORD n = GetEnvironmentVariableW(L"BC_LINKS", test, MAX_PATH); n && n < MAX_PATH) {
         FILE* d = nullptr;
         if (!_wfopen_s(&d, test, L"a") && d) { fwprintf(d, L"%ls\n", was.c_str()); fclose(d); }
+        if (g_w) { InvalidateRect(g_w, nullptr, FALSE); Sleep(60); SendMessageW(g_w, WM_NULL, 0, 0); }  // auch Windows wartet beim Öffnen auf unser Fenster
         return true;
     }
     return reinterpret_cast<INT_PTR>(ShellExecuteW(g_w, L"open", was.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
@@ -95,7 +96,7 @@ void ausfuehren(Tun t) {
                 if (mit) arbeit::launcherAnlegen();
                 else if (!l.an) arbeit::schalten(l, true);  // ohne Launcher gäbe es keinen Schalter mehr
             }
-        } else if (t == Tun::Entfernen) arbeit::entfernen(l, fortschritt);
+        } else if (t == Tun::Entfernen) arbeit::entfernen(l, g_allesWeg, fortschritt);
         else if (schaltet(t)) arbeit::schalten(l, t == Tun::An);
         else if (t == Tun::Spielen) {
             if (l.an && neuer(l) && !ohneUpdate) arbeit::installieren(l, fortschritt);  // klappt es nicht, startet der nächste Klick ohne Update
@@ -106,20 +107,24 @@ void ausfuehren(Tun t) {
     arbeit::Lage nachher = arbeit::nachsehen();
     bool erneuert = false;
     if (g_launcher && t != Tun::Entfernen) try { erneuert = arbeit::launcherErneuern(nachher); } catch (const std::exception&) {}  // klappt beim nächsten Öffnen
+    bool rueber;
+    {
     std::lock_guard s(g_sperre);
     g_stand.lage = std::move(nachher);
     g_stand.launcherNeu = g_stand.launcherNeu || erneuert;
     if (!g_launcher && !g_gewaehlt) g_mitLauncher = !g_stand.lage.ohneLauncher;
-    if (!g_launcher && t == Tun::Installieren && fehler.empty() && g_stand.lage.launcher && g_mitLauncher && g_w) { launcherOeffnen(); PostMessageW(g_w, WM_CLOSE, 0, 0); }  // ab jetzt geht alles dort
+    rueber = !g_launcher && t == Tun::Installieren && fehler.empty() && g_stand.lage.launcher && g_mitLauncher && g_w;
     g_stand.tun = Tun::Nichts;
     g_stand.anteil = 0;
     g_stand.schlecht = !fehler.empty();
     if (t != Tun::Nachsehen && !schaltet(t)) g_stand.ohneUpdate = t == Tun::Spielen && (!fehler.empty() || ohneUpdate);
     g_stand.gut = fehler.empty() && t != Tun::Nachsehen;
     g_stand.meldung = !fehler.empty() ? fehler : t == Tun::Installieren ? (l.an ? "Done. Press Right Shift in the game to open the menu." : "Done. Basalt Client is still switched off.")
-                    : t == Tun::Entfernen ? "Basalt Client has been removed. Minecraft is back to normal."
+                    : t == Tun::Entfernen ? g_allesWeg ? "Basalt Client and all its data have been removed. Minecraft is back to normal." : "Basalt Client has been removed. Minecraft is back to normal. Your settings and profiles stay saved."
                     : t == Tun::Spielen ? (l.an ? "Press Right Shift in the game to open the menu." : "Without Basalt Client, because it is switched off.")
                     : t == Tun::An ? "It loads the next time Minecraft starts." : t == Tun::Aus ? "Minecraft now starts without the mod and without Basalt UI. Your settings stay saved." : "";
+    }
+    if (rueber) { launcherOeffnen(); PostMessageW(g_w, WM_CLOSE, 0, 0); }  // ab jetzt geht alles dort. Nie mit g_sperre: Windows wartet beim Öffnen auf unser Fenster, das Fenster auf die Sperre
 }
 void starten(Tun t) {
     g_hinweis.clear(); g_profilAuf = false;
@@ -313,11 +318,33 @@ void hauptKnopf(const Blick& k, Rechteck r) {
     mitte(g_l, name, o, true, 3, f);
     if (klick) g_danach = [tat, weg] { if (weg) PostMessageW(g_w, WM_CLOSE, 0, 0); else starten(tat); };
 }
-// Deinstallieren braucht einen zweiten Klick, jeder andere Klick nimmt die Rückfrage zurück
-void wegKnopf(const Blick& k, Rechteck r) {
-    const bool weg = knopf(kWegKnopf, g_sicher ? "Really uninstall?" : "Uninstall", r, kStartKnopf, k.frei && k.l.drauf);
-    if (g_klick) g_sicher = weg && !g_sicher;
-    if (weg && !g_sicher) g_danach = [] { starten(Tun::Entfernen); };
+bool hakenZeile(const char* s, bool an, float x, float y, bool geht) {  // true = angeklickt
+    const Rechteck h{x, y, 24, 24}, zeile{x, y, 34 + g_l.breite(s, false, 2), 24};
+    const bool u = geht && ueber(zeile);
+    g_l.platte(h, an ? akz(kKnopf) : kGrube, u, true);
+    if (an) g_l.bild(atlas::haken, h.x + 4, h.y + 4, 1, kWeiss);
+    g_l.text(s, x + 34, y + 18, false, 2, u ? kWeiss : kText);
+    g_hand = g_hand || u;
+    return g_klick && u && zeile.drin(g_dx, g_dy);
+}
+// Deinstallieren braucht einen zweiten Klick, jeder andere Klick nimmt die Rückfrage zurück. Der Haken für die Daten ist jedes Mal erst aus,
+// mit ihm kommt noch eine letzte Frage. Ein Doppelklick beantwortet sie nicht
+void wegKnopf(const Blick& k, Rechteck r, float mal, float hx, float hy) {
+    bool haken = false;
+    if (g_sicher && k.frei) {
+        haken = hakenZeile("Also delete all my data", g_datenWeg, hx, hy, true);
+        g_l.text(g_letzteFrage ? "Last question: click again and all your data is gone" : "Settings, profiles, waypoints, notes, maps and skins", hx, hy + 46, true, 1, g_datenWeg ? kDefekt : kNeben);
+    }
+    const bool weg = knopf(kWegKnopf, !g_sicher ? "Uninstall" : g_letzteFrage ? "Yes, delete all" : g_datenWeg ? "Delete everything?" : "Really uninstall?", r, kStartKnopf, k.frei && k.l.drauf, mal);
+    if (!g_klick) return;
+    static ULONGLONG gefragt = 0;
+    if (haken) { g_datenWeg = !g_datenWeg; g_letzteFrage = false; return; }
+    if (weg && g_sicher && g_datenWeg && !g_letzteFrage) { g_letzteFrage = true; gefragt = GetTickCount64(); return; }
+    if (weg && g_letzteFrage && GetTickCount64() - gefragt < 600) return;
+    g_letzteFrage = false;
+    const bool alles = std::exchange(g_datenWeg, false);
+    g_sicher = weg && !g_sicher;
+    if (weg && !g_sicher) g_danach = [alles] { g_allesWeg = alles; starten(Tun::Entfernen); };
 }
 void fensterKnoepfe(const Blick& k) {
     if (knopf(kZu, "", zuOrt(), kKnopf, !k.arbeitet)) g_danach = [] { PostMessageW(g_w, WM_CLOSE, 0, 0); };  // nie mitten im Kopieren
@@ -694,8 +721,9 @@ void seiteEinstellungen(const Blick& k) {
     y += kInstFeldH + kAbstand;
     const float hb = (b - kAbstand) / 2;
     if (knopf(kReparieren, k.update ? "Update" : k.l.drauf ? "Repair" : "Install", {x, y, hb, 44}, kStartKnopf, k.frei && !k.l.spiel.empty())) g_danach = [] { g_seite = kSpielen; starten(Tun::Installieren); };
-    wegKnopf(k, {x + hb + kAbstand, y, hb, 44});
-    y += 44 + 34;
+    const bool fragt = g_sicher && k.frei;
+    wegKnopf(k, {x + hb + kAbstand, y, hb, 44}, 2, x, y + 56);
+    y += 44 + 34 + (fragt ? 64 : 0);
     titel("Help", "");
     const float db = (b - 2 * kAbstand) / 3;
     if (knopf(kGitHub, "GitHub", {x, y, db, 44}, kStartKnopf)) oeffne(kSeite);
@@ -728,7 +756,7 @@ void launcherZeichnen(const Blick& k) {
     else if (g_seite == kSkins) seiteSkins(k);
     else if (g_seite == kNeues) seiteNeues(k);
     else seiteEinstellungen(k);
-    if (g_klick && g_seite != kOptionen) g_sicher = false;
+    if (g_klick && g_seite != kOptionen) g_sicher = g_datenWeg = g_letzteFrage = false;
 }
 
 // ---------- Installer ----------
@@ -757,15 +785,11 @@ void installerZeichnen(const Blick& k) {
     y += karte.h + kAbstand;
     hauptKnopf(k, {x, y, b, kInstKnopfH});
     y += kInstKnopfH + 16;
-    const Rechteck h{x, y, 24, 24}, zeile{x, y, 34 + g_l.breite("Install the launcher too", false, 2), 24};
-    const bool u = frei && ueber(zeile);
-    g_l.platte(h, g_mitLauncher ? akz(kKnopf) : kGrube, u, true);
-    if (g_mitLauncher) g_l.bild(atlas::haken, h.x + 4, h.y + 4, 1, kWeiss);
-    g_l.text("Install the launcher too", x + 34, y + 18, false, 2, u ? kWeiss : kText);
-    g_hand = g_hand || u;
-    if (g_klick && u && zeile.drin(g_dx, g_dy)) g_danach = [] { g_mitLauncher = !g_mitLauncher; g_gewaehlt = true; neu(); };
-    y += 40;
-    g_l.text(g_mitLauncher ? "Play, skins, updates and an on/off switch in one window" : "Without it, open this installer again for updates", x, y + 6, true, 1, kNeben);
+    const float hy = y;
+    if (!(g_sicher && frei)) {  // sonst steht hier der Haken von „Uninstall“
+        if (hakenZeile("Install the launcher too", g_mitLauncher, x, y, frei)) g_danach = [] { g_mitLauncher = !g_mitLauncher; g_gewaehlt = true; neu(); };
+        g_l.text(g_mitLauncher ? "Play, skins, updates and an on/off switch in one window" : "Without it, open this installer again for updates", x, y + 46, true, 1, kNeben);
+    }
 
     // Unten
     const float ky = static_cast<float>(g_h) - kInnen - 36, kb = (b - 2 * 8) / 3;
@@ -780,9 +804,7 @@ void installerZeichnen(const Blick& k) {
     } else g_l.text(kHinweis, x, ky - 14, true, 1, kNeben);
     if (knopf(kGitHub, "GitHub", {x, ky, kb, 36}, kStartKnopf, true, 1)) oeffne(kSeite);
     if (knopf(kMelden, "Report a problem", {x + kb + 8, ky, kb, 36}, kStartKnopf, true, 1)) oeffne(std::wstring(kSeite) + L"/issues");
-    const bool weg = knopf(kWegKnopf, g_sicher ? "Really uninstall?" : "Uninstall", {x + 2 * (kb + 8), ky, kb, 36}, kStartKnopf, frei && l.drauf, 1);
-    if (g_klick) g_sicher = weg && !g_sicher;
-    if (weg && !g_sicher) g_danach = [] { starten(Tun::Entfernen); };
+    wegKnopf(k, {x + 2 * (kb + 8), ky, kb, 36}, 1, x, hy);
 }
 
 void rahmen() {  // ändert sich nie und liegt deshalb im Hintergrund
@@ -945,13 +967,14 @@ LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
     return DefWindowProcW(w, m, a, b);
 }
 
-// Ohne Fenster, für teilen/test.sh: --check, --install, --install-mod (ohne Launcher), --remove, --on, --off oder --play
+// Ohne Fenster, für teilen/test.sh: --check, --install, --install-mod (ohne Launcher), --remove, --remove-all (auch alle Daten), --on, --off oder --play
 int ohneFenster(const std::wstring& was) {
     const auto sage = [](const std::string& s) { DWORD g; WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), (s + "\n").c_str(), static_cast<DWORD>(s.size() + 1), &g, nullptr); };
     g_launcher = arbeit::imLauncher();
     ausfuehren(Tun::Nachsehen);
     if (was == L"--install-mod") g_mitLauncher = false;
-    for (const auto& [name, t] : {std::pair{L"--install", Tun::Installieren}, {L"--install-mod", Tun::Installieren}, {L"--remove", Tun::Entfernen}, {L"--on", Tun::An}, {L"--off", Tun::Aus}, {L"--play", Tun::Spielen}}) if (was == name) ausfuehren(t);
+    g_allesWeg = was == L"--remove-all";
+    for (const auto& [name, t] : {std::pair{L"--install", Tun::Installieren}, {L"--install-mod", Tun::Installieren}, {L"--remove", Tun::Entfernen}, {L"--remove-all", Tun::Entfernen}, {L"--on", Tun::An}, {L"--off", Tun::Aus}, {L"--play", Tun::Spielen}}) if (was == name) ausfuehren(t);
     const auto& l = g_stand.lage;
     sage("installed=" + (l.drauf ? l.alt : std::string("no")) + " latest=" + (l.neu.empty() ? "not reachable" : l.neu) + " minecraft=" + l.ist + " on=" + (l.an ? "yes" : "no") + " launcher=" + (l.launcher ? "yes" : "no"));
     if (!g_stand.meldung.empty()) sage(g_stand.meldung);
