@@ -11,15 +11,15 @@ int main(int n, char** a) {
     if (n > 5) for (int i = 0; i < kThemenZahl; ++i) if (std::string(a[5]) == kThemen[i].id) { g_thema = i; g_farbe = kThemen[i].akzent; }
     grundMalen();
     arbeit::Lage neu, alt, da;
-    neu.spiel = L"x"; neu.ist = neu.fuer = "1.26.71.1"; neu.neu = "2.0.0";
+    neu.spiel = L"x"; neu.ist = neu.fuer = "1.26.71.1"; neu.neu = "2.1.0";
     alt = da = neu;
-    alt.drauf = da.drauf = true; alt.alt = "1.0.13"; da.alt = "2.0.0";
+    alt.drauf = da.drauf = true; alt.alt = "1.0.13"; da.alt = "2.1.0";
     auto leer = neu, ohne = da, anders = alt, veraltet = da, frisch = neu, aus = da, ohneNeu = neu;
     leer.spiel.clear(); leer.ist.clear();
     aus.an = false; ohneNeu.netzFehler = "Download from GitHub failed. Are you connected to the internet? (connect 12029)"; ohneNeu.neu.clear(); ohneNeu.fuer.clear();
     ohne.neu.clear(); ohne.fuer.clear(); ohne.netzFehler = "Download from GitHub failed. Are you connected to the internet? (connect 12029)";
     anders.ist = "1.26.80.5"; veraltet.installer = 99; frisch.ist.clear(); frisch.neu.clear(); frisch.spiel.clear();
-    if (g_launcher) for (auto* q : {&da, &alt, &aus}) q->neues = {{"2.0.0", "2026-12-28", {"#New", "Launcher: play, switch the mod on and off, see what is new and get updates by itself, all in one window", "Own Name: see your name above your head", "#Fixed", "A small thing"}}, {"1.0.13", "2026-12-20", {"Something older", "And more", "Even more", "One more line", "The last line"}}};
+    if (g_launcher) for (auto* q : {&da, &alt, &aus}) q->neues = {{"2.1.0", "2026-12-28", {"#New", "Launcher: play, switch the mod on and off, see what is new and get updates by itself, all in one window", "Own Name: see your name above your head", "#Fixed", "A small thing"}}, {"1.0.13", "2026-12-20", {"Something older", "And more", "Even more", "One more line", "The last line"}}};
     const std::string fertig = "Done. Press Right Shift in the game to open the menu.", laeuft = "Minecraft is still running. Close it completely and try again.",
         rechte = "No access to the Minecraft folder. Close Minecraft, then right-click this launcher and choose \"Run as administrator\".";
     const auto I = Tun::Installieren, E = Tun::Entfernen, N = Tun::Nachsehen, O = Tun::Nichts;

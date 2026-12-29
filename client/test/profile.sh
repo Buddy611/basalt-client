@@ -20,7 +20,7 @@ P
 }
 CLIENT='links 504 440\nwarte 300\n'; PROFILE='links 504 616\nwarte 300\n'; THEMA="${CLIENT}links 800 380\nwarte 300\n"; EINS='links 700 453\nwarte 500\n'; ZWEI='links 1130 453\nwarte 500\n'
 opt 1
-lauf "${PROFILE}links 800 365\nwarte 300\ntext A\ntaste 0D\nwarte 300\n${THEMA}links 900 415\nwarte 1500\n${PROFILE}links 800 365\nwarte 300\ntext B\ntaste 0D\nwarte 300\n${THEMA}links 900 455\nwarte 300\nlinks 504 270\nwarte 300\nlinks 720 380\nwarte 1500\n${PROFILE}maus 1800 900\nbild testdaten/p1.ppm\n$ZWEI\nwarte 2500\nbild testdaten/p2.ppm"
+lauf "${PROFILE}links 800 365\nwarte 300\ntext A\ntaste 0D\nwarte 300\n${THEMA}links 900 461\nwarte 1500\n${PROFILE}links 800 365\nwarte 300\ntext B\ntaste 0D\nwarte 300\n${THEMA}links 900 501\nwarte 300\nlinks 504 270\nwarte 300\nlinks 720 380\nwarte 1500\n${PROFILE}maus 1800 900\nbild testdaten/p1.ppm\n$ZWEI\nwarte 2500\nbild testdaten/p2.ppm"
 cat "$D/profile.json" | tr -d '\n' | grep -o '"aktiv": *"[^"]*"'
 python - "$(cygpath -m "$D")" <<'P'
 import json,sys
@@ -36,5 +36,7 @@ lauf "${PROFILE}$ZWEI"; pruefe "zurück zu A mit allen Änderungen" A "B=$tB/1/0
 lauf "${PROFILE}$EINS$ZWEI"; pruefe "hin und zurück ohne Neustart" A "B=$tB/1/0 A=$tA/0.5/1" 0.5
 lauf "${PROFILE}$ZWEI"; pruefe "ausgeschaltet" "" "B=$tB/1/0 A=$tA/0.5/1" 0.5
 lauf "${CLIENT}links 800 380\nwarte 300\nlinks 620 257\nwarte 300\nlinks 504 270\nwarte 300\nlinks 720 380\nwarte 1500"; pruefe "ohne Profil ändert sich keins" "" "B=$tB/1/0 A=$tA/0.5/1" 0.5
+lauf "${PROFILE}links 800 365\nwarte 300\ntext Mein~langes~Profil~zum~Bauen~und~Kaempfen~am~Abend\nwarte 200\nbild testdaten/p5.ppm\ntaste 0D\nwarte 1500\nbild testdaten/p6.ppm"
+grep -q '"name": "Mein langes Profil zum Bauen und"' "$D/profile.json" && echo "   ok: Name mit 32 Zeichen" || { echo "   FEHLER: langer Name"; F=1; }
 [ $F = 0 ] && echo "PROFILE BESTANDEN" || { echo "PROFILE FEHLERHAFT"; cat "$D/log.txt" | tail -30; }
 exit $F

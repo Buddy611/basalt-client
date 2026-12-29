@@ -1,7 +1,7 @@
 {
   "namespace": "crafting",
 
-  // Löschfeld im Kreativ-Inventar: Minecrafts eigene Aktionen, nur als Knopf. Linksklick löscht das Item an der Maus, Rechtsklick leert die Schnellleiste
+  // Löschfeld im Kreativ-Inventar: Minecrafts eigene Aktionen, nur als Knopf. Linksklick löscht das Item an der Maus, Rechtsklick auch, danach leert die Mod die Schnellleiste (leeren in menue.cpp)
   "basalt_eimer_bild": {
     "type": "image",
     "texture": "textures/ui/cell_image",
@@ -57,7 +57,7 @@
       },
       {
         "from_button_id": "button.menu_secondary_select",
-        "to_button_id": "button.clear_hotbar_or_drop",
+        "to_button_id": "button.destroy_selection",
         "mapping_type": "pressed"
       }
     ],

@@ -7,7 +7,7 @@
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
-[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-2.0.2-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-2.1.0-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
 <img src="images/menu.png" alt="The Basalt mod menu" width="760">
 
@@ -27,13 +27,13 @@
 | **Fullbright** | See everything, even in the dark |
 | **Armor** | Shows your armor and the item in your hand with durability |
 | **Item Counter** | Counts items in your inventory, like arrows and totems |
-| **Effects** | Shows potion effects and time left |
+| **Effects** | Shows potion effects with level and time left, as icons or text |
 | **Waypoints** | Marks places in the world and on the map, where you stand or at coordinates you type |
 | **Minimap** | Map of the surface around you, or of the level you are on when you are under a roof or underground (own worlds, Realms and `[basalt]` servers). No mobs, no players |
 | **World Map** | A big map of everything you explored, with your waypoints. Pick a height to see the caves and floors loaded around you, also in the Nether (own worlds, Realms and `[basalt]` servers). Double click to set a waypoint. No mobs, no players |
 | **Notes** | Write things down in the game and pin them to your screen |
 | **Clock** | Shows the time and how long you play |
-| **Crosshair** | Draw your own crosshair |
+| **Crosshair** | Minecraft's crosshair or one you draw yourself, solid or see-through, with its own color when you can hit something |
 | **Toggle Keys** | Press once to keep sprinting, sneaking, hitting or using |
 | **Quick Leave** | Press a key twice to leave the world or server at once |
 | **Calculator** | Do the math with your items and coordinates, results in stacks and shulker boxes |
@@ -44,27 +44,40 @@
 | **Freecam** | Fly the camera around while you stay where you are. Great for looking at builds. It flies through walls in your own worlds and Realms. On servers it stops at blocks, unless the owner puts `[basalt]` in the world name |
 | **F3 Screen** | Position, biome, chunk, the block you look at and more in one place |
 | **Player List** | Hold a key to see who is online, with a color for each role |
-| **Block Outline** | Your own outline around the block you look at, with color, thickness and rainbow |
+| **Block Outline** | Your own outline in the real shape of the block you look at, with color, thickness and rainbow |
 | **Item Durability** | Shows how much is left when you point at a damaged item |
 | **Shulker Preview** | See what is inside a shulker box when you point at it |
 | **Food** | Shows saturation and what your food gives, right on your hunger bar |
 | **Chunk Borders** | Shows the edges of chunks |
-| **Hitboxes** | Boxes around mobs and players, with another color when you can hit them. Your own shows when you look from behind with F5. Works everywhere. A server can turn it off with `[nobasalt]` in its world name |
+| **Hitboxes** | Boxes around players, mobs and other entities, with own colors and sizes for each group and another color when you can hit them. Your own shows in F5, Freelook and Freecam. Works everywhere. A server can turn it off with `[nobasalt]` in its world name |
 | **Mouse Tweaks** | Hold Shift and the left mouse button and drag over slots to move many items |
 | **Disable VSync** | Minecraft no longer waits for your monitor |
+| **Jump Legs Fix** | Your legs keep moving while sprint jumping |
 | **Armor Trims** | Try out every armor trim on a 3D figure |
 | **Trade Preview** | See the locked trades of villagers early. They stay locked, unless you turn on Buy Locked Trades (own worlds, Realms and `[basalt]` servers) |
-| **Trash Slot** | Delete the item you hold in the creative inventory, or everything with Shift + click |
+| **Trash Slot** | Delete the item you hold in the creative inventory, everything with Shift + click, or just the hotbar with a right click |
 | **Clear Water / Clear Lava** | See further under water and in lava |
 | **Low Fire** | Less fire in front of your eyes when you burn |
 | **Low Shield** | Holds the shield in your off hand lower |
 
 - **HUD editor:** drag every display to where you want it and change its size and colors.
-- **Hotkeys:** turn modules on and off with a key.
+- **Hotkeys:** turn modules on and off with a key, and see all keys on one page.
+- **Reset arrows:** put a setting or a whole group back to default.
 - **Server Safe:** one switch turns all risky modules off.
 - **Basalt UI:** gray buttons, menus, chat and containers. You can turn it off at any time.
 
 <img src="images/hud.png" alt="Armor, effects, item counter, waypoints and the minimap">
+
+## New in 2.1
+
+- **Crosshair:** Minecraft's own or yours, see-through if you like, with another color when you can hit something.
+- **Hitboxes:** own colors and sizes for players, mobs and other entities, in every view.
+- **Block Outline:** follows the real shape of stairs, fences, flowers and more.
+- **Effects:** icons with level and time instead of Minecraft's own.
+- **Mod menu:** a hotkey page, clear sections, reset arrows, a color wheel, animations and sounds.
+- **Own windows:** for Calculator, Waypoints and Notes.
+- **Jump Legs Fix:** your legs keep moving while sprint jumping.
+- **Launcher:** same look as the mod menu, with animations.
 
 ## New in 2.0
 
@@ -139,7 +152,7 @@ The launcher also **updates, repairs and removes** the mod. Without it, open the
 | <kbd>Right Shift</kbd> | Open the mod menu. The "Basalt Client" button in the main and pause menu does the same |
 | <kbd>Left click</kbd> on a card | On / off |
 | <kbd>Right click</kbd> on a card | Settings |
-| <kbd>J</kbd> | New waypoint, when Waypoints is on |
+| <kbd>J</kbd> | Your waypoints, when Waypoints is on |
 | <kbd>M</kbd> | World map, when World Map is on |
 | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Minimap and World Map one block higher or lower, when they show a height |
 | <kbd>N</kbd> | Notes, when Notes is on |
@@ -147,6 +160,7 @@ The launcher also **updates, repairs and removes** the mod. Without it, open the
 | <kbd>End</kbd> twice | Leave the world or server, when Quick Leave is on |
 | <kbd>F3</kbd> + <kbd>G</kbd> | Chunk borders on / off |
 | <kbd>F3</kbd> + <kbd>B</kbd> | Hitboxes on / off |
+| <kbd>F3</kbd> + <kbd>Q</kbd> | Open the hotkey page |
 | <kbd>G</kbd> | Freecam on / off, when Freecam is on. Fly with W A S D, Space and Left Shift, Left Ctrl is faster |
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F12</kbd> | Everything off / on |
 | Hold <kbd>Shift</kbd> while starting | Start Minecraft without the mod |

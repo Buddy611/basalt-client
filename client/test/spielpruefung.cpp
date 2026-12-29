@@ -6,6 +6,7 @@
 #include "../src/client/shulker.h"
 #include "../src/client/spiel.h"
 #include "../src/client/welt.h"
+#include "../src/client/weltrahmen.h"
 #include "../src/client/weltkarte.h"
 
 // Die Karte wird hier nicht gebraucht
@@ -21,7 +22,7 @@ int main(int n, char** a) {
     const auto r = spiel::suchen(basis);
     const auto& sh = shulker::suchen(basis);
     int fehler = 0;
-    const struct { const char* n; const spiel::Fund& f; } alle[]{{"Sichtfeld (Zoom)", r.sichtfeld}, {"Helligkeit (Fullbright)", r.helligkeit}, {"Fadenkreuz (Crosshair)", r.kreuz}, {"Ansicht (Freelook)", r.ansicht}, {"Figur drehen (Freelook)", r.figur}, {"Kamera (Freecam)", r.kameraOrt}, {"Realm erkennen (Freecam)", r.realm}, {"Trade freigeschaltet (Locked Trades)", r.handel}, {"Kistentext (Shulker Preview)", sh.text}, {"Hinweis (Shulker Preview)", sh.hinweis}};
+    const struct { const char* n; const spiel::Fund& f; } alle[]{{"Sichtfeld (Zoom)", r.sichtfeld}, {"Helligkeit (Fullbright)", r.helligkeit}, {"Fadenkreuz (Crosshair)", r.kreuz}, {"Ansicht (Freelook)", r.ansicht}, {"Figur drehen (Freelook)", r.figur}, {"Kamera (Freecam)", r.kameraOrt}, {"Realm erkennen (Freecam)", r.realm}, {"Trade freigeschaltet (Locked Trades)", r.handel}, {"Eigener Rahmen (Block Outline)", r.rahmen}, {"Kistentext (Shulker Preview)", sh.text}, {"Hinweis (Shulker Preview)", sh.hinweis}};
     for (auto& e : alle) {
         std::printf("%s %s: %s", e.f.fehler.empty() ? "ok    " : "FEHLT ", e.n, e.f.fehler.empty() ? "Tabellenplaetze" : e.f.fehler.c_str());
         for (auto* p : e.f.plaetze) std::printf(" +0x%llX", static_cast<unsigned long long>(reinterpret_cast<const unsigned char*>(p) - basis));
@@ -29,6 +30,10 @@ int main(int n, char** a) {
         fehler += !e.f.fehler.empty();
     }
     const auto& w = r.wege;
+    std::string grund;
+    const bool rahmen = weltrahmen::da(grund);
+    fehler += !rahmen;
+    std::printf("%s In der Welt zeichnen (Block Outline): %s\n", rahmen ? "ok    " : "FEHLT ", rahmen ? weltrahmen::gefunden().c_str() : grund.c_str());
     std::printf("%s Ort (Coordinates): %s", w.fehler.empty() ? "ok    " : "FEHLT ", w.fehler.c_str());
     if (w.fehler.empty()) std::printf("Spiel +0x%X, Spieler Platz 0x%X, Koerper +0x%X, Drehung +0x%X", w.klient, w.spieler, w.koerper, w.drehung);
     std::printf("\n%s Biom: %s", w.biom ? "ok    " : "FEHLT ", w.biomFehler.c_str());

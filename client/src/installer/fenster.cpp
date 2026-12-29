@@ -140,8 +140,11 @@ void skinsLesen() {
     g_skins = skins::lesen(spiel);
     g_profile = arbeit::profile();
 }
+bool g_bewegung = true, g_winBewegung = true;  // aus, wenn Windows oder die Mod Animationen abgeschaltet hat
+void aussehenNehmen(const arbeit::Aussehen& a) { g_bewegung = g_winBewegung && a.bewegung; }
 void farbeLesen() {
     const auto a = arbeit::aussehen();
+    aussehenNehmen(a);
     g_thema = 0;
     for (int i = 0; i < kThemenZahl; ++i) if (a.thema == kThemen[i].id) g_thema = i;
     g_farbe = a.farbe;
@@ -203,9 +206,11 @@ void themaWaehlen(int i) {
 constexpr int kSkinPlaetze = 256;  // Kacheln je Ordner, so viele Köpfe passen in den Streifen des großen Bildes
 enum Knopf { kZu, kKlein, kHaupt, kAnAus, kGitHub, kMelden, kFeedback, kReparieren, kWegKnopf, kHaken, kTragen, kSkinWeg, kDazu, kReiterKnopf, kProfilNehmen = kReiterKnopf + 5, kProfilStart, kThemaKnopf, kSkinKnopf = kThemaKnopf + kThemenZahl, kProfilFeld = kSkinKnopf + kSkinPlaetze, kSkinOrdner, kProfilKnopf, kStartKnopfProfil = kProfilKnopf + 9, kKnopfZahl = kStartKnopfProfil + 9 };
 float g_ueber[kKnopfZahl], g_balken = 0, g_tStand = 1;  // laufende Übergänge, 0 bis 1
+float g_tSeite = 1, g_deckSeite = 1, g_tListe = 0, g_tAn = 0, g_reiter = 0, g_reiterWeg = 1;  // Seite kommt herein, Profil-Liste, Schalter, Feld in der Leiste
+float* g_rollt = nullptr;  // weiches Rollen: hier fehlt noch g_rollRest
+float g_rollRest = 0;
 std::string g_standAlt;
 float g_dt = 0;          // Sekunden seit dem letzten Bild
-bool g_bewegung = true;  // aus, wenn Windows Animationen abgeschaltet hat
 bool g_laeuft = false;   // ein Übergang ist noch nicht fertig
 
 void naeher(float& v, float ziel, float dauer) {
@@ -417,9 +422,9 @@ void seiteSpielen(const Blick& k) {
     // Stand links, Play in der Mitte, Schalter rechts
     const float y = r.y + r.h + kAbstand, sb = 236;
     const Rechteck pf{x, y, sb, kInstKnopfH};
-    if (knopf(kProfilFeld, "", pf, kStartKnopf, k.frei && l.drauf)) g_danach = [] { g_profilAuf = true; g_profilRollen = 0; g_profile = arbeit::profile(); neu(); };
+    if (knopf(kProfilFeld, "", pf, kStartKnopf, k.frei && l.drauf)) g_danach = [] { g_profilAuf = true; g_tListe = 0; g_profilRollen = 0; g_profile = arbeit::profile(); neu(); };
     g_l.text("Profile", pf.x + 14, pf.y + 22, true, 1, kNeben);
-    g_l.text(umbruch(g_l, g_profile.an.empty() ? "None" : g_profile.an, sb - 60, 1)[0], pf.x + 14, pf.y + 48, false, 2, g_profile.an.empty() ? kNeben : kWeiss);
+    g_l.text(einzeile(g_l, g_profile.an.empty() ? "None" : g_profile.an, sb - 60), pf.x + 14, pf.y + 48, false, 2, g_profile.an.empty() ? kNeben : kWeiss);
     for (int i = 0; i < 5; ++i) g_l.flaeche({pf.x + sb - 34 + static_cast<float>(i) * 2, pf.y + 36 - static_cast<float>(i) * 2, 18 - static_cast<float>(i) * 4, 2}, kText);  // Pfeil nach oben
     hauptKnopf(k, {x + sb + kAbstand, y, b - 2 * (sb + kAbstand), kInstKnopfH});
     const Rechteck a{x + b - sb, y, sb, kInstKnopfH};
@@ -429,8 +434,12 @@ void seiteSpielen(const Blick& k) {
     g_l.text(an ? "On" : "Off", a.x + 14, a.y + 48, true, 2, an ? kGut : kNeben);
     const Rechteck bahn{a.x + a.b - 14 - 52, a.y + (a.h - 26) / 2, 52, 26};
     Farbe voll = kGut; voll.a = .55f;
-    g_l.platte(bahn, an ? voll : kGrube, false, true);
-    g_l.platte({an ? bahn.x + bahn.b - 24 : bahn.x, bahn.y, 24, 26}, akz(1), false);
+    if (!g_klick) naeher(g_tAn, an ? 1.f : 0.f, kZeit);
+    const float t = weich(g_tAn);
+    g_l.platte(bahn, kGrube, false, true);
+    voll.a *= t;
+    if (t > 0) g_l.flaeche(bahn, voll);
+    g_l.platte({bahn.x + std::round((bahn.b - 24) * t), bahn.y, 24, 26}, akz(1), false);
 
     // Ein Satz zum Stand
     const Anzeige w = g_hinweis.empty() ? anzeige(k.s, k.aktuell, k.update) : Anzeige{atlas::warnung, "Could not switch", g_hinweis, kDefekt};
@@ -439,18 +448,20 @@ void seiteSpielen(const Blick& k) {
     const Rechteck z{x, y + kInstKnopfH + kAbstand, b, kUnten - y - kInstKnopfH - kAbstand};
     g_l.platte(z, akz(kStartKnopf), false);
     g_l.flaeche({z.x + 4, z.y + 4, 4, z.h - 10}, w.farbe);
-    g_l.deck = weich(g_tStand);
+    g_l.deck = weich(g_tStand) * g_deckSeite;
     const auto& zeichen = &w.bild == &atlas::warnung ? atlas::warnung_klein : &w.bild == &atlas::schild ? atlas::schild_klein : &w.bild == &atlas::zoom ? atlas::zoom_klein : atlas::laden_klein;
     g_l.symbol(zeichen, z.x + 24, z.y + 18, 1, w.farbe);
     g_l.text(w.titel, z.x + 74, z.y + 26, true, 2, w.farbe);
     absatz(g_l, w.text, z.x + 74, z.y + 47, b - 90, 2, kText);
-    g_l.deck = 1;
+    g_l.deck = g_deckSeite;
 }
 // Liste über dem Profil-Feld: Klick wählt aus, der Pfeil rechts wählt aus und startet Minecraft gleich damit
 void profilListe(const Blick& k) {
     const int zahl = static_cast<int>(g_profile.namen.size()) + 1, sicht = std::min(zahl, 7);
     const float zh = 44, b = 330, h = static_cast<float>(sicht) * zh + 48 + (zahl == 1 ? 40 : 0), unten = kInstKopfH + 12 + 390 + kAbstand - 6;
     const Rechteck r{kInhaltX, unten - h, b, h};
+    if (!g_klick) naeher(g_tListe, 1, kZeit);
+    g_l.deck = weich(g_tListe);
     g_l.platte(r, ton(0x232325), false);
     g_l.text("Start with a profile", r.x + 14, r.y + 26, true, 1, kNeben);
     const Rechteck in{r.x + 6, r.y + 40, b - 12, static_cast<float>(sicht) * zh};
@@ -464,7 +475,7 @@ void profilListe(const Blick& k) {
         const Rechteck z{in.x, zy, in.b - 48 - rand, zh - 4}, p{in.x + in.b - 44 - rand, zy, 44, zh - 4};
         if (knopf(kProfilKnopf + i, "", z, an ? kKnopf : kStartKnopf)) g_danach = [name] { profilWaehlen(name, false); };
         if (an) g_l.flaeche({z.x + 4, z.y + 4, 4, z.h - 10}, kWeiss);
-        g_l.text(nr ? name : "No profile", z.x + 18, z.y + 26, false, 2, an ? kWeiss : kText);
+        g_l.text(einzeile(g_l, nr ? name : "No profile", z.b - 28), z.x + 18, z.y + 26, false, 2, an ? kWeiss : kText);
         if (knopf(kStartKnopfProfil + i, "", p, kStartKnopf, k.frei)) g_danach = [name] { profilWaehlen(name, true); };
         g_l.symbol(atlas::spielen_klein, p.x + 6, p.y + 4, 1, kText);
     }
@@ -472,6 +483,7 @@ void profilListe(const Blick& k) {
     rollbalken(in, static_cast<float>(zahl) * zh, g_profilRollen, g_profilMax);
     if (zahl == 1) absatz(g_l, "Create profiles in the game: Right Shift, then Profiles.", r.x + 14, in.y + in.h + 14, b - 28, 2, kNeben);
     if (g_klick && !g_danach) g_danach = [] { g_profilAuf = false; neu(); };  // daneben geklickt
+    g_l.deck = 1;
 }
 void hinweisZeile(float x, float y, float b, const std::string& sonst) {
     absatz(g_l, g_hinweis.empty() ? sonst : g_hinweis, x, y, b, 3, g_hinweis.empty() ? kNeben : g_hinweisSchlecht ? kDefekt : kGut);
@@ -646,7 +658,7 @@ void seiteProfile(const Blick& k) {
         const bool offen = i == g_profilWahl, aktiv = (i ? liste.namen[i - 1] : "") == liste.an;
         if (knopf(kSkinKnopf + static_cast<int>(i % 40), "", r, offen ? kKnopf : kStartKnopf) && li.drin(g_mx, g_my)) g_danach = [i] { g_profilWahl = i; g_rollen = 0; g_hinweis.clear(); neu(); };
         if (offen) g_l.flaeche({r.x + 4, r.y + 6, 4, r.h - 14}, akz(1));
-        g_l.text(umbruch(g_l, i ? liste.namen[i - 1] : "No profile", r.b - 50, 1)[0], r.x + 18, r.y + 24, false, 2, offen ? kWeiss : kText);
+        g_l.text(einzeile(g_l, i ? liste.namen[i - 1] : "No profile", r.b - 50), r.x + 18, r.y + 24, false, 2, offen ? kWeiss : kText);
         g_l.text(i ? std::to_string(zahlAn(liste.inhalt[i])) + " on" : "Current settings", r.x + 18, r.y + 41, true, 1, kNeben);
         if (aktiv) g_l.flaeche({r.x + r.b - 20, r.y + 14, 8, 8}, kGut, kPlatteRand, 1);
     }
@@ -657,7 +669,7 @@ void seiteProfile(const Blick& k) {
     const std::string name = g_profilWahl ? liste.namen[g_profilWahl - 1] : "";
     const bool aktiv = name == liste.an;
     const float x = rechts.x + 18, b = rechts.b - 36 - 8;
-    g_l.text(umbruch(g_l, name.empty() ? "No profile" : name, b - 250, 1)[0], x, rechts.y + 38, false, 2, kWeiss);
+    g_l.text(einzeile(g_l, name.empty() ? "No profile" : name, b - 250), x, rechts.y + 38, false, 2, kWeiss);
     if (aktiv) schild("Active", x + std::min(b - 250, g_l.breite(name.empty() ? "No profile" : name, false, 2)) + 14, rechts.y + 20, kGut);
     const float rx = rechts.x + rechts.b - 14;
     if (knopf(kProfilStart, "Play", {rx - 92, rechts.y + 9, 92, 38}, kKnopf, k.frei && k.l.drauf)) g_danach = [name] { g_seite = kSpielen; profilWaehlen(name, true); };
@@ -734,19 +746,29 @@ void seiteEinstellungen(const Blick& k) {
     if (g_hinweis.empty()) g_l.text(kHinweis, x, y, true, 1, kNeben); else hinweisZeile(x, y, b, "");
 }
 void launcherZeichnen(const Blick& k) {
-    static constexpr struct { const atlas::Bild* bild; const char *name, *titel; } reiter[]{{&atlas::spielen_klein, "Play", "Play"}, {&atlas::liste_klein, "Profiles", "Profiles"}, {&atlas::profil_klein, "Skins", "Skins"}, {&atlas::notiz_klein, "Changelog", "Changelog"}, {&atlas::zahnrad_klein, "Settings", "Settings"}};
+    static constexpr struct { const atlas::Bild* bild; const char *name, *titel; } reiter[]{{&atlas::spielen, "Play", "Play"}, {&atlas::liste, "Profiles", "Profiles"}, {&atlas::profil, "Skins", "Skins"}, {&atlas::notiz, "Changelog", "Changelog"}, {&atlas::zahnrad, "Settings", "Settings"}};
     g_l.bild(atlas::logo, (kReiterB - 48) / 2, 14, 1, logoTon());
+    // Wie die Leiste im Mod-Menü (`fenster` in menue.cpp): nur der gewählte Eintrag hat ein Feld, es rutscht mit
+    if (!g_klick) naeher(g_reiter, static_cast<float>(g_seite), kZeit / g_reiterWeg);
+    g_l.platte({10, std::round(83 + g_reiter * 86), kReiterB - 20, 80}, akz(kKarteAn), false);
     for (int i = 0; i < 5; ++i) {
-        const Rechteck r{10, 84 + static_cast<float>(i) * 88, kReiterB - 20, 78};
+        const float y = 92 + static_cast<float>(i) * 86;
+        const Rechteck r{2, y - 6, kReiterB - 4, 74};
         const bool an = i == g_seite;
-        if (knopf(kReiterKnopf + i, "", r, an ? kKnopf : kStartKnopf)) g_danach = [i] { g_seite = i; g_rollen = g_listeRollen = 0; g_fassung = 0; g_hinweis.clear(); if (i == kProfile) { g_profile = arbeit::profile(); profilZeigen(); } if (i == kSkins) { skinsLesen(); g_skinOrdner = skinVon(g_skins.an)->ordner; } g_wahl = g_skins.an; neu(); };
-        if (an) g_l.flaeche({r.x + 4, r.y + 6, 4, 40}, kWeiss);
-        if (i == kNeues && k.update) g_l.flaeche({r.x + r.b - 18, r.y + 8, 10, 10}, kNeu, kPlatteRand, 1);  // es gibt eine neue Version
-        g_l.symbol(*reiter[i].bild, r.x + r.b / 2 - 16, r.y + 14, 1, an ? kWeiss : grau(.95f, kLeisteRuhig));
-        mitte(g_l, reiter[i].name, {r.x, r.y + 52, r.b, 18}, true, 1, an ? kWeiss : kNeben);
+        g_hand = g_hand || ueber(r);
+        if (g_klick && ueber(r) && r.drin(g_dx, g_dy)) g_danach = [i] { if (i != g_seite) { g_tSeite = 0; g_reiterWeg = std::max(1.f, std::fabs(static_cast<float>(i) - g_reiter)); } g_seite = i; g_rollen = g_listeRollen = 0; g_fassung = 0; g_hinweis.clear(); if (i == kProfile) { g_profile = arbeit::profile(); profilZeigen(); } if (i == kSkins) { skinsLesen(); g_skinOrdner = skinVon(g_skins.an)->ordner; } g_wahl = g_skins.an; neu(); };
+        if (i == kNeues && k.update) g_l.flaeche({r.x + r.b - 22, r.y + 6, 10, 10}, kNeu, kPlatteRand, 1);  // es gibt eine neue Version
+        Farbe c = kText;
+        if (!an && !ueber(r)) c.a *= kLeisteRuhig;
+        g_l.symbol(*reiter[i].bild, 27, y, 1, c);
+        mitte(g_l, reiter[i].name, {0, y + 54, kReiterB, 10}, true, 1, c);
     }
     g_l.text(reiter[g_seite].titel, kInhaltX, kInstKopfH / 2 + 10, true, 3, kWeiss);
     g_figurOrt = {};
+    // Neue Seite kommt von rechts herein, höchstens um den freien Rand
+    if (!g_klick) naeher(g_tSeite, 1, kZeit);
+    g_deckSeite = g_l.deck = weich(g_tSeite);
+    g_l.ox = std::round((1 - g_deckSeite) * (kInnen - 2)) * g_l.faktor;
     if (g_seite == kSpielen) {
         const std::string v = k.sucht ? "" : !k.l.drauf ? "Not installed" : k.update ? k.l.alt + " > " + k.l.neu : "Version " + k.l.alt;
         g_l.text(v, kInhaltX + g_l.breite("Play", true, 3) + 16, kInstKopfH / 2 + 10, true, 1, k.update ? kNeu : kNeben);
@@ -756,6 +778,7 @@ void launcherZeichnen(const Blick& k) {
     else if (g_seite == kSkins) seiteSkins(k);
     else if (g_seite == kNeues) seiteNeues(k);
     else seiteEinstellungen(k);
+    g_deckSeite = g_l.deck = 1; g_l.ox = 0;
     if (g_klick && g_seite != kOptionen) g_sicher = g_datenWeg = g_letzteFrage = false;
 }
 
@@ -810,7 +833,7 @@ void installerZeichnen(const Blick& k) {
 void rahmen() {  // ändert sich nie und liegt deshalb im Hintergrund
     const float b = static_cast<float>(g_b), h = static_cast<float>(g_h), s = g_launcher ? kReiterB : kSpalteB;
     g_l.platte({0, 0, b, h}, akz(kFenster), false);
-    g_l.flaeche({2, 2, s - 2, h - 4}, grau(0, .22f));
+    if (!g_launcher) g_l.flaeche({2, 2, s - 2, h - 4}, grau(0, .22f));
     g_l.flaeche({s, 2, 2, h - 4}, akz(kLinie));
 }
 void zeichnen() {
@@ -899,12 +922,21 @@ void grundMalen() {
     g_grund = g_bild;
 }
 ULONGLONG g_letztes = 0;
+void rolle(float& wert, float um, float hoechstens) {
+    if (g_rollt != &wert) g_rollRest = 0;
+    g_rollt = &wert;
+    g_rollRest = std::clamp(wert + g_rollRest - um, 0.f, std::max(0.f, hoechstens)) - wert;
+    if (!g_bewegung) { wert += g_rollRest; g_rollRest = 0; }
+    InvalidateRect(g_w, nullptr, FALSE);
+}
 void malen(HWND w) {
     PAINTSTRUCT p;
     HDC dc = BeginPaint(w, &p);
     const ULONGLONG jetzt = GetTickCount64();
     g_dt = std::min(.04f, static_cast<float>(jetzt - std::exchange(g_letztes, jetzt)) / 1000);  // nach einer Pause nicht springen
+    if (g_rollRest != 0) { const float s = std::fabs(g_rollRest) < 1 ? g_rollRest : g_rollRest * (1 - std::exp(-g_dt * 18)); *g_rollt += s; g_rollRest -= s; }
     zeichnen(); rechnen();
+    g_laeuft = g_laeuft || g_rollRest != 0;
     if (g_laeuft) SetTimer(w, 1, 15, nullptr); else KillTimer(w, 1);
     BITMAPINFO i{};
     i.bmiHeader = {sizeof i.bmiHeader, g_b * g_mal, -g_h * g_mal, 1, 32, BI_RGB};
@@ -931,6 +963,7 @@ LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
         case WM_LBUTTONUP: {
             // Jeden Klick genau einmal auswerten, außerhalb von WM_PAINT. Öffnen eines Links lässt Windows nebenbei weiterzeichnen
             g_mx = static_cast<float>(GET_X_LPARAM(b)) / g_mal; g_my = static_cast<float>(GET_Y_LPARAM(b)) / g_mal;
+            g_rollRest = 0;
             g_klick = true; zeichnen(); g_klick = false; g_dx = g_dy = -1;
             InvalidateRect(w, nullptr, FALSE);
             if (const auto tat = std::exchange(g_danach, nullptr)) tat();
@@ -943,9 +976,10 @@ LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
             return y < kInstKopfH && !zuOrt().drin(x, y) && !kleinOrt().drin(x, y) && !(g_launcher && x < kReiterB && y >= 80) ? HTCAPTION : HTCLIENT;
         }
         case WM_SETCURSOR: if (LOWORD(b) == HTCLIENT) { SetCursor(LoadCursorW(nullptr, g_hand ? IDC_HAND : IDC_ARROW)); return TRUE; } break;
-        case WM_MOUSEWHEEL: if (g_profilAuf) { g_profilRollen = std::clamp(g_profilRollen - static_cast<float>(GET_WHEEL_DELTA_WPARAM(a)) / 120 * 44, 0.f, g_profilMax); InvalidateRect(w, nullptr, FALSE); return 0; }
-            if (g_seite == kNeues || g_seite == kSkins || g_seite == kProfile) { const bool li = g_seite != kSkins && g_mx < kInhaltX + kListeB; float& r = li ? g_listeRollen : g_rollen; r = std::clamp(r - static_cast<float>(GET_WHEEL_DELTA_WPARAM(a)) / 120 * 66, 0.f, li ? g_listeMax : g_rollenMax); InvalidateRect(w, nullptr, FALSE); } return 0;
-        case WM_ACTIVATE: if (LOWORD(a) && g_launcher && g_seite == kSkins) PostMessageW(w, kSkinsNeu, 0, 0); break;  // im Explorer kann sich etwas geändert haben
+        case WM_MOUSEWHEEL: if (g_profilAuf) { rolle(g_profilRollen, static_cast<float>(GET_WHEEL_DELTA_WPARAM(a)) / 120 * 44, g_profilMax); return 0; }
+            if (g_seite == kNeues || g_seite == kSkins || g_seite == kProfile) { const bool li = g_seite != kSkins && g_mx < kInhaltX + kListeB; float& r = li ? g_listeRollen : g_rollen; rolle(r, static_cast<float>(GET_WHEEL_DELTA_WPARAM(a)) / 120 * 66, li ? g_listeMax : g_rollenMax); } return 0;
+        case WM_ACTIVATE: if (LOWORD(a)) aussehenNehmen(arbeit::aussehen());  // vielleicht gerade im Spiel umgestellt
+            if (LOWORD(a) && g_launcher && g_seite == kSkins) PostMessageW(w, kSkinsNeu, 0, 0); break;  // im Explorer kann sich etwas geändert haben
         case kSkinsNeu: { const std::string an = g_skins.an; skinsLesen(); if (g_wahl == an) g_wahl = g_skins.an; InvalidateRect(w, nullptr, FALSE); return 0; }
         case WM_DROPFILES: {  // Skin ins Fenster ziehen
             wchar_t p[MAX_PATH];
@@ -999,15 +1033,15 @@ int WINAPI wWinMain(HINSTANCE ich, HINSTANCE, PWSTR, int) {
         return 0;
     }
     if (g_launcher) { g_b = kLaunchB; g_h = kLaunchH; g_name = arbeit::spielerName(); }
+    BOOL bewegt = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &bewegt, 0);
+    g_winBewegung = bewegt;
     farbeLesen();
     const UINT dpi = GetDpiForSystem();
     RECT platz{};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &platz, 0);
     g_mal = std::max(1, static_cast<int>(std::lround(dpi / 96.0)));  // nur ganze Stufen, sonst wird die Pixelschrift unscharf
     while (g_mal > 1 && (g_b * g_mal > platz.right - platz.left || g_h * g_mal > platz.bottom - platz.top)) --g_mal;
-    BOOL bewegt = TRUE;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &bewegt, 0);
-    g_bewegung = bewegt;
     grundMalen();
 
     WNDCLASSEXW k{sizeof k};

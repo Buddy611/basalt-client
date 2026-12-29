@@ -9,7 +9,7 @@ ist() { if grep -q "\"\$basalt_ohne_koordinaten\": $2" "$M/ui/_global_variables.
 wunsch() { echo "{\"teile\":{\"coordinates\":{\"an\":true,\"ohneOriginal\":$1}}}" > "$D/einstellungen.json"; }
 pack; echo '[{"pack_id":"b0dd71c1-7a3e-4c52-9d1f-5e2a8c6f4b10","version":[1,0,0]}]' > "$K/global_resource_packs.json"
 start; ist "am Anfang sichtbar" false
-KLICK='taste A1\nwarte 400\nrechts 1230 500\nwarte 400\nlinks 1408 560\nwarte 900'
+KLICK='taste A1\nwarte 400\nrechts 1230 500\nwarte 400\nlinks 1408 606\nwarte 900'
 wunsch false; start "$KLICK"; ist "angeklickt: ausgeblendet" true; grep -q '"ohneOriginal": true' "$D/einstellungen.json" && echo "   ok: gespeichert" || { echo "   FEHLER: nicht gespeichert"; F=1; }
 start "$KLICK"; ist "noch einmal angeklickt: sichtbar" false
 wunsch true; start; ist "ausgeblendet" true

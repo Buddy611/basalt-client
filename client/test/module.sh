@@ -6,7 +6,7 @@ python -c "
 b=b''.join(bytes((120,160,210,255) if y<540 else (70,110,60,255))*1920 for y in range(1080)); open('testdaten/land.rgba','wb').write(b)"
 neu() { rm -rf "${D:?}"/*; mkdir -p "$D"; python - "$NEU" "$1" > "$D/einstellungen.json" <<'P'
 import json,sys
-print(json.dumps({"teile":{n:{"an":True} for n in sys.argv[1].split(",")}|{"coordinates":{"an":True}},"entwickler":{"kaputt":json.loads("{"+sys.argv[2]+"}")}}))
+print(json.dumps({"teile":{n:{"an":True} for n in sys.argv[1].split(",")}|{"coordinates":{"an":True},"waypoints":{"an":True,"schnelltaste":75}},"entwickler":{"kaputt":json.loads("{"+sys.argv[2]+"}")}}))
 P
 }
 lauf() { printf "$1\n" > testdaten/skript.txt; ./spiel/probebild.exe testdaten/land.rgba 1920 1080 testdaten/skript.txt > testdaten/aus.txt 2>/dev/null; grep -E "FEHLER|ok:" testdaten/aus.txt; grep -q FEHLER testdaten/aus.txt && F=1; }
@@ -19,7 +19,7 @@ for n in sys.argv[1:]: Image.open('testdaten/%s.ppm'%n).save('testdaten/%s.png'%
 
 echo "== Anzeigen, Waypoints, Minimap"; neu
 echo '{"welten":{"Meine Welt":[{"name":"Base","x":20,"y":70,"z":-60,"dimension":0,"farbe":15680580},{"name":"Öfen","x":-30,"y":64,"z":-25,"dimension":0,"farbe":16777215},{"name":"Far","x":1500,"y":64,"z":-3000,"dimension":0,"farbe":5214207},{"name":"Netherpunkt","x":0,"y":64,"z":-30,"dimension":1,"farbe":1}]}}' > "$D/waypoints.json"
-lauf 'warte 4500\nspielt 1\ndabei an\nort 5.5 68 10.5 180 plains\nlaufe 3500\nbild testdaten/m1.ppm\ndabei block\nneigung 20\nort 5.5 68 10.5 225 plains\nlaufe 600\ntaste 4A\nlaufe 600\nbild testdaten/m2.ppm\nweltname Nether 128 0\nort 5.5 68 10.5 180 hell\nlaufe 900\nbild testdaten/m3.ppm'
+lauf 'warte 4500\nspielt 1\ndabei an\nort 5.5 68 10.5 180 plains\nlaufe 3500\nbild testdaten/m1.ppm\ndabei block\nneigung 20\nort 5.5 68 10.5 225 plains\nlaufe 600\ntaste 4B\nlaufe 600\nbild testdaten/m2.ppm\nweltname Nether 128 0\nort 5.5 68 10.5 180 hell\nlaufe 900\nbild testdaten/m3.ppm'
 soll waypoints.json '"Waypoint 1"'; soll waypoints.json '"Netherpunkt"'; nicht log.txt "abgeschaltet"; png m1 m2 m3
 python - <<'P' || F=1
 from PIL import Image
@@ -31,6 +31,10 @@ P
 echo "== Einstellungen"; neu
 lauf "$(cat ../test/module_klicks.txt)"; png m4 m5 m6
 soll waypoints.json '"name": "Haus"'; soll waypoints.json '"farbe": 1096065'; soll waypoints.json '"an": false'; nicht waypoints.json "Waypoint 1"
+echo "== J öffnet nur das Fenster, Settings führt zur Seite und Esc wieder heraus"; neu
+lauf 'warte 4500\nspielt 1\nort 5.5 68 10.5 180 plains\nlaufe 800\nspielbekam 0\ntaste 4A\nspielt 0\nlaufe 700\nbild testdaten/w1.ppm\nlinks 1273 257\nlaufe 700\nbild testdaten/w2.ppm\ntaste 1B\nlaufe 900\ntaste 1B\nspielt 1\nlaufe 900\nbild testdaten/w3.ppm'; png w1 w2 w3
+[ -f "$D/waypoints.json" ] && grep -q '"name"' "$D/waypoints.json" && { echo "   FEHLER: J hat einen Punkt gesetzt"; F=1; } || echo "   ok: J setzt keinen Punkt"
+cmp -s testdaten/w1.ppm testdaten/w2.ppm && { echo "   FEHLER: Settings tut nichts"; F=1; } || echo "   ok: Settings öffnet die Seite"
 echo "== Karte rund und mitgedreht"; neu
 python - "$D/einstellungen.json" <<'P'
 import json,sys

@@ -1,9 +1,12 @@
 ; Nachbau der beiden Minecraft-Stellen fuer probebild: gleiche Bytes wie in signaturen.h, dahinter nie ausgefuehrt
+EXTERN attrappeRichtung:QWORD, attrappeAnzahl:QWORD
 EXTERN attrappeBiom:PROC, attrappeGueltig:PROC, attrappeSchaden:PROC, attrappeFest:PROC, attrappeTon:PROC
 EXTERN kisteText:PROC, kisteHinweis:PROC, kisteByte:PROC, kisteName:PROC, kisteListe:PROC
 EXTERN handelEintrag:PROC, itemText:PROC, itemAnhang:PROC, itemHoechstens:PROC
 PUBLIC tabelleItem
 PUBLIC tabelleHandel
+PUBLIC frageRahmen, rufeRahmen, dingRahmen
+EXTERN stiftBeginn:PROC, stiftPunkt:PROC, stiftAus:PROC
 EXTERN kameraOrt:PROC, kameraStrahl:PROC
 PUBLIC tabelleKamera, tabelleRealm
 PUBLIC tabelleAnsicht, tabelleFigur, tabelleKiste, tabelleHinweis, wertAnsicht, zaehlFigur
@@ -25,9 +28,13 @@ tabelleItem DQ 35 DUP(0), itemHoechstens, 17 DUP(0), attrappeItemText, 45 DUP(0)
 tabelleHandel DQ attrappeHandel
 tabelleAnsicht DQ attrappeAnsicht
 tabelleFigur DQ attrappeFigur
+DQ 0
+tabelleRahmen DQ 93 DUP(0), attrappeNein, 230 DUP(0), attrappeRahmen
+zeigerSprung DQ sprungRax
 tabelleKiste DQ attrappeKiste
 tabelleHinweis DQ attrappeHinweis
 .data
+dingRahmen DQ tabelleRahmen
 wertAnsicht DWORD 0
 zaehlFigur DWORD 0
 wertSicht REAL4 1.0471976
@@ -92,6 +99,8 @@ attrappeKreuz PROC FRAME
     DB 0F1h,0FFh,015h,000h,000h,000h,000h,084h,0C0h,074h,01Bh
     movups xmm0, XMMWORD PTR nameKreuz
     ret
+    DB 048h,08Bh,006h,048h,08Bh,080h,0F0h,005h,0,0,048h,08Dh,095h,018h,004h,0,0,048h,089h,0F1h,0FFh,015h,0,0,0,0,048h,08Bh,006h,048h,08Bh,080h
+    DB 0F2h,00Fh,010h,050h,050h,00Fh,059h,0D1h,00Fh,05Ch,0D0h,0F3h,00Fh,05Bh,0C2h
 attrappeKreuz ENDP
 attrappeHell PROC FRAME
     .endprolog
@@ -225,6 +234,146 @@ attrappeAnsicht PROC FRAME
     DB 08Bh,040h,018h
     ret
 attrappeAnsicht ENDP
+attrappeRahmen PROC FRAME
+    .endprolog
+    mov eax, 1
+    ret
+; kRahmenWert
+    DB 041h,0B8h,013h,000h,000h,000h,0FFh,015h,000h,000h,000h,000h,048h,08Bh,044h,024h
+    DB 030h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,000h,048h,089h,0C1h
+    DB 048h,08Bh,040h,008h,048h,08Bh,080h,038h,002h,000h,000h,048h,085h,0C0h,075h,000h
+    DB 0B8h,002h,000h,000h,000h,080h,079h,010h,001h
+    ret
+attrappeRahmen ENDP
+sprungRax PROC FRAME
+    .endprolog
+    jmp rax
+sprungRax ENDP
+attrappeNein PROC FRAME
+    .endprolog
+    xor eax, eax
+    ret
+attrappeNein ENDP
+nichts PROC FRAME
+    .endprolog
+    ret
+nichts ENDP
+; "Hat dieser Block einen Rahmen?" (kWeltFrage). rcx = Maler, darin bei 1168h das Spiel
+pruefeRahmen PROC FRAME
+    push rdi
+    .pushreg rdi
+    push r14
+    .pushreg r14
+    sub rsp, 48h
+    .allocstack 48h
+    .endprolog
+    mov rdi, rcx
+    mov rcx, [rcx+1168h]
+    mov rax, [rcx]
+    mov rax, [rax+4A8h]
+    call QWORD PTR [zeigerSprung]
+    mov rcx, [rax]
+    mov rdx, [rcx+2E8h]
+    DB 048h,089h,0C1h,048h,089h,0D0h
+    call QWORD PTR [zeigerSprung]
+    DB 084h,0C0h,00Fh,085h
+    DD ohne - ($+4)
+    lea r14, [rdi+1170h]
+    lea rcx, [rsp+38h]
+    DB 04Ch,089h,0F2h
+    call nichts
+    mov al, 1
+    jmp fertig
+ohne:
+    xor eax, eax
+fertig:
+    add rsp, 48h
+    pop r14
+    pop rdi
+    ret
+pruefeRahmen ENDP
+; Minecrafts eigenes Zeichnen: hier nur die Muster
+malenRahmen PROC FRAME
+    .endprolog
+    mov eax, 1
+    ret
+    DB 048h,08Bh,07Ah,028h,048h,08Bh,005h,000h,000h,000h,000h
+    DB 048h,08Bh,09Fh,0B0h,000h,000h,000h,04Ch,08Dh,0A3h,0CCh,001h,000h,000h,0F2h,00Fh,010h,086h,060h,006h,000h,000h,00Fh,057h,005h,000h,000h,000h,000h
+    DB 0F3h,00Fh,010h,08Dh,05Ch,001h,000h,000h,048h,089h,0D9h
+    call stiftPunkt
+    DB 048h,08Bh,047h,030h,00Fh,010h,005h,000h,000h,000h,000h,00Fh,011h,000h,0C6h,040h,010h,001h,0C6h,085h,048h,001h,000h,000h,000h,048h,081h,0C6h,0F0h,010h,000h,000h,04Ch,08Dh,08Dh,030h,001h,000h,000h,048h,089h,0F9h,048h,089h,0DAh,049h,089h,0F0h
+    call stiftAus
+    ret
+malenRahmen ENDP
+; rcx = Maler, rdx = Kontext. 1 = Minecraft hat seinen Rahmen gezeichnet
+rufeRahmen PROC FRAME
+    push rbx
+    .pushreg rbx
+    push rdi
+    .pushreg rdi
+    sub rsp, 38h
+    .allocstack 38h
+    .endprolog
+    mov rbx, rcx
+    mov rdi, rdx
+    call pruefeRahmen
+    movzx eax, al
+    test al, al
+    je weg
+    mov [rsp+20h], r14
+    DB 048h,089h,0D9h,048h,089h,0FAh,04Dh,089h,0F8h,049h,089h,0F1h
+    call malenRahmen
+weg:
+    add rsp, 38h
+    pop rdi
+    pop rbx
+    ret
+rufeRahmen ENDP
+; kWeltBeginn, laeuft wirklich
+ALIGN 16
+beginnRahmen PROC FRAME
+    push rsi
+    .pushreg rsi
+    push rdi
+    .pushreg rdi
+    push rbp
+    .pushreg rbp
+    push rbx
+    .pushreg rbx
+    sub rsp, 38h
+    .allocstack 38h
+    .endprolog
+    DB 048h,08Bh,005h,000h,000h,000h,000h,048h,031h,0E0h,048h,089h,044h,024h,030h,080h,0B9h,0A0h,002h,000h,000h,000h,00Fh,085h,000h,000h,000h,000h
+    DB 048h,089h,0CEh,080h,0B9h,055h,002h,000h,000h,000h,00Fh,085h,000h,000h,000h,000h,044h,089h,0CFh,044h,089h,0C3h,00Fh,0B6h,0ACh,024h,080h,000h,000h,000h
+    mov rcx, rsi
+    mov edx, ebx
+    mov r8d, edi
+    call stiftBeginn
+    add rsp, 38h
+    pop rbx
+    pop rbp
+    pop rdi
+    pop rsi
+    ret
+beginnRahmen ENDP
+; Fragt wie Minecraft vor seinem eigenen Rahmen. 1 = Rahmen wird gezeichnet
+frageRahmen PROC FRAME
+    push rdi
+    .pushreg rdi
+    sub rsp, 20h
+    .allocstack 20h
+    .endprolog
+    mov edi, 1
+; kRahmenFrage
+    lea rax, dingRahmen
+    DB 048h,08Bh,008h,048h,08Bh,091h,020h,00Ah,000h,000h,048h,089h,0C1h,048h,089h,0D0h
+    call QWORD PTR [zeigerSprung]
+    DB 040h,084h,0FFh,00Fh,084h,000h,000h,000h,000h,083h,0F8h,001h,040h,00Fh,094h,0C7h
+    movzx eax, dil
+    add rsp, 20h
+    pop rdi
+    ret
+frageRahmen ENDP
 attrappeFigur PROC FRAME
     .endprolog
     cmp rdx, 4321h          ; zweite Angabe muss ankommen, sonst zaehlt es nicht
@@ -269,6 +418,20 @@ attrappeForm PROC FRAME
     DB 049h,08Bh,048h,068h,048h,08Bh,001h,048h,08Bh,040h,040h,048h,08Dh,095h,000h,000h
     DB 000h,000h,048h,089h,054h,024h,020h,04Ch,089h,0C2h,04Dh,089h,0C8h,04Dh,089h,0E1h
     DB 0FFh,015h
+; kTeile
+    DB 048h,083h,0ECh,038h,00Fh,028h,044h,024h,060h,048h,08Bh,001h,048h,08Bh,040h,038h
+    DB 00Fh,011h,044h,024h,020h,0FFh,015h,000h,000h,000h,000h,0B0h,001h,048h,083h,0C4h
+    DB 038h,0C3h
+; kBeetRichtung, kBeetAnzahl
+    mov r8, [r8+68h]
+    mov rsi, attrappeRichtung
+    mov [rbp+170h], rax
+    movzx edx, word ptr [rax+128h]
+    mov rax, [r8+1D8h]
+    DB 04Ch,08Bh,050h,008h,045h,00Fh,0B6h,05Ah,019h,048h,089h,0C7h
+    DB 041h,00Fh,0B6h,0F9h,0F3h,00Fh,02Ah,0F7h
+    mov r9, attrappeAnzahl
+    DB 048h,089h,0C1h,045h,084h,0DBh,075h
 ; kBlockName
     DB 048h,08Bh,043h,068h,048h,08Dh,0B0h,0F0h,000h,000h,000h,00Fh,0B6h,088h,000h,000h
     DB 000h,000h,085h,0C9h,04Ch,08Dh,08Dh
@@ -303,6 +466,9 @@ attrappeForm PROC FRAME
     DD 068B75D48h
     DB 081h,0E2h,0FFh,0FFh,003h,000h,083h,0E2h,07Fh,048h,069h,0CAh,0B8h,005h,000h,000h
     DB 00Fh,0B6h,044h,008h,001h,048h,083h,0C4h,028h,0C3h
+; kWeltArt
+    DB 083h,0F8h,005h,075h,01Ch,048h,08Bh,089h,000h,002h,000h,000h,048h,08Bh,001h,048h
+    DB 08Bh,080h,068h,004h,000h,000h,048h,08Bh,015h
 ; kWertJetzt
     DB 0C7h,043h,078h,000h,000h,0A0h,041h,066h,00Fh,06Fh,005h,000h,000h,000h,000h,0F3h
     DB 00Fh,07Fh,043h,068h,0F3h,00Fh,010h,04Bh,07Ch,048h,089h,0D9h

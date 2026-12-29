@@ -1,5 +1,30 @@
 [
  {
+  "version": "2.1.0",
+  "date": "2026-12-29",
+  "changes": [
+   "#New",
+   "Crosshair: see-through like Minecraft's, and its own color when you can hit something",
+   "Hitboxes: own colors and sizes for players, mobs and other entities, in every view",
+   "Hotkey page: see and change all keys in one place, open it with F3 + Q",
+   "Effects: icons with level and time instead of Minecraft's own",
+   "Calculator, Waypoints and Notes open in their own windows",
+   "Reset arrows: put a setting or a whole group back to default",
+   "Jump Legs Fix: your legs keep moving while sprint jumping",
+   "Player List: shows the world or server name",
+   "#Better",
+   "Block Outline: follows the real shape of stairs, fences, flowers and more",
+   "Color wheel for every color, also for waypoints",
+   "Settings in clear sections, with animations and sounds in the mod menu",
+   "Launcher: same look as the mod menu, with animations",
+   "Trash Slot: also works in the big creative inventory",
+   "Food: hidden in Creative",
+   "Profile names can be up to 32 characters long",
+   "#Fixed",
+   "Waypoints are no longer set by a single right click on the map"
+  ]
+ },
+ {
   "version": "2.0.2",
   "date": "2026-12-29",
   "changes": [

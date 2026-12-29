@@ -17,7 +17,7 @@ echo "== Tippen, Klammer mit Umschalt, Enter, Esc zurück ins Spiel"; neu
 lauf "$A\nbild testdaten/r1.ppm\ntext 3*(64+8\nlaufe 200\nbild testdaten/r2.ppm\ntaste A1\nlaufe 300\ntext )|\nlaufe 200\nbild testdaten/r3.ppm\nspielbekam 1\ntaste 1B\nspielt 1\nlaufe 900\nbild testdaten/r4.ppm"
 gleich r0 r4 gleich "Esc führt zurück ins Spiel"; gleich r1 r2 anders "Rechnung steht da"; gleich r2 r3 anders "Ergebnis steht da"
 echo "== Items, Ort und Verlauf einsetzen"; neu
-lauf "${A/laufe 800/dabei an\\nlaufe 800}\nlaufe 2500\nlinks 1265 465\nlaufe 200\nbild testdaten/r5.ppm\nlinks 1163 386\ntext |\nlaufe 200\nbild testdaten/r6.ppm\nlinks 1342 344\nlaufe 200\ntext 1728*3|\nlinks 1265 480\ntext |\nlaufe 200\nbild testdaten/r7.ppm\nlinks 1265 404\nlaufe 200\nbild testdaten/r8.ppm\nspielbekam 1"
+lauf "${A/laufe 800/dabei an\\nlaufe 800}\nlaufe 2500\nlinks 1208 479\nlaufe 200\nbild testdaten/r5.ppm\nlinks 1106 400\ntext |\nlaufe 200\nbild testdaten/r6.ppm\nlinks 1285 358\nlaufe 200\ntext 1728*3|\nlinks 1208 494\ntext |\nlaufe 200\nbild testdaten/r7.ppm\nlinks 1208 418\nlaufe 200\nbild testdaten/r8.ppm\nspielbekam 1"
 gleich r1 r5 anders "Item eingesetzt"; gleich r5 r6 anders "Koordinate dazu"; gleich r6 r7 anders "aus dem Verlauf"; gleich r7 r8 anders "Verlauf gelöscht"
 echo "== Defekt: nur dieses Teil aus"; neu ',"entwickler":{"kaputt":{"calculator":"betrieb"}}'; lauf "$A\ntaste 1B\nwarte 300"
 grep -q "Teil calculator abgeschaltet" "$D/log.txt" && ! grep -q "Teil menue abgeschaltet" "$D/log.txt" && echo "   ok: nur calculator abgeschaltet" || { echo "   FEHLER: Defekt"; F=1; }

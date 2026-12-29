@@ -4,6 +4,9 @@
   // Minecrafts eigene Koordinaten: Das Mod-Menü stellt die Variable um (packs.cpp)
   "player_position": { "ignored": "$basalt_ohne_koordinaten" },
 
+  // Minecrafts eigene Effekt-Symbole, ebenso
+  "mob_effects_renderer": { "ignored": "$basalt_ohne_effekte" },
+
   // Chat unten links, 320 breit, 40 über dem unteren Rand. Koordinaten, Tage und Tipps bleiben oben links.
   // Es bleibt Minecrafts eigener Chat, nur größer gezogen: Server mit eigenem Chat blenden ihn aus. Ein zusätzlicher Chat stünde dort doppelt
   "root_panel/chat_stack/chat_panel": {

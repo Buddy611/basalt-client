@@ -82,7 +82,10 @@ soll("jeder Link öffnet genau einmal", (t / "links.txt").read_text().split() ==
 druecke(681, 35, 681, 35); soll("X schließt das Fenster", p.wait(5) == 0)
 
 print("== Installer gibt an den Launcher ab")
-oeffne(exe, {"BC_LAUNCHER": str(t / "launcher")}); klick(460, 290, 6)
+oeffne(exe, {"BC_LAUNCHER": str(t / "launcher")}); klick(460, 290)
+for _ in range(100):  # wartet nur so lange wie nötig, bei vollem PC dauert das Laden länger
+    if p.poll() is not None: break
+    time.sleep(.15)
 if p.poll() is None: print("   hängt:", not u.SendMessageTimeoutW(ctypes.c_void_p(h), 0, 0, 0, 2, 2000, None)); p.kill()
 soll("installiert, öffnet den Launcher und schließt sich", p.wait(5) == 0 and launcher.exists() and (t / "links.txt").read_text().count("Basalt Client.exe") == 1)
 print("== Launcher")
@@ -93,7 +96,9 @@ vorher = "game_skintypefull:c18e65aa-7b21-4637-9b63-8ad63622ef01_Alex"
 aus = subprocess.run([exe, "--install"], env=umwelt, capture_output=True).returncode; soll("Mod für den Launcher installiert", aus == 0 and lader.exists())
 (t / "daten/javaclient").mkdir(parents=True, exist_ok=True); (t / "daten/javaclient/spielername.json").write_text('{"1": "Buddy Ingame", "2": "Falsch"}')
 oeffne(launcher, {"BC_LAUNCHER": str(t / "launcher")}); bild("n1")
+toene = lambda: {q.name for q in (t / "daten").glob("ton-*.wav")}
 klick(840, 508, 1.5); soll("Schalter aus", not lader.exists()); klick(840, 508, 1.5); soll("Schalter an", lader.exists())
+klick(50, 298, .05); bild("n1a"); time.sleep(.5); bild("n1b"); soll("Seite rutscht herein", Image.open("client/build/testdaten/n1a.png").tobytes() != Image.open("client/build/testdaten/n1b.png").tobytes()); klick(50, 122)
 (t / "links.txt").unlink(); klick(540, 508, 1.5); soll("Play öffnet Minecraft genau einmal", (t / "links.txt").read_text().count("MinecraftUWP") == 1)
 druecke(540, 300, 640, 300); bild("n2")
 d = t / "daten/javaclient"; opt = lambda n: f"a:1\n{vorher}\naudio_main:{n}\nz:2\n"
@@ -133,6 +138,7 @@ klick(330, 150); bild("n4d")
 klick(50, 474); klick(630, 144); e = json.loads((t / "daten/javaclient/einstellungen.json").read_text())
 soll("Theme gespeichert, Rest gleich", e == {"teile": {"fps": {"an": True}}, "aussehen": {"thema": "ocean" if e["aussehen"]["farbe"] == 0x22C5D8 else "?", "farbe": e["aussehen"]["farbe"], "rund": 3}}); print("   ", e["aussehen"]); bild("n5")
 klick(50, 386); bild("n6"); klick(50, 474)
+soll("Launcher bleibt still", not toene())
 klick(840, 490); soll("Feedback öffnet den Eintrag auf GitHub", "/issues/new?title=Feedback" in (t / "links.txt").read_text())
 klick(740, 378); soll("Uninstall fragt nach", lader.exists()); klick(740, 378, 2); soll("Uninstall entfernt die Mod, alter Skin ist zurück, eigene Daten bleiben", not lader.exists() and ablage.read_bytes() == alt and (d / "profile.json").exists() and any(so.rglob("*.png"))); bild("n7")
 u.PostMessageW(h, 0x10, 0, 0); soll("schließt", p.wait(5) == 0)

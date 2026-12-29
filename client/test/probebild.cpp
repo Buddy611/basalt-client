@@ -6,6 +6,7 @@
 #include <dxgi1_4.h>
 #include <GameInput.h>
 #include <wrl/client.h>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -17,7 +18,7 @@
 using Microsoft::WRL::ComPtr;
 extern "C" __declspec(dllimport) BOOL WINAPI WTSRegisterSessionNotification(HWND, DWORD);
 // Nachgebautes Spiel -> Spieler -> Dimension -> Biom, mit den Abständen aus 1.26.71.1
-static float g_kaesten[128][8], (&g_koerper)[8] = g_kaesten[0], g_drehung[2];
+static float g_kaesten[128][8], (&g_koerper)[8] = g_kaesten[0], g_drehungen[128][4], (&g_drehung)[4] = g_drehungen[0], g_kopfDreh[128][2];
 static unsigned char g_spieler[0x700], g_biom[0x200], g_weltDing[0x100];
 static void* g_tabSpiel[0x200], *g_tabWelt[0x40], *g_spiel[0x90]{g_tabSpiel}, *g_kamera[2]{nullptr, g_spiel};
 static bool g_inWelt = false; static int g_biomOrt[3];
@@ -39,6 +40,10 @@ extern "C" float* kameraStrahl(void*, float* aus, const float* von, const float*
     if (von[0] < g_wand && bis[0] >= g_wand) { aus[0] = g_wand; *da = 1; } if (von[1] > g_boden && bis[1] <= g_boden) { aus[1] = g_boden; *da = 1; } return aus; }
 static float g_kameraJetzt[4];
 static void kameraFragen() { reinterpret_cast<float*(*)(void*, float*, void*, float)>(tabelleKamera[2])(g_kamera, g_kameraJetzt, reinterpret_cast<void*>(0x5678), .25f); }
+// Klient mit den Maßen der Oberfläche, wie ihn das Fadenkreuz bekommt
+float g_guiMass[2]{};
+unsigned char g_guiAbfrage[]{0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xB9, 0x78, 6, 0, 0, 0x48, 0x85, 0xFF}, g_guiDaten[0x60]{};
+void *g_guiTabelle[0x600 / 8]{}, *g_guiKlient[0x700 / 8]{};
 extern "C" { extern void* volatile tabelleSicht; extern void* volatile tabelleHell; extern void* volatile tabelleKreuz; extern int volatile zaehlKreuz; }  // spielattrappe.asm
 
 // Nachgebaute Items, Effekte und Landschaft, mit den Abständen aus 1.26.71.1
@@ -59,7 +64,7 @@ static const void* sache(const char* name, int anzahl, int schaden = 0, int hoec
     setzeFeld<short>(s.zusatz, 8, static_cast<short>(schaden)); setzeFeld<int>(s.teil, 0x10, hoechstens); return s.stapel;
 }
 // Ablage der Bestandteile: ein Korb, zwei Einträge hintereinander
-static unsigned char g_ablage[0x80], g_knoten[12][32], g_topf[12][0x60], g_effekt[8][0xA8], g_level[0x300], g_daten[0x400]; static size_t g_korb[1]{0}; static unsigned g_seite[2048];
+static unsigned char g_ablage[0x80], g_knoten[14][32], g_topf[14][0x60], g_effekt[8][0xA8], g_level[0x300], g_daten[0x400]; static size_t g_korb[1]{0}; static unsigned g_seite[2048];
 static void *g_seiten[1]{g_seite}, *g_ruestungTeil[2]{&g_handK, &g_ruestungK}, *g_effektTeil[3], *g_inhalt[2][1]{{g_ruestungTeil}, {g_effektTeil}}, *g_inventarHalter[0x20];
 static void effektListe(int zahl) { g_effektTeil[0] = g_effekt; g_effektTeil[1] = g_effekt + zahl; }
 // Wesen: Kasten, Merkmale, Art. Platz 0 = Spieler selbst. Dazu die Werte des Spielers (Hunger, Sättigung)
@@ -71,11 +76,20 @@ static unsigned char g_kennung[128][0xB8]; static void* g_kennungInhalt[1]{g_ken
 static void kennungSetzen(int nr, const std::string& n) { const std::string teil[2]{"minecraft", n.substr(0, 15)}; for (int j = 0; j < 2; ++j) { std::memset(g_kennung[nr] + 8 + 32 * j, 0, 32); std::memcpy(g_kennung[nr] + 8 + 32 * j, teil[j].data(), teil[j].size()); const size_t z[2]{teil[j].size(), 15}; std::memcpy(g_kennung[nr] + 24 + 32 * j, z, 16); } }
 static int g_wellen = 0;
 static int hoehe(int x, int z) { return 64 + static_cast<int>(std::lround(7 * std::sin((x + g_wellen) / 13.) * std::cos(z / 17.) + 3 * std::sin(z / 5.))); }
-struct Block { void* leer[13]; void* art; } g_block[5]; static void *g_art[0x40]{g_tabArt}, *g_luft[0x40];  // g_luft erst, wenn es Wesen gibt
+struct Block { void* leer[13]; void* art; unsigned char mehr[0xB8]; unsigned short bits; } g_block[5]; static_assert(offsetof(Block, art) == 0x68 && offsetof(Block, bits) == 0x128); static void *g_art[0x40]{g_tabArt}, *g_luft[0x40];  // g_luft erst, wenn es Wesen gibt
 struct Fest { float f[4]; unsigned char ton; } g_fest[5]{{}, {{.45f, .7f, .25f, 1}, 1}, {{.25f, .35f, 1, .9f}, 0}, {}, {{0, 0, 0, 0}, 0}};
+// Blütenbeet: zwei Zustände im Baum der Blockart wie im Spiel, die Nummern stehen an fester Stelle
+extern "C" { unsigned long long attrappeRichtung = 0x96, attrappeAnzahl = 0x14; }
+struct Zustand { Zustand* kind[3]; unsigned char leer, ende; unsigned long long nr; int werte, bits, bis, maske; }; static_assert(offsetof(Zustand, ende) == 0x19 && offsetof(Zustand, nr) == 0x20 && offsetof(Zustand, bis) == 0x30);
+static Zustand g_zustandKopf{{&g_zustandKopf, &g_zustandKopf, &g_zustandKopf}, 0, 1, 0, 0, 0, 0, 0}, g_zustandAnzahl{{&g_zustandKopf, &g_zustandKopf, &g_zustandKopf}, 0, 0, 0x14, 8, 3, 2, 7}, g_zustandRichtung{{&g_zustandAnzahl, &g_zustandKopf, &g_zustandKopf}, 0, 0, 0x96, 4, 2, 4, 24};
 static bool g_haus = false;  // Haus um (0, 0): Dach auf 80, Wände, eine Innenwand mit Tür, Boden auf 66
 static bool imHaus(int x, int z) { return g_haus && std::abs(x) <= 14 && std::abs(z) <= 14; }
+static unsigned char g_treffer[0x88];
+static void luftAn();
+static bool istPlatte(const int* o);
+static bool istZiel(const int* o) { return !std::memcmp(o, g_treffer + 0x20, 12) && !*reinterpret_cast<const int*>(g_treffer + 0x18); }
 static const void* holeBlock(void*, const int* o) {
+    if (g_block[0].art == g_luft && (istZiel(o) || istPlatte(o))) return &g_block[1];
     if (imHaus(o[0], o[2])) { const bool wand = std::abs(o[0]) == 14 || std::abs(o[2]) == 14 || (o[2] == 0 && std::abs(o[0]) > 2); return &g_block[o[1] > 80 ? 0 : o[1] == 80 || o[1] <= 66 ? 3 : wand ? 1 : 0]; }
     const int h = hoehe(o[0], o[2]); return &g_block[o[1] >= h && o[1] > 61 ? 0 : h <= 61 ? 2 : h <= 63 ? 3 : 1]; }
 extern "C" const void* attrappeFest(const void* b) { const auto i = static_cast<const Block*>(b) - g_block; return i == 1 || i == 2 ? &g_fest[i] : nullptr; }
@@ -95,7 +109,7 @@ static void weltName(const std::string& n, int oben, int unten) {
     setzeFeld<short>(g_weltDing, 0x38, static_cast<short>(oben)); setzeFeld<short>(g_weltDing, 0x3A, static_cast<short>(unten));
 }
 // Kamera, angesehener Block, Spielerliste
-static unsigned char g_maler[0x500], g_malerSpieler[0x700], g_treffer[0x88]; static float g_dahinter = 0, g_formHoch = 1;
+static unsigned char g_maler[0x500], g_malerSpieler[0x1200]; static float g_dahinter = 0, g_formHoch = 1;
 static void* holeMaler(void*) {
     const float t = g_drehung[1] * .0174533f; const float k[]{(g_koerper[0] + g_koerper[3]) / 2 + std::sin(t) * g_dahinter, g_koerper[1] + 1.62f, (g_koerper[2] + g_koerper[5]) / 2 - std::cos(t) * g_dahinter};
     std::memcpy(g_malerSpieler + 0x660, k, sizeof k); setzeFeld<void*>(g_maler, 0x488, g_malerSpieler); return g_maler;
@@ -103,7 +117,16 @@ static void* holeMaler(void*) {
 static void* holeLevel(void*) { return g_level; }
 static bool g_zielKaputt = false, g_listeKaputt = false;
 static void* holeTreffer(void*) { return g_zielKaputt ? reinterpret_cast<void*>(16) : g_treffer; }
-static const float* holeForm(void*, const void*, void*, const int* o, float* p) { for (int i = 0; i < 6; ++i) p[i] = static_cast<float>(o[i % 3]) + (i == 4 ? g_formHoch : i / 3); return p; }
+static const float* holeForm(void*, const void*, void*, const int* o, float* p) { for (int i = 0; i < 6; ++i) p[i] = static_cast<float>(o[i % 3]) + (i == 4 ? istPlatte(o) ? .5f : g_formHoch : i / 3); return p; }
+static void luftAn() { std::memcpy(g_luft, g_art, sizeof g_art); std::memcpy(reinterpret_cast<char*>(g_luft) + 0xF0, "minecraft:air", 14); setzeFeld<size_t>(g_luft, 0x100, 13); setzeFeld<size_t>(g_luft, 0x108, 15); g_block[0].art = g_luft; }
+static bool g_treppe = false;  // der angesehene Block ist eine Treppe, Stufe nach Norden (-z)
+static bool g_platte = false;  // auf dem angesehenen Block liegt eine halbe Stufe
+static bool istPlatte(const int* o) { const int u[]{o[0], o[1] - 1, o[2]}; return g_platte && istZiel(u); }
+static void holeTeile(void*, const void*, void*, const int* o, const float*, void* liste) {
+    auto*& bis = static_cast<float**>(liste)[1];
+    auto dazu = [&](float y0, float y1, float z0) { const float k[]{0, y0, z0, 1, y1, 1}; for (int i = 0; i < 6; ++i) *bis++ = static_cast<float>(o[i % 3]) + k[i]; };
+    if (g_treppe && istZiel(o)) { dazu(0, .5f, 0); dazu(.5f, 1, .5f); } else dazu(0, 1.5f, 0);  // höher als der Umriss, wie bei Zäunen
+}
 struct Knoten { Knoten* naechster; void* vorher; unsigned char uuid[16]; long long nr; unsigned char davor[0x10]; std::string name; }; static_assert(offsetof(Knoten, name) == 0x38);
 static Knoten g_kopf{&g_kopf}, g_leute[200]; static struct { void* leer; Knoten* kopf; size_t zahl; } g_liste{nullptr, &g_kopf, 0};
 static void* holeListe(void*) { return g_listeKaputt ? reinterpret_cast<void*>(16) : &g_liste; }
@@ -119,11 +142,14 @@ extern "C" void itemText(void*, const void*, void*, std::string* aus, bool) { *a
 extern "C" void itemAnhang(std::string* aus, const std::string* dazu) { *aus += *dazu; }
 extern "C" short itemHoechstens(void* s) { return holeHoechstens(s); }
 // „Trash Slot“: linker Klick nimmt einen Stapel auf oder wirft ihn in das Löschfeld. Felder wie im Kreativ-Inventar, Oberfläche 4-fach, um g_felderLinks verschoben
-static int g_felderLinks = 0; static bool g_haelt = false;
+static int g_felderLinks = 0; static bool g_haelt = false, g_kreativ = false;  // g_kreativ = großes Kreativ-Inventar: nur die Schnellleiste, 22 tiefer
+static int g_weltArt = 0; static void* holeWeltArt(void*) { return reinterpret_cast<void*>(static_cast<intptr_t>(g_weltArt)); }
 static void feldKlick(int x, int y) {
     const double gx = (x - 960) / 4., gy = (y - 540) / 4.;
     if (std::abs(gx - 180) < 10 && std::abs(gy - 68) < 10) { g_haelt = false; return; }
-    for (int i = 0; i < 36; ++i) { const double fx = 3 + 18 * (i % 9) + g_felderLinks, fy = i < 9 ? 69 : 12 + 18 * (i / 9 - 1);
+    if (std::abs(gy + 93) < 9 && std::abs(gx - 110) < 12 && g_kreativ) { g_kreativ = false; g_felderLinks = -75; return; }
+    if (std::abs(gy + 93) < 9 && std::abs(gx + 17.5) < 12 && !g_kreativ && g_felderLinks == -75) { g_kreativ = true; return; }
+    for (int i = 0; i < (g_kreativ ? 9 : 36); ++i) { const double fx = 3 + 18 * (i % 9) + (g_kreativ ? -75 : g_felderLinks), fy = g_kreativ ? 91 : i < 9 ? 69 : 12 + 18 * (i / 9 - 1);
         if (std::abs(gx - fx) < 9 && std::abs(gy - fy) < 9 && !g_haelt && g_inventarK.fach[i]) { g_inventarK.fach[i] = nullptr; g_haelt = true; } }
 }
 static void inventarSoll(int soll) { int da = 0; for (int nr = 0; nr < 36; ++nr) da += g_inventarK.fach[nr] != nullptr; std::printf("%s: Inventar %d (soll %d)\n", da == soll ? "ok" : "FEHLER", da, soll); }
@@ -139,18 +165,34 @@ extern "C" int kisteHinweis(void*, void*, void*, void*) { return 1; }
 struct HandelName { const char* t; size_t n; };
 extern "C" void handelEintrag(int* ablage, const HandelName* n, const bool* ja) { *ablage = std::string_view(n->t, n->n) == "#trade_toggle_enabled" && *ja ? 1 : -1; }
 extern "C" { extern void* volatile tabelleHandel; }
-extern "C" { extern void* volatile tabelleAnsicht; extern void* volatile tabelleFigur; extern void* volatile tabelleKiste; extern void* volatile tabelleHinweis; extern int volatile wertAnsicht; extern int volatile zaehlFigur; }
+extern "C" { extern void* volatile tabelleAnsicht; extern void* volatile tabelleFigur; extern void* volatile tabelleKiste; extern void* volatile tabelleHinweis; extern int volatile wertAnsicht; extern int volatile zaehlFigur; int frageRahmen(); int rufeRahmen(void*, void*); extern void* dingRahmen; }
+// Minecrafts Zeichenstift für den Rahmen: merkt sich nur, was ankommt
+static unsigned char g_stift[0x300], g_stiftKontext[0x40], g_stiftBild[0xC0]; static float g_stiftFarbe[5]; static std::vector<std::array<float, 3>> g_punkte; static int g_stiftSoll = -1; static bool g_stiftFalsch = false; static std::vector<std::array<float, 16>> g_vierecke;
+extern "C" void stiftBeginn(void* s, int art, int zahl) { g_stiftFalsch = g_stiftFalsch || s != g_stift || art != 1 || g_stiftSoll >= 0; g_stiftSoll = zahl; g_punkte.clear(); }
+extern "C" void stiftPunkt(void* s, float x, float y, float z) { g_stiftFalsch = g_stiftFalsch || s != g_stift || g_stiftSoll < 0; g_punkte.push_back({x, y, z}); }
+extern "C" void stiftAus(void* bild, void* s, void* material, void* ohne) {
+    g_stiftFalsch = g_stiftFalsch || bild != g_stiftBild || s != g_stift || material != g_malerSpieler + 0x10F0 || static_cast<unsigned char*>(ohne)[0x18] || reinterpret_cast<unsigned char*>(g_stiftFarbe)[16] != 1 || static_cast<int>(g_punkte.size()) != g_stiftSoll;
+    for (size_t i = 0; i + 8 <= g_punkte.size(); i += 8) { std::array<float, 16> v; for (int k = 0; k < 12; ++k) v[k] = g_punkte[i + k / 3][k % 3]; std::memcpy(&v[12], g_stiftFarbe, 16); g_vierecke.push_back(v); }
+    g_stiftSoll = -1;
+}
+static void* g_drehInhalt[1]; static void* g_kopfInhalt[1];
+static void* gibOptionen(void*) { return &dingRahmen; }
+static int malRahmen() {  // wie Minecraft je Bild einmal. 1 = sein eigener Rahmen
+    static void* tabelle[0x4B0 / 8]; static void* klient = tabelle; tabelle[0x4A8 / 8] = reinterpret_cast<void*>(gibOptionen);
+    setzeFeld<void*>(g_malerSpieler, 0x1168, &klient); setzeFeld<void*>(g_stiftKontext, 0x28, g_stiftBild); setzeFeld<void*>(g_stiftBild, 0xB0, g_stift); setzeFeld<void*>(g_stiftBild, 0x30, g_stiftFarbe);
+    g_vierecke.clear(); return frageRahmen() ? rufeRahmen(g_malerSpieler, g_stiftKontext) : 0;
+}
 static void aufbauen() {
     g_tabSpiel[0x508 / 8] = reinterpret_cast<void*>(holeMaler); g_tabSpiel[0x478 / 8] = reinterpret_cast<void*>(holeLevel); g_tabLevel[0xA78 / 8] = reinterpret_cast<void*>(holeTreffer); g_tabLevel[0x9F8 / 8] = reinterpret_cast<void*>(holeListe);
-    g_tabArt[0x40 / 8] = reinterpret_cast<void*>(holeForm); std::memcpy(reinterpret_cast<char*>(g_art) + 0xF0, "minecraft:stone", 15); setzeFeld<size_t>(g_art, 0x100, 15); setzeFeld<size_t>(g_art, 0x108, 15); setzeFeld<int>(g_treffer, 0x18, 3); g_tabFach[0x28 / 8] = reinterpret_cast<void*>(fachArt);
+    g_tabArt[0x38 / 8] = reinterpret_cast<void*>(holeTeile); g_tabArt[0x40 / 8] = reinterpret_cast<void*>(holeForm); std::memcpy(reinterpret_cast<char*>(g_art) + 0xF0, "minecraft:stone", 15); setzeFeld<size_t>(g_art, 0x100, 15); setzeFeld<size_t>(g_art, 0x108, 15); setzeFeld<int>(g_treffer, 0x18, 3); g_tabFach[0x28 / 8] = reinterpret_cast<void*>(fachArt);
     g_tabSpieler[0x268 / 8] = reinterpret_cast<void*>(holeHand); setzeFeld<void*>(g_spieler, 0, g_tabSpieler); g_tabKiste[7] = reinterpret_cast<void*>(holeFach); g_tabSache[0x118 / 8] = reinterpret_cast<void*>(holeHoechstens);
-    g_tabLevel[0x570 / 8] = reinterpret_cast<void*>(holeDaten); setzeFeld<void*>(g_level, 0, g_tabLevel); setzeFeld<void*>(g_spieler, 0x200, g_level); g_tabTon[1] = reinterpret_cast<void*>(holeTon); g_tabArt[0x408 / 8] = reinterpret_cast<void*>(holeFarbe);
+    g_tabLevel[0x468 / 8] = reinterpret_cast<void*>(holeWeltArt); g_tabLevel[0x570 / 8] = reinterpret_cast<void*>(holeDaten); setzeFeld<void*>(g_level, 0, g_tabLevel); setzeFeld<void*>(g_spieler, 0x200, g_level); g_tabTon[1] = reinterpret_cast<void*>(holeTon); g_tabArt[0x408 / 8] = reinterpret_cast<void*>(holeFarbe);
     setzeFeld<void*>(g_weltDing, 0, g_tabWelt); g_tabWelt[0x148 / 8] = reinterpret_cast<void*>(holeStueck); g_tabWelt[0x10 / 8] = reinterpret_cast<void*>(holeBlock); for (auto& b : g_block) b.art = g_art;
     setzeFeld<void*>(g_spieler, 0x10, g_ablage); setzeFeld<unsigned>(g_spieler, 0x18, 0x40005); g_seite[5] = 0x40000;
     setzeFeld<void*>(g_ablage, 0x48, g_korb); setzeFeld<void*>(g_ablage, 0x50, g_korb + 1); setzeFeld<void*>(g_ablage, 0x68, g_knoten);
-    static const unsigned teilNr[12]{0xB06141A9, 0xE6A1B550, 0xBAC1B3CF, 0xC67426F3, 0x4F6BA419, 0xFD3B0613, 0x88D3EDDF, 0xAF993816, 0x4434E84F, 0x18F957AF, 0x68B75D48, 0xDEB6534F}; for (auto& q : g_wegSeite) q = 0xFFFFFFFF; g_modusInhalt[0] = g_modus;
-    for (int i = 0; i < 12; ++i) { setzeFeld<size_t>(g_knoten[i], 0, i == 11 ? ~size_t{0} : static_cast<size_t>(i + 1)); setzeFeld<unsigned>(g_knoten[i], 8, teilNr[i]); setzeFeld<void*>(g_knoten[i], 0x10, g_topf[i]);
-        setzeFeld<void*>(g_topf[i], 8, g_seiten); setzeFeld<void*>(g_topf[i], 0x10, g_seiten + 1); setzeFeld<void*>(g_topf[i], 0x50, i < 2 ? static_cast<void*>(g_inhalt[i]) : i < 5 ? g_wesenInhalt[i - 2] : i == 5 ? g_wertInhalt : i == 6 ? g_modusInhalt : i == 7 ? g_ortInhalt : i == 9 ? g_einzigInhalt : i == 10 ? g_rechteInhalt : i == 11 ? g_kennungInhalt : nullptr);
+    static const unsigned teilNr[14]{0xB06141A9, 0xE6A1B550, 0xBAC1B3CF, 0xC67426F3, 0x4F6BA419, 0xFD3B0613, 0x88D3EDDF, 0xAF993816, 0x4434E84F, 0x18F957AF, 0x68B75D48, 0xDEB6534F, 0x75DF36B7, 0xBABE7211}; g_drehInhalt[0] = g_drehungen; g_kopfInhalt[0] = g_kopfDreh; for (auto& q : g_wegSeite) q = 0xFFFFFFFF; g_modusInhalt[0] = g_modus;
+    for (int i = 0; i < 14; ++i) { setzeFeld<size_t>(g_knoten[i], 0, i == 13 ? ~size_t{0} : static_cast<size_t>(i + 1)); setzeFeld<unsigned>(g_knoten[i], 8, teilNr[i]); setzeFeld<void*>(g_knoten[i], 0x10, g_topf[i]);
+        setzeFeld<void*>(g_topf[i], 8, g_seiten); setzeFeld<void*>(g_topf[i], 0x10, g_seiten + 1); setzeFeld<void*>(g_topf[i], 0x50, i < 2 ? static_cast<void*>(g_inhalt[i]) : i < 5 ? g_wesenInhalt[i - 2] : i == 5 ? g_wertInhalt : i == 6 ? g_modusInhalt : i == 7 ? g_ortInhalt : i == 9 ? g_einzigInhalt : i == 10 ? g_rechteInhalt : i == 11 ? g_kennungInhalt : i == 12 ? g_drehInhalt : i == 13 ? g_kopfInhalt : nullptr);
         if (i == 7 || i == 5 || i > 8) { setzeFeld<void*>(g_topf[i], 8, g_wesenSeiten); setzeFeld<void*>(g_topf[i], 0x10, g_wesenSeiten + 1); } if (i == 8) { setzeFeld<void*>(g_topf[i], 8, g_wegSeiten); setzeFeld<void*>(g_topf[i], 0x10, g_wegSeiten + 1); }
         if ((i > 1 && i < 5) || i == 10) { setzeFeld<void*>(g_topf[i], 8, g_wesenSeiten); setzeFeld<void*>(g_topf[i], 0x10, g_wesenSeiten + 1); setzeFeld<void*>(g_topf[i], 0x20, g_wesenNr); setzeFeld<void*>(g_topf[i], 0x28, g_wesenNr + 1); } }
     g_wesenNr[0] = 0x40005; g_wesenSeite[5] = 0x40000; g_arten[0] = 0x13F; kennungSetzen(0, "player");
@@ -236,8 +278,24 @@ static DWORD WINAPI direkt(void*) {
     const StartInfo i{sizeof(StartInfo), o, 0}; if (!f || !o[0]) { std::puts("FEHLER: client.dll nicht geladen"); return 1; } return f(&i);
 }
 
+// Im Spiel stehen diese Funktionen nicht in der Sprungliste von Windows (CFG). Wer sie ohne guard(nocf) ruft, stürzt ab: hier genauso
+#pragma comment(lib, "mincore.lib")  // SetProcessValidCallTargets, über GetProcAddress sperrt Windows sie selbst
+extern "C" { void beginnRahmen(); }
+static void wieImSpielGesperrt() {
+    void* alle[]{reinterpret_cast<void*>(stiftPunkt), reinterpret_cast<void*>(stiftAus), reinterpret_cast<void*>(beginnRahmen), reinterpret_cast<void*>(handelEintrag), reinterpret_cast<void*>(itemAnhang), reinterpret_cast<void*>(attrappeSchaden), reinterpret_cast<void*>(attrappeFest), reinterpret_cast<void*>(attrappeTon)};
+    int nr = 0, gut = 0;
+    for (void* f : alle) {
+        MEMORY_BASIC_INFORMATION m{}; VirtualQuery(f, &m, sizeof m);
+        CFG_CALL_TARGET_INFO z{static_cast<ULONG_PTR>(static_cast<char*>(f) - static_cast<char*>(m.BaseAddress)), 0};
+        if (SetProcessValidCallTargets(GetCurrentProcess(), m.BaseAddress, m.RegionSize, 1, &z)) ++gut; else std::printf("CFG: %d nicht gesperrt (%lu, Rest %d)\n", nr, GetLastError(), static_cast<int>(z.Offset & 15));
+        ++nr;
+    }
+    std::printf("CFG: %d von %d gesperrt\n", gut, nr);
+}
 int main(int n, char** arg) {
     if (n < 5) return 2;
+    std::setvbuf(stdout, nullptr, _IONBF, 0);  // auch nach einem Absturz lesbar
+    wieImSpielGesperrt();
     if (GetEnvironmentVariableW(L"PROBE_DIREKT", nullptr, 0)) CloseHandle(CreateThread(nullptr, 0, direkt, nullptr, 0, nullptr));
     const std::string grund = arg[1]; const UINT qb = std::atoi(arg[2]), qh = std::atoi(arg[3]);
     SetErrorMode(SEM_NOGPFAULTERRORBOX);
@@ -266,7 +324,7 @@ int main(int n, char** arg) {
     int x = 0, y = 0; UINT letztes = 0;
     bool kreuz = false;  // Spiel zeichnet in jedem Bild sein Fadenkreuz
     bool hinweis = false;  // Spiel zeigt den Text neben dem Mauszeiger
-    auto bilder = [&](int z) { while (z-- > 0) { if (hinweis) reinterpret_cast<int(*)(void*, void*, void*, void*)>(tabelleHinweis)(g_hinweisDing, nullptr, nullptr, nullptr); if (kreuz) reinterpret_cast<void(*)(void*, void*, void*, void*, void*, void*)>(tabelleKreuz)(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr); letztes = s.bild(); } };
+    auto bilder = [&](int z) { while (z-- > 0) { if (hinweis) reinterpret_cast<int(*)(void*, void*, void*, void*)>(tabelleHinweis)(g_hinweisDing, nullptr, nullptr, nullptr); if (kreuz) reinterpret_cast<void(*)(void*, void*, void*, void*, void*, void*)>(tabelleKreuz)(nullptr, nullptr, g_guiMass[0] > 0 ? g_guiKlient : nullptr, nullptr, nullptr, nullptr); letztes = s.bild(); } };
     auto sende = [&](UINT m, WPARAM a = 0, LPARAM b = 0) { SendMessageW(s.w, m, a, b); };
     std::ifstream skript(arg[4]); std::string z;
     while (std::getline(skript, z)) {
@@ -286,7 +344,12 @@ int main(int n, char** arg) {
         }
         else if (b == "text") { std::string t; i >> t; for (char ch : t) sende(WM_CHAR, ch == '|' ? 13 : ch == '~' ? ' ' : static_cast<unsigned char>(ch), 1); bilder(1); }
         else if (b == "groesse") { i >> s.b >> s.h; s.warten(); SetWindowPos(s.w, nullptr, 0, 0, s.b, s.h, SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOZORDER); muss(s.k->ResizeBuffers(0, s.b, s.h, DXGI_FORMAT_UNKNOWN, 0), "ResizeBuffers"); s.hintergrund(grund, qb, qh); bilder(3); }
-        else if (b == "bild") { std::string t; i >> t; bilder(1); s.speichern(letztes, t); }
+        else if (b == "bild") {  // Linien in der Welt zeichnet Minecraft selbst: hier zeigt je ein Kästchen unten links ihre Farbe
+            std::string t; i >> t; bilder(1); s.speichern(letztes, t); malRahmen();
+            std::fstream datei2(t, std::ios::binary | std::ios::in | std::ios::out); std::string kopf; int br = 0, ho = 0, tief = 0; datei2 >> kopf >> br >> ho >> tief; datei2.get(); const auto ab = static_cast<long long>(datei2.tellg());
+            std::vector<std::array<float, 4>> farben; for (auto& v : g_vierecke) { std::array<float, 4> ton; std::memcpy(ton.data(), &v[12], 16); if (std::find(farben.begin(), farben.end(), ton) == farben.end()) farben.push_back(ton); }
+            for (size_t nte = 0; datei2 && nte < farben.size() && nte < 40; ++nte) for (int zeile = 1; zeile < 9; ++zeile) { std::string p; for (int stelle = 0; stelle < 24; ++stelle) p += static_cast<char>(static_cast<int>(farben[nte][stelle % 3] * 255 + .5f)); datei2.seekp(ab + 3ll * ((ho - 1 - zeile) * br + 4 + static_cast<int>(nte) * 10)); datei2.write(p.data(), 24); }
+        }
         else if (b == "spielbekam") { int soll; i >> soll; std::printf("%s: Spiel bekam %d Eingaben (soll %d)\n", g_spielEreignisse == soll ? "ok" : "FEHLER", g_spielEreignisse, soll); g_spielEreignisse = 0; }
         else if (b == "untensoll") {  // Taste 0|1: hält das Spiel sie für gedrückt? Auf beiden Wegen gleich
             int vk, soll; i >> std::hex >> vk >> soll; bilder(2);
@@ -323,7 +386,7 @@ int main(int n, char** arg) {
             std::string t, name; i >> t; g_inWelt = t != "weg"; static std::string lang;
             setzeFeld<void*>(g_spieler, 0x250, t == "kaputt" ? reinterpret_cast<void*>(16) : g_kaesten[0]); setzeFeld<void*>(g_spieler, 0x258, g_drehung); setzeFeld<void*>(g_spieler, 0x1F0, g_weltDing);
             if (t != "weg" && t != "kaputt") {
-                const float ox = std::stof(t); float oy, oz; i >> oy >> oz >> g_drehung[1] >> name;
+                const float ox = std::stof(t); float oy, oz; i >> oy >> oz >> g_drehung[1] >> name; g_kopfDreh[0][0] = g_drehung[1];
                 const float qu[]{ox - .3f, oy, oz - .3f, ox + .3f, oy + 1.8f, oz + .3f}; std::memcpy(g_koerper, qu, sizeof qu);
                 std::memset(g_biom, 0, sizeof g_biom); setzeFeld<size_t>(g_biom, 0x190 + 8 + 16, name.size()); setzeFeld<size_t>(g_biom, 0x190 + 8 + 24, name.size() > 15 ? 31 : 15);
                 if (name.size() > 15) { lang = name; setzeFeld<const char*>(g_biom, 0x198, lang.c_str()); } else std::memcpy(g_biom + 0x198, name.c_str(), name.size());
@@ -331,9 +394,15 @@ int main(int n, char** arg) {
             for (int mal = 0; mal < 40; ++mal) { float ist[2]; reinterpret_cast<float*(*)(void*, float*)>(tabelleSicht)(g_kamera, ist); bilder(1); }
         }
         else if (b == "felder") i >> g_felderLinks;
+        else if (b == "kreativ") i >> g_kreativ;
+        else if (b == "kreativsoll") { bool soll; i >> soll; std::printf("%s: Kreativ-Ansicht %d (soll %d)\n", soll == g_kreativ ? "ok" : "FEHLER", g_kreativ, soll); }
+        else if (b == "weltart") i >> g_weltArt;
         else if (b == "inventarsoll") { int soll; i >> soll; inventarSoll(soll); }
         else if (b == "textsoll") { int schaden, hoechstens; std::string soll; i >> schaden >> hoechstens >> soll; textSoll(schaden, hoechstens, soll); }
         else if (b == "haus") { int a; i >> a; g_haus = a != 0; }
+        else if (b == "wirkt") {  // wirkt <nummer> ...: genau diese Effekte. Erster Stufe II und 1:59, zweiter ohne Ende, dritter 45 s
+            int zahl = 0; for (int id; zahl < static_cast<int>(std::size(g_effekt)) && i >> id; ++zahl) { setzeFeld<int>(g_effekt[zahl], 0, id); setzeFeld<int>(g_effekt[zahl], 4, zahl == 1 ? -1 : zahl == 2 ? 900 : 2380); setzeFeld<int>(g_effekt[zahl], 0x20, zahl == 0); } effektListe(zahl);
+        }
         else if (b == "dabei") {  // Rüstung, Inventar und Effekte: an, leer, kaputt, "karte kaputt" = karte
             std::string a; i >> a; g_sachenZahl = 0; g_ruestungK = {}; g_handK = {}; g_inventarK = {}; effektListe(0); g_karteKaputt = a == "karte"; setzeFeld<void*>(g_spieler, 0x5F8, a == "kaputt" ? reinterpret_cast<void*>(16) : g_inventarHalter);
             if (a == "an") {
@@ -347,9 +416,9 @@ int main(int n, char** arg) {
             std::memcpy(reinterpret_cast<char*>(g_art) + 0xF0, t.data(), t.size()); setzeFeld<size_t>(g_art, 0x100, t.size());
         }
         else if (b == "zeigt") {  // x y z Seite Hoehe; "zeigt weg", "zeigt kaputt"
-            std::string t; i >> t; g_zielKaputt = t == "kaputt"; setzeFeld<int>(g_treffer, 0x18, 3); if (t != "weg" && t != "kaputt") { int o[3]{std::stoi(t)}, seite; i >> o[1] >> o[2] >> seite >> g_formHoch; std::memcpy(g_treffer + 0x20, o, 12); g_treffer[0x1C] = static_cast<unsigned char>(seite); setzeFeld<int>(g_treffer, 0x18, 0); } }
+            std::string t; i >> t; luftAn(); g_zielKaputt = t == "kaputt"; setzeFeld<int>(g_treffer, 0x18, 3); if (t != "weg" && t != "kaputt") { int o[3]{std::stoi(t)}, seite; i >> o[1] >> o[2] >> seite >> g_formHoch; std::memcpy(g_treffer + 0x20, o, 12); g_treffer[0x1C] = static_cast<unsigned char>(seite); setzeFeld<int>(g_treffer, 0x18, 0); } }
         else if (b == "wesen") {  // "wesen x y z breit hoch art [x y z ...]", unsichtbar = art negativ; "wesen weg", "wesen kaputt"
-            std::memcpy(g_luft, g_art, sizeof g_art); std::memcpy(reinterpret_cast<char*>(g_luft) + 0xF0, "minecraft:air", 14); setzeFeld<size_t>(g_luft, 0x100, 13); setzeFeld<size_t>(g_luft, 0x108, 15); g_block[0].art = g_luft;
+            luftAn();
             std::string t; g_wesenZahl = 1; setzeFeld<void*>(g_topf[2], 0x50, g_wesenInhalt[0]);
             while (i >> t && t != "weg") { if (t == "kaputt") { setzeFeld<void*>(g_topf[2], 0x50, reinterpret_cast<void*>(16)); break; }
                 const float wx = std::stof(t); float wy, wz, br, ho; int art; i >> wy >> wz >> br >> ho >> art; const int nr = g_wesenZahl++; const float qu[]{wx - br / 2, wy, wz - br / 2, wx + br / 2, wy + ho, wz + br / 2};
@@ -372,6 +441,20 @@ int main(int n, char** arg) {
         else if (b == "spielsoll") { int vk, soll; i >> std::hex >> vk >> std::dec >> soll; std::printf("%s: Taste %X beim Spiel %d (soll %d)\n", g_unten[vk] == (soll != 0) ? "ok" : "FEHLER", vk, g_unten[vk] ? 1 : 0, soll); }
         else if (b == "spieler") { std::string t; g_kopf.naechster = &g_kopf; g_liste.zahl = 0; Knoten* vor = &g_kopf; while (i >> t) { g_listeKaputt = t == "kaputt"; auto& q = g_leute[g_liste.zahl++]; q.name = t; q.nr = 999 + static_cast<long long>(g_liste.zahl); vor->naechster = &q; q.naechster = &g_kopf; vor = &q; } }
         else if (b == "ansicht") { int a; i >> a >> g_dahinter; wertAnsicht = a; bilder(2); }
+        else if (b == "platte") { int an; i >> an; g_platte = an; }
+        else if (b == "schaut") { int nr; i >> nr >> g_drehungen[nr][1] >> g_drehungen[nr][0]; g_kopfDreh[nr][0] = g_drehungen[nr][1]; }  // Wesen (ab 1), Drehung, Neigung
+        else if (b == "bluete") {  // Name (oder aus), Zahl der Blüten 1 bis 4, Richtung 0 bis 3
+            static std::string t; int zahl, dreh; i >> t >> zahl >> dreh; t = "minecraft:" + t; char* wo = reinterpret_cast<char*>(g_art) + 0xF0; std::memset(wo, 0, 16);
+            if (t.size() < 16) std::memcpy(wo, t.data(), t.size()); else setzeFeld<const char*>(g_art, 0xF0, t.c_str());
+            setzeFeld<size_t>(g_art, 0x100, t.size()); setzeFeld<size_t>(g_art, 0x108, t.size() < 16 ? 15 : 31);
+            g_zustandKopf.kind[1] = &g_zustandRichtung; setzeFeld<void*>(g_art, 0x1D8, &g_zustandKopf); for (auto& q : g_block) q.bits = static_cast<unsigned short>((zahl - 1) | dreh << 3);
+        }
+        else if (b == "treppe") { int an; i >> an; g_treppe = an; }
+        else if (b == "rahmensoll") { int soll; i >> soll; bilder(2); const int ist = malRahmen(); std::printf("%s: Minecrafts Rahmen %d (soll %d)\n", ist == soll && !g_stiftFalsch ? "ok" : "FEHLER", ist, soll); }
+        else if (b == "striche") {  // was in der Welt gezeichnet wird: je Linie 4 Ecken (relativ zur Kamera) und die Farbe
+            std::string datei; i >> datei; bilder(2); malRahmen(); std::ofstream aus(datei); for (auto& v : g_vierecke) { for (float zahl : v) aus << zahl << ' '; aus << '\n'; }
+            std::printf("%s: %d Linien\n", g_stiftFalsch ? "FEHLER" : "ok", static_cast<int>(g_vierecke.size()));
+        }
         else if (b == "ansichtsoll") { int soll; i >> soll; const int ist = reinterpret_cast<int (*)(void*)>(tabelleAnsicht)(nullptr); std::printf("%s: Ansicht %d (soll %d)\n", ist == soll ? "ok" : "FEHLER", ist, soll); }
         else if (b == "handelsoll") {  // 1 = gesperrter Trade anklickbar, 0 = Minecrafts eigene Antwort, 2 = Ablage nicht lesbar, Minecraft darf trotzdem weiterlaufen
             int soll, ablage = 0; i >> soll; const std::string name = "#trade_toggle_enabled";
@@ -409,6 +492,8 @@ int main(int n, char** arg) {
             const bool unser = t.find("ohneWerbung=true") != std::string::npos, ganz = zahl > 0 && zahl == m.nFileSizeLow && t.ends_with("</html>") && t.find("@OHNE") == std::string::npos;
             std::printf("%s: Play-Bildschirm ist %s, %lu Zeichen%s\n", ganz && unser == (soll == "unser") ? "ok" : "FEHLER", unser ? "unser" : "original", zahl, ganz ? "" : " UNVOLLSTAENDIG"); }
         else if (b == "kreuz") { std::string t; i >> t; kreuz = t == "an"; bilder(2); }
+        else if (b == "guimass") {  // Breite, Höhe von Minecrafts Oberfläche in GUI-Punkten
+            i >> g_guiMass[0] >> g_guiMass[1]; std::memcpy(g_guiDaten + 0x50, g_guiMass, 8); g_guiTabelle[0x5F0 / 8] = g_guiAbfrage; g_guiKlient[0] = g_guiTabelle; g_guiKlient[0x678 / 8] = g_guiDaten; bilder(2); }
         else if (b == "kreuzsoll") { std::string t; i >> t; bilder(2); zaehlKreuz = 0; bilder(5); const bool original = zaehlKreuz == 5; std::printf("%s: Fadenkreuz vom %s (soll %s)\n", original == (t == "original") && (original || !zaehlKreuz) ? "ok" : "FEHLER", original ? "Spiel" : "Client", t.c_str()); }
         else if (b == "xmaus") { int nr; i >> nr; sende(WM_XBUTTONDOWN, MAKEWPARAM(0, nr)); bilder(1); sende(WM_XBUTTONUP, MAKEWPARAM(0, nr)); bilder(1); }
         else if (b == "hart") TerminateProcess(GetCurrentProcess(), 1);

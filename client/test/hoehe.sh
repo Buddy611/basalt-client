@@ -27,8 +27,8 @@ soll einstellungen.json '"versatz": 14'; nicht log.txt abgeschaltet
 neu '' "$E"; lauf "warte 4500\nspielt 1\n${O/\[Minimap\]/}\nlaufe 8000\nbild testdaten/h5.ppm"; png h1 h2 h3 h4 h5
 echo "== Nether: nur mit eigener Höhe eine Karte"; neu '' "$E"; lauf "warte 4500\nspielt 1\n${O/320 -64/128 0}\nlaufe 5000\nbild testdaten/h6.ppm"; png h6
 echo "== Waypoint an Koordinaten, dann Name; Unsinn und Esc lassen nichts zurück"; neu '' "$E"
-M="taste A1\nlaufe 400\nlinks 1250 256\ntext waypoints\nlaufe 300\nrechts 700 380\nlaufe 400\nmaus 1000 600\nrad -9\nlaufe 300"
-lauf "warte 4500\nspielt 1\n$O\nlaufe 800\nspielt 0\n$M\nlinks 1024 666\ntext 100,64,-200\ntaste 0D\ntext Dorf\ntaste 0D\nlaufe 300\nbild testdaten/h7.ppm\nlinks 1024 666\ntext quatsch\ntaste 0D\nlaufe 200\nlinks 1024 666\ntaste 1B\nlaufe 200\nlinks 1000 767\ntext 7,-9\ntaste 0D\nlinks 950 744\nlaufe 300\nbild testdaten/h9.ppm"; png h7 h9
+W="969 347"; Z="890 446"  # Fenster der Waypoints: „Add at Coordinates“, Ort in der ersten Zeile
+lauf "warte 4500\nspielt 1\n$O\nlaufe 800\ntaste 4A\nspielt 0\nlaufe 700\nlinks $W\ntext 100,64,-200\ntaste 0D\ntext Dorf\ntaste 0D\nlaufe 700\nbild testdaten/h7.ppm\nlinks $W\ntext quatsch\ntaste 0D\nlaufe 200\nlinks $W\ntaste 1B\nlaufe 200\nlinks $Z\ntext 7,-9\ntaste 0D\nlinks 870 424\nlaufe 300\nbild testdaten/h9.ppm"; png h7 h9
 punkt() { python - "$D/waypoints.json" "$1" <<'P' || F=1
 import json,sys
 z=[[q[k] for k in ("name","x","y","z","dimension")] for q in json.load(open(sys.argv[1],encoding="utf-8"))["welten"]["Meine[Minimap]"]]

@@ -1,5 +1,6 @@
 #include "spiel.h"
 #include <windows.h>
+#include <intrin.h>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -11,6 +12,7 @@
 #include "signaturen.h"
 #include "suche.h"
 #include "welt.h"
+#include "weltrahmen.h"
 
 namespace spiel {
 namespace {
@@ -65,7 +67,10 @@ using KreuzFn = void(__fastcall*)(void*, void*, void*, void*, void*, void*);
 KreuzFn g_kreuz;
 using AnsichtFn = int(__fastcall*)(void*);
 using FigurFn = void(__fastcall*)(void*, void*);  // zweite Angabe: Verweis auf das Spiel. Minecraft braucht sie erst eine Funktion tiefer
-AnsichtFn g_ansicht;
+AnsichtFn g_ansicht, g_rahmen;
+std::atomic<ULONGLONG> g_rahmenAn{0};
+std::atomic<bool> g_rahmenGewollt{true};
+const void* g_rahmenStelle = nullptr;
 FigurFn g_figur;
 constexpr ULONGLONG kNachlauf = 450;  // nach Freelook dreht erst die Kamera zurück, dann darf die Figur ihr wieder folgen
 std::atomic<ULONGLONG> g_frei{0};
@@ -149,11 +154,39 @@ float __fastcall meineHelligkeit(void* selbst) {
     ++g_fragenHell;
     return neu > 0 && echt >= 0 && echt <= 1 ? std::max(neu, echt) : echt;  // unerwarteter Wert: nichts ändern
 }
+struct Mass { float b, h; };
+std::atomic<Mass> g_mass{};         // Minecrafts Oberfläche in GUI-Punkten, 0 = unbekannt
+std::atomic<bool> g_kreuzAus{false};
+int g_massPlatz = 0, g_massFeld = 0, g_massWeg = 0;
+const void* g_massTabelle = nullptr;
+bool massLesen(const void* klient, Mass& m) {  // nur lesen
+    __try {
+        const auto* tabelle = lesen<const Byte* const*>(klient, 0);
+        if (tabelle != g_massTabelle) {
+            const Byte* f = lesen<const Byte*>(tabelle, g_massPlatz);
+            static constexpr Byte kAnfang[]{0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xB9};  // wie kKreuzAbfrage
+            if (std::memcmp(f, kAnfang, sizeof kAnfang)) return false;
+            g_massWeg = zahl(f + signaturen::kKreuzAbfrageFeld);
+            g_massTabelle = tabelle;
+        }
+        m = lesen<Mass>(lesen<const void*>(klient, g_massWeg), g_massFeld);
+        return m.b > 100 && m.h > 100 && m.b < 20000 && m.h < 20000;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
 void __fastcall meinKreuz(void* selbst, void* bild, void* klient, void* feld, void* e, void* f) {
     const ULONGLONG jetzt = GetTickCount64();
     ++g_fragenKreuz;
     g_kreuzZeit = jetzt;
-    if (jetzt - g_kreuzWeg >= 500) g_kreuz(selbst, bild, klient, feld, e, f);
+    if (Mass m; g_massPlatz) g_mass = klient && massLesen(klient, m) ? m : Mass{};
+    if (!(g_kreuzAus = jetzt - g_kreuzWeg < 500)) g_kreuz(selbst, bild, klient, feld, e, f);
+}
+// Unser Rahmen läuft über Minecrafts eigenen. Ist der in den Einstellungen aus, sagen wir an dieser einen Stelle trotzdem ja
+__declspec(noinline) int __fastcall meinRahmen(void* selbst) {
+    const void* zurueck = _ReturnAddress();
+    const int echt = g_rahmen(selbst);
+    if (zurueck != g_rahmenStelle) return echt;
+    g_rahmenGewollt = echt == 1;
+    return GetTickCount64() - g_rahmenAn < 500 ? 1 : echt;
 }
 int __fastcall meineAnsicht(void* selbst) {
     const int echt = g_ansicht(selbst);
@@ -339,6 +372,10 @@ Funde suchen(const unsigned char* basis) {
     f.kameraOrt = kameraFinden(basis, f.sichtfeld);
     f.realm = finde(basis, signaturen::kRealm, 2, nullptr);
     welt::realmStelle(f.realm.plaetze);
+    f.rahmen = finde(basis, signaturen::kRahmenWert, 4, nullptr);
+    if (const auto t = imCode(basis, signaturen::kRahmenFrage, 2); t.size() == 1) f.rahmenStelle = t[0] + signaturen::kRahmenZurueck;
+    else if (f.rahmen.fehler.empty()) f.rahmen.fehler = "looks different in this Minecraft version";
+    weltrahmen::suchen(basis, f.rahmen);
     f.wege = wegeFinden(basis, f.sichtfeld.plaetze.empty() ? nullptr : static_cast<const Byte*>(*f.sichtfeld.plaetze[0]));
     welt::suchen(basis, f.wege.biom != nullptr);
     shulker::suchen(basis);
@@ -373,7 +410,23 @@ void ansichtEinhaengen() {
     if (g_funde.ansicht.fehler.empty()) einhaengen(g_funde.ansicht, reinterpret_cast<void*>(meineAnsicht), reinterpret_cast<void**>(&g_ansicht));
 }
 void helligkeitEinhaengen() { einhaengen(g_funde.helligkeit, reinterpret_cast<void*>(meineHelligkeit), reinterpret_cast<void**>(&g_helligkeit)); }
-void kreuzEinhaengen() { einhaengen(g_funde.kreuz, reinterpret_cast<void*>(meinKreuz), reinterpret_cast<void**>(&g_kreuz)); }
+void kreuzEinhaengen() {
+    if (!g_kreuz) {
+        const Byte* f = static_cast<const Byte*>(*g_funde.kreuz.plaetze[0]);
+        const auto a = treffer({f, f + 0x900}, muster(signaturen::kKreuzMass)), o = treffer({f, f + 0x900}, muster(signaturen::kKreuzOrt));
+        if (a.size() == 1 && o.size() == 1) { g_massFeld = o[0][signaturen::kKreuzOrtFeld]; g_massPlatz = zahl(a[0] + signaturen::kKreuzMassPlatz); }
+    }
+    einhaengen(g_funde.kreuz, reinterpret_cast<void*>(meinKreuz), reinterpret_cast<void**>(&g_kreuz));
+}
+bool rahmenDa(std::string& grund) { return (grund = g_funde.rahmen.fehler).empty() && weltrahmen::da(grund); }
+void rahmenEinhaengen() {
+    ansichtEinhaengen();
+    weltrahmen::einhaengen();
+    g_rahmenStelle = g_funde.rahmenStelle;
+    einhaengen(g_funde.rahmen, reinterpret_cast<void*>(meinRahmen), reinterpret_cast<void**>(&g_rahmen));
+}
+void rahmenAn() { g_rahmenAn = GetTickCount64(); }
+bool rahmenGewollt() { return g_rahmenGewollt; }
 void freelookEinhaengen() {
     einhaengen(g_funde.ansicht, reinterpret_cast<void*>(meineAnsicht), reinterpret_cast<void**>(&g_ansicht));
     einhaengen(g_funde.figur, reinterpret_cast<void*>(meineFigur), reinterpret_cast<void**>(&g_figur));
@@ -419,14 +472,17 @@ void freelook(bool an) { if (an) g_frei = GetTickCount64(); }
 int ansicht() { return g_ansichtEcht; }
 bool freelookLaeuft() { return GetTickCount64() - g_frei < kNachlauf; }
 void kreuzWeg(bool weg) { g_kreuzWeg = weg ? GetTickCount64() : 0; }
+bool kreuzAusgelassen() { return g_kreuzAus; }
+bool guiMass(float& b, float& h) { const Mass m = g_mass; b = m.b; h = m.h; return m.b > 0; }
 bool kreuzGefragt() { return GetTickCount64() - g_kreuzZeit < 250; }
 void zoom(float f) { g_zeit = GetTickCount64(); g_zoom = f; }
 void helligkeit(float w) { g_hell = w; }
 std::string diagnose() {
-    char b[360];
-    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Kamera %u-mal, Handel %u-mal, Ort %u-mal gelesen%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_fragenKamera.load(), g_fragenHandel.load(), g_orte.load(),
+    char b[400];
+    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Kamera %u-mal, Handel %u-mal, Ort %u-mal gelesen, Rahmen %u-mal gezeichnet%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_fragenKamera.load(), g_fragenHandel.load(), g_orte.load(), weltrahmen::gezeichnet(),
                   g_ortKaputt ? " (abgebrochen)" : "", biomDa() ? "" : ", Biom nicht gefunden");
-    return b;
+    const Mass m = g_mass;
+    return std::string(b) + (m.b > 0 ? ", Oberfläche " + std::to_string(m.b) + " x " + std::to_string(m.h) : ", Oberfläche unbekannt");
 }
 
 }  // namespace spiel

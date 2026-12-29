@@ -442,7 +442,7 @@ std::string spielerName() {
 Aussehen aussehen() {
     json::Wert w;
     const json::Wert* a = dateien::jsonLesen(datenOrdner() + L"\\einstellungen.json", w) ? w.finde("aussehen") : nullptr;
-    return a ? Aussehen{a->text("thema", "basalt"), static_cast<unsigned>(a->zahl("farbe", 0xA6A3A0)) & 0xFFFFFF} : Aussehen{"basalt", 0xA6A3A0};
+    return a ? Aussehen{a->text("thema", "basalt"), static_cast<unsigned>(a->zahl("farbe", 0xA6A3A0)) & 0xFFFFFF, a->wahr("bewegung", true)} : Aussehen{};
 }
 void thema(const std::string& id, unsigned farbe) {
     mussZuSein();  // sonst überschreibt die Mod es wieder

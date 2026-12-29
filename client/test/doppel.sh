@@ -10,7 +10,7 @@ from PIL import Image
 Image.open('testdaten/$2.ppm').save('testdaten/$2.png')"; }
 zahl() { local n; n=$(grep -o '"name"' "$D/waypoints.json" 2>/dev/null | wc -l); if [ "$n" = "$1" ]; then echo "   ok: $1 Waypoints, $2"; else echo "   FEHLER: $n statt $1, $2"; F=1; fi; }
 echo "== Doppelklick auf der Weltkarte"
-lauf "links 700 500\nlaufe 900\nlinks 700 500\nlaufe 900\nlinks 700 500\nlinks 1100 700" dk0; zahl 0 "einzelne Klicks"
+lauf "links 700 500\nlaufe 900\nlinks 700 500\nlaufe 900\nlinks 700 500\nlinks 1100 700\nlaufe 900\nrechts 900 600" dk0; zahl 0 "einzelne Klicks, auch rechts"
 lauf "links 700 500\nlinks 700 500" dk1; zahl 1 "Doppelklick"
 [ $F = 0 ] && echo "DOPPELKLICK BESTANDEN" || { echo "DOPPELKLICK FEHLERHAFT"; tail -5 "$D/log.txt"; }
 exit $F

@@ -107,9 +107,9 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("freecam", "Freecam", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::freecamDa(g) && (g = welt::fehler(welt::Sicht)).empty(); }, spiel::freecamEinhaengen);
     teil("f3", "F3 Screen", false, lesbar(welt::Sicht), spiel::ortEinhaengen);
     teil("playerlist", "Player List", false, lesbar(welt::Liste), spiel::sichtfeldEinhaengen);
-    teil("outline", "Block Outline", false, lesbar(welt::Ziel), spiel::ansichtEinhaengen);
+    teil("outline", "Block Outline", false, [lesbar](std::string& g) { return lesbar(welt::Ziel)(g) && spiel::rahmenDa(g); }, spiel::rahmenEinhaengen);
     teil("chunks", "Chunk Borders", false, lesbar(welt::Sicht), spiel::ansichtEinhaengen);
-    teil("hitboxes", "Hitboxes", false, lesbar(welt::Wesen), spiel::ansichtEinhaengen);
+    teil("hitboxes", "Hitboxes", false, [lesbar](std::string& g) { return lesbar(welt::Wesen)(g) && spiel::rahmenDa(g); }, spiel::rahmenEinhaengen);
     teil("health", "Health Indicator", false, lesbar(welt::Leben), spiel::ansichtEinhaengen);
     teil("infobox", "Info Box", false, [lesbar](std::string& g) { return lesbar(welt::Leben)(g) && lesbar(welt::Ziel)(g); }, spiel::ansichtEinhaengen);
     teil("ownname", "Own Name", false, [lesbar](std::string& g) { return lesbar(welt::Wesen)(g) && lesbar(welt::Rolle)(g); }, spiel::ansichtEinhaengen);
@@ -124,7 +124,7 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("trades", "Locked Trades", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::handelDa(g) && (g = welt::fehler(welt::Sicht)).empty(); }, spiel::handelEinhaengen);
     teil("durability", "Item Durability", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && itemtext::da(g); }, itemtext::einhaengen);
     teil("shulker", "Shulker Preview", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && shulker::da(g); }, shulker::einhaengen);
-    teil("crosshair", "Crosshair", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::kreuzDa(g); }, spiel::kreuzEinhaengen);
+    teil("crosshair", "Crosshair", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::kreuzDa(g); }, [lesbar] { spiel::kreuzEinhaengen(); if (std::string g; lesbar(welt::Wesen)(g)) spiel::ansichtEinhaengen(); });  // Wesen nur für die Trefferfarbe
     teil("fullbright", "Fullbright", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::helligkeitDa(g); }, spiel::helligkeitEinhaengen);
     teil("update", "Update Check", false, [](std::string&) { return true; }, [] { update::pruefen([](const std::string& grund) { g_teile->defekt("update", grund); }); });
     g_teile->alleStarten(einst, i->nurKern != 0);

@@ -2,6 +2,7 @@
 // Nur lesen, auf dem Faden des Spiels (im Haken der Kamera). Jede Gruppe fällt für sich aus, ohne die anderen mitzunehmen.
 #pragma once
 #include <cstdint>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -21,12 +22,15 @@ struct Blick { float x = 0, y = 0, z = 0, drehung = 0, neigung = 0, sichtfeld = 
     int realm = -1; };                            // 1 = Realm, 0 = nein, -1 = nicht erkennbar                   // Grenzen der Dimension
 // Block, auf den man zeigt: Ort, Seite (0 unten, 1 oben, 2 Norden, 3 Süden, 4 Westen, 5 Osten), Umriss in der Welt (kleinste, größte Ecke)
 struct Zielblock { int ort[3]{}, seite = 0; float umriss[6]{}; std::string name;
-    bool frei[6]{};                               // Seiten ohne verdeckenden Nachbarn: -x, +x, unten, oben, -z, +z
+    std::vector<std::array<float, 6>> teile;      // woraus der Block besteht, z. B. bei Treppen zwei, sonst nur der Umriss
 };
 
 // Ein Wesen in der Nähe, das man gerade auch sieht (nicht hinter Blöcken, nicht unsichtbar)
-struct Kasten { float ecken[6]{}; bool trifft = false, eigen = false, lebt = false, mensch = false; float weit = 0, leben = -1, hoechstens = 0;
+enum class Sorte : unsigned char { Item, Geschoss, Erfahrung, Rest };  // was kein Mob und kein Spieler ist
+struct Kasten { Sorte sorte = Sorte::Rest; float ecken[6]{}; bool trifft = false, eigen = false, lebt = false, mensch = false; float weit = 0, leben = -1, hoechstens = 0;
     unsigned id = 0; std::string art; long long nr = 0;  // art = Kennung wie „zombie“, nr = eindeutige Nummer. Beides nur beim getroffenen Wesen
+    bool verdeckt = false;                        // steht hinter Blöcken, kommt nur auf ausdrückliche Nachfrage
+    bool mitBlick = false; float gier = 0, neigung = 0;  // wohin das Wesen schaut, in Grad
     bool nameFrei = true; };                      // nur beim Spieler selbst: steht kein Block vor dem Namen über dem Kopf?
   // lebt = Mob oder Spieler, leben < 0 = unbekannt
 struct Mitspieler { std::string name; int rolle = -1; bool selbst = false; long long nr = 0; };  // rolle: 0 Visitor, 1 Member, 2 Operator, 3 Custom, -1 = noch nie in der Nähe gewesen
@@ -47,7 +51,7 @@ bool blick(Blick& aus);
 bool ziel(Zielblock& aus);                        // false = man zeigt auf keinen Block
 bool spieler(std::vector<Mitspieler>& aus);       // alle Spieler der Welt
 void kaestenWerte(int weite, bool alle, bool eigene);  // alle = auch Gegenstände, Pfeile, Boote. eigene = auch der Spieler selbst
-bool kaesten(std::vector<Kasten>& aus);
+bool kaesten(std::vector<Kasten>& aus, bool auchVerdeckte = false);
 void erwarte(Gruppe g);                           // wirft, wenn das Lesen dieser Gruppe fehlgeschlagen ist
 bool nahrung(Nahrung& aus);
 constexpr int kKarte = 256;                       // Kantenlänge des Bildes, ein Punkt je Block

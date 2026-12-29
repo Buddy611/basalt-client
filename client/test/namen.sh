@@ -49,7 +49,7 @@ echo "== Hitboxes ohne Gegenstände, Health an: Einstellungen gelten je Modul"; 
 lauf "warte 4500\nspielt 1\n$W\n$O\nwesen 6.5 90 -9.5 0.6 1.95 256\nleben 1 6 20\nlaufe 500\nbild testdaten/i8.ppm"; farbe i8 FFFFFF nein "zu weit für Hitboxes"; farbe i8 EF4444 nein "Mobs bei Health aus"
 echo "== Player List: Farben je Rolle, auch nach dem Weggehen"; neu playerlist
 lauf "warte 4500\nspielt 1\n$N\n$O\n$Z\n$L\nrunter 09\nlaufe 600\nbild testdaten/i9.ppm\nwesen weg\nlaufe 600\nbild testdaten/i10.ppm"; png i9 i10
-for b in i9 i10; do farbe $b FFD84A ja "Operator gelb"; farbe $b 00B9E8 ja "Custom blau"; farbe $b A6A3A0 ja "Visitor grau"; done; nicht log.txt abgeschaltet
+for b in i9 i10; do farbe $b EF4444 ja "Operator rot"; farbe $b 4F8EFF ja "Custom blau"; farbe $b A6A3A0 ja "Visitor grau"; done; nicht log.txt abgeschaltet
 echo "== Fehler: nur das eigene Teil fällt aus"
 neu health,hitboxes; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nleben kaputt\nlaufe 3000\nbild testdaten/i11.ppm"; farbe i11 FFFFFF ja "Hitboxes laufen weiter"; soll log.txt "Teil health abgeschaltet"; nicht log.txt "Teil hitboxes abgeschaltet"
 neu ownname,playerlist; lauf "warte 4500\nspielt 1\n$N\n$O\n$L\nansicht 1 4\nansichtsoll 1\nrolle kaputt\nrunter 09\nlaufe 3000\nbild testdaten/i12.ppm"; png i12; soll log.txt "Teil ownname abgeschaltet"; nicht log.txt "Teil playerlist abgeschaltet"

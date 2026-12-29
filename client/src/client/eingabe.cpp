@@ -63,8 +63,8 @@ std::atomic<bool> g_schwebt{false};
 std::atomic<bool> g_unten[256];
 std::bitset<256> g_beimSpiel;  // Tasten, deren Drücken das Spiel bekommen hat. Nur im Faden des Spielfensters
 std::atomic<int> g_kombi{0};
-std::atomic<bool> g_kombiWeg[2];  // G, B: solange gedrückt, gehört die Taste uns
-int kombiNr(int vk) { return vk == 'G' ? 0 : vk == 'B' ? 1 : -1; }
+std::atomic<bool> g_kombiWeg[3];  // G, B, Q: solange gedrückt, gehört die Taste uns
+int kombiNr(int vk) { return vk == 'G' ? 0 : vk == 'B' ? 1 : vk == 'Q' ? 2 : -1; }
 // Mouse Tweaks: Umschalt + linke Taste halten und ziehen = auf jedem Feld neu klicken, immer am echten Zeiger.
 // Minecraft fragt die Taste auch direkt beim Gerät ab (GameInput). Dort bleibt sie gedrückt, deshalb zeigen wir dem Spiel auf beiden Wegen kurz „losgelassen“
 constexpr WPARAM kUnser = 0x8000;   // Kennzeichen unserer Fenster-Meldungen, Windows benutzt dieses Bit nicht
@@ -164,6 +164,7 @@ LRESULT CALLBACK fensterProc(HWND w, UINT m, WPARAM a, LPARAM b) {
             case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: g_normaleMaus = true; ort(); klick(0); g_stand.links = true; g_klickImSpiel = !zu && !steuert(); g_zug = g_klickImSpiel && g_schritt > 0 && g_umsch; if (g_zug) ++g_zuege; g_zugOben = false; g_zugX = g_stand.x; g_zugY = g_stand.y; g_zugZeit = GetTickCount64(); if (zu) melde(hier(Art::Links)); schlucken = true; break;
             case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: g_normaleMaus = true; ort(); klick(1); if (zu) melde(hier(Art::Rechts)); schlucken = true; break;
             case WM_LBUTTONUP: g_stand.links = g_zug = false; if (zu) melde(hier(Art::LinksHoch)); else if (g_klickImSpiel) melde(hier(Art::SpielKlick)); g_klickImSpiel = false; break;  // Loslassen darf das Spiel immer wissen
+            case WM_RBUTTONUP: if (!zu && !steuert()) { auto e = hier(Art::SpielKlick); e.wert = 1; melde(e); } break;  // 1 = rechts
             case WM_MBUTTONDOWN: case WM_XBUTTONDOWN: g_kandidat = false; taste(mausTaste(m, a), true, false); schlucken = true; break;
             case WM_MBUTTONUP: case WM_XBUTTONUP: taste(mausTaste(m, a), false, false); break;
             case WM_MOUSEWHEEL: radWeg = !zu && g_radUns && steuert(); if (zu || radWeg) { auto e = hier(Art::Rad); e.wert = GET_WHEEL_DELTA_WPARAM(a); melde(e); } schlucken = true; break;

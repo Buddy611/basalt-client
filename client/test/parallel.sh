@@ -1,8 +1,8 @@
 #!/bin/bash
 # Client-Tests nebeneinander, jeder in einer eigenen Kopie (sie teilen sich sonst testdaten/skript.txt).
 # Aufruf: bash test/parallel.sh raus namen module ... oder „alle“ (Gesamttest)   Ausgaben und Bilder liegen in $TEMP/basalt-tests/<name>
-Q="$(cd "$(dirname "$0")/.." && pwd)"; Z="$TEMP/basalt-tests"; mkdir -p "$Z"; ZUGLEICH=4
-[ "$1" = alle ] && set -- ablauf neun klar module stufe3 trash hoehe freecam profile namen umschalten niedrig meldungen raus rechner ort koordinaten update packliste doppel infobox
+Q="$(cd "$(dirname "$0")/.." && pwd)"; Z="$TEMP/basalt-tests"; mkdir -p "$Z"; ZUGLEICH=${ZUGLEICH:-4}
+[ "$1" = alle ] && set -- ablauf neun klar module stufe3 trash hoehe freecam profile namen umschalten niedrig meldungen raus rechner ort koordinaten update packliste doppel infobox farbrad rahmen beine tasten effekte bewegung zurueck kreuz
 eins() {
   local z="$Z/$1"; mkdir -p "$z/client/build/testdaten" "$z/pack" "$z/teilen"
   cp -r "$Q/build/spiel" "$Q/build/tests.exe" "$z/client/build/"; cp -r "$Q/test" "$z/client/"; cp "$Q/../teilen/version.txt" "$z/teilen/"

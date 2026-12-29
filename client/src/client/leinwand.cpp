@@ -60,6 +60,15 @@ void Leinwand::grossbild(Rechteck r, Rechteck teil, Farbe leer) {
     const float uv[4]{teil.x / 1024, teil.y / 640, (teil.x + teil.b) / 1024, (teil.y + teil.h) / 640};
     dazu(r, uv, leer, {}, 0, 0, 7, 0);
 }
+void Leinwand::farbrad(Rechteck r, float hell, Farbe rand, float breite) { const float uv[4]{}; dazu(r, uv, design::kWeiss, rand, 0, breite, 8, hell); }
+void Leinwand::durchsichtig(Rechteck r, Farbe f) {
+    const float uv[4]{}; dazu(r, uv, f, {}, 0, 0, 9, 0);
+    const float (&o)[4] = stuecke.back().ort;
+    const float x = std::floor(o[0]), y = std::floor(o[1]), re = std::ceil(o[0] + o[2]), un = std::ceil(o[1] + o[3]);
+    if (darunter.b <= 0) { darunter = {x, y, re - x, un - y}; return; }
+    const float nx = std::min(x, darunter.x), ny = std::min(y, darunter.y);
+    darunter = {nx, ny, std::max(re, darunter.x + darunter.b) - nx, std::max(un, darunter.y + darunter.h) - ny};
+}
 void Leinwand::linie(float x0, float y0, float x1, float y1, float dick, Farbe f, bool kappe) {
     const float uv[4]{}, b = std::hypot(x1 - x0, y1 - y0) + (kappe ? dick : 1 / faktor) + 2 / faktor, h = dick + 2 / faktor;
     dazu({(x0 + x1 - b) / 2, (y0 + y1 - h) / 2, b, h}, uv, f, {}, 0, 0, 5, std::atan2(y1 - y0, x1 - x0));
@@ -90,6 +99,13 @@ void Leinwand::text(const std::string& s, float x, float y, bool titel, float ma
 
 void mitte(Leinwand& l, const std::string& s, Rechteck r, bool titel, float mal, Farbe f, bool schatten) {
     l.text(s, std::round(r.x + (r.b - l.breite(s, titel, mal)) / 2), std::round(r.y + r.h / 2 + 3.5f * mal), titel, mal, f, schatten);
+}
+std::string einzeile(const Leinwand& l, const std::string& s, float breit, float stufe) {
+    if (l.breite(s, false, stufe) <= breit) return s;
+    std::string t = s;
+    while (!t.empty() && l.breite(t + "…", false, stufe) > breit) { while (t.size() > 1 && (static_cast<unsigned char>(t.back()) & 0xC0) == 0x80) t.pop_back(); t.pop_back(); }
+    while (!t.empty() && t.back() == ' ') t.pop_back();
+    return t + "…";
 }
 std::vector<std::string> umbruch(const Leinwand& l, const std::string& s, float breit, size_t zeilen) {
     std::vector<std::string> z{""};

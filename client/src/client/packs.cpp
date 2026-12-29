@@ -165,6 +165,7 @@ bool handelVorschau(bool ja) {  // eigene Datei statt Variable: so steht bei „
     return (dateien::lesen(p, s) && s == soll) || dateien::schreiben(p, soll);
 }
 bool ohneKoordinaten(bool ja) { return variablen({{"$basalt_ohne_koordinaten", ja ? "true" : "false"}}); }
+bool ohneEffekte(bool ja) { return variablen({{"$basalt_ohne_effekte", ja ? "true" : "false"}}); }
 bool meldungenNeben(int prozent) {
     return variablen({{"$basalt_meldung_groesse", "[ \"" + std::to_string(100 - std::abs(prozent)) + "%\", \"100%\" ]"},
                       {"$basalt_meldung_ort", prozent > 0 ? "\"top_left\"" : prozent < 0 ? "\"top_right\"" : "\"top_middle\""}});

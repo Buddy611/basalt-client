@@ -40,7 +40,7 @@ echo "== Profile, Farbthema, Neustart"; neu > /dev/null; L="$D/Users/1/games/com
 cp -r ../../pack/build/basalt_client/. "$M/"; echo '[{"pack_id":"b0dd71c1-7a3e-4c52-9d1f-5e2a8c6f4b10","version":[1,0,0]},{"pack_id":"fremd","version":[2,3,4]}]' > "$L/global_resource_packs.json"
 opt() { printf "mp_username:Ich\r\ngfx_gamma:$1\r\nkeyboard_type_0_key.chat:$2\r\nlast_xuid:5\r\naudio_main:0.5\r\n" > "$L/options.txt"; }
 bild() { ./spiel/probebild.exe testdaten/gross.rgba 1920 1080 testdaten/skript.txt > testdaten/aus.txt 2>/dev/null; grep -E "FEHLER|ok:" testdaten/aus.txt; grep -q FEHLER testdaten/aus.txt && F=1; }
-opt 1 84; printf 'warte 4500\ntaste A1\nwarte 400\nlinks 504 440\nwarte 300\nlinks 800 380\nwarte 300\nlinks 900 415\nwarte 300\nlinks 504 616\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 900\n' > testdaten/skript.txt; bild
+opt 1 84; printf 'warte 4500\ntaste A1\nwarte 400\nlinks 504 440\nwarte 300\nlinks 800 380\nwarte 300\nlinks 900 461\nwarte 300\nlinks 504 616\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 300\nlinks 800 370\nwarte 300\ntaste 0D\nwarte 900\n' > testdaten/skript.txt; bild
 grep -q midnight "$D"/Users/Shared/games/com.mojang/development_resource_packs/*/farben/aktiv.txt && echo "   ok: Farben im Pack" || { echo "   FEHLER: Farben nicht im Pack"; F=1; }; soll $J fremd; soll einstellungen.json '"thema": "midnight"'; soll profile.json '"gfx_gamma": "1"'; grep -qE "xuid|username" "$D/profile.json" && { echo "   FEHLER: Konto im Profil"; F=1; }
 rm "$D/einstellungen.json"; opt 0.3 66; printf 'warte 4500\ntaste A1\nwarte 400\nlinks 504 616\nwarte 300\nlinks 1130 453\nwarte 400\nbild testdaten/profil.ppm\nlinks 732 845\nwarte 200\nschliesst 0\nlinks 732 845\nwarte 1800\nschliesst 1\n' > testdaten/skript.txt; bild
 soll einstellungen.json '"thema": "midnight"'; soll Users/1/games/com.mojang/minecraftpe/options.txt "gfx_gamma:0.3"; sleep 4
@@ -48,7 +48,7 @@ soll Users/1/games/com.mojang/minecraftpe/options.txt "gfx_gamma:1"; soll Users/
 soll log.txt "2 Minecraft-Einstellungen eingetragen"; soll log.txt "würde jetzt öffnen minecraft:"; [ -f "$D/neustart.json" ] && { echo "   FEHLER: Auftrag liegt noch da"; F=1; }; rm -rf "${D:?}/Users"
 # Fadenkreuz: Original weicht nur, solange unseres zu sehen ist. Im Editor malen (4 Punkte oben links) und die Mitte löschen
 echo "== Fadenkreuz, Uhr"; neu > /dev/null; echo '{"teile":{"clock":{"an":true},"crosshair":{"an":true}}}' > "$D/einstellungen.json"
-printf 'warte 4500\nkreuz an\nkreuzsoll original\nspielt 1\nwarte 100\nkreuzsoll unser\nspielt 0\nwarte 100\nkreuzsoll original\ntaste A1\nwarte 400\nrad -5\nwarte 200\nrechts 1200 700\nwarte 300\nzieh 602 479 662 479\nlinks 742 619\nwarte 900\n' > testdaten/skript.txt
+printf 'warte 4500\nkreuz an\nkreuzsoll original\nspielt 1\nwarte 100\nkreuzsoll unser\nspielt 0\nwarte 100\nkreuzsoll original\ntaste A1\nwarte 400\nrad -5\nwarte 200\nrechts 1200 700\nwarte 300\nzieh 602 609 662 609\nlinks 742 749\nwarte 900\n' > testdaten/skript.txt
 bild; soll einstellungen.json '"form": "000f0000'; soll einstellungen.json '0f78'; soll log.txt "Teil clock: an"
 neu '"crosshair":"betrieb"' > /dev/null; sed -i 's/"teile":{}/"teile":{"crosshair":{"an":true}}/' "$D/einstellungen.json"
 lauf 4500 'kreuz an\nspielt 1\nwarte 300\nkreuzsoll original\nspielt 0'; soll log.txt "Teil crosshair abgeschaltet"
@@ -89,6 +89,8 @@ neu; lauf 34000; soll log.txt "Client läuft stabil"; soll zustand.json '"stabil
 [ -n "$NUR" ] || bash ../test/namen.sh || F=1
 [ -n "$NUR" ] || bash ../test/infobox.sh || F=1
 [ -n "$NUR" ] || bash ../test/doppel.sh || F=1
+[ -n "$NUR" ] || bash ../test/farbrad.sh || F=1
+[ -n "$NUR" ] || bash ../test/rahmen.sh || F=1
 [ -n "$NUR" ] || bash ../test/raus.sh || F=1
 [ -n "$NUR" ] || bash ../test/rechner.sh || F=1
 [ -n "$NUR" ] || bash ../test/ort.sh || F=1

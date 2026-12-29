@@ -37,7 +37,7 @@ echo "== Hitboxes: andere Dimension, entfernt, die eigene nur von hinten"; neu h
 lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nlaufe 500\nfremd\nlaufe 300\nbild testdaten/q1.ppm\nentfernt\nlaufe 300\nbild testdaten/q2.ppm\nansicht 1 4\nansichtsoll 1\nlaufe 500\nbild testdaten/q3.ppm"; png q1 q2 q3
 farbe q1 FFFFFF nein "andere Dimension ohne Kasten"; farbe q2 FFFFFF nein "entfernte Wesen ohne Kasten"; farbe q3 FFFFFF ja "eigener Kasten von hinten"; nicht log.txt abgeschaltet
 neu '' '{"teile":{"fps":{"an":false},"cps":{"an":false},"keystrokes":{"an":false},"coordinates":{"an":false},"hitboxes":{"an":true,"eigene":false}}}'; lauf "warte 4500\nspielt 1\n$W\n$O\nansicht 1 4\nansichtsoll 1\nlaufe 500\nbild testdaten/q4.ppm"; farbe q4 FFFFFF nein "eigener Kasten ausgeschaltet"
-neu hitboxes; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nansicht 2 -4\nansichtsoll 2\nlaufe 500\nbild testdaten/q5.ppm"; farbe q5 FFFFFF nein "Ansicht von vorn, ohne Freelook: nichts Falsches"
+neu hitboxes; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nansicht 2 -4\nansichtsoll 2\nlaufe 500\nbild testdaten/q5.ppm"; farbe q5 FFFFFF ja "auch in der Ansicht von vorn"
 echo "== Hitboxes auf fremdem Server"; neu hitboxes; lauf "warte 4500\nspielt 1\nweltname Fremd_[nobasalt] 320 -64\n$O\n$Z\nlaufe 800\nbild testdaten/n7.ppm"; farbe n7 FFFFFF nein "gesperrt"; soll log.txt "Hitboxes gesperrt"
 echo "== Server Safe"; neu hitboxes '{"serverSicher":true}'; lauf "warte 4500\nspielt 1\n$W\n$O\n$Z\nlaufe 500\nbild testdaten/n8.ppm"; farbe n8 FFFFFF nein "gesperrt"
 echo "== F3 + G, F3 + B: schaltet, Minecraft bekommt die Tasten nicht"; neu f3,freecam
@@ -48,7 +48,7 @@ import json,sys
 t=json.load(open(sys.argv[1]))["teile"]; ok=t["chunks"]["an"] and t["hitboxes"]["an"]; print("   %s: beide gespeichert an"%("ok" if ok else "FEHLER")); raise SystemExit(not ok)
 P
 echo "== Food"; neu food '{"teile":{"food":{"an":true,"zahlen":true}}}'
-lauf "warte 4500\nspielt 1\n$O\ndabei an\nhunger 13 5\nhand cooked_beef\nlaufe 600\nbild testdaten/f1.ppm\nhand diamond\nlaufe 400\nbild testdaten/f2.ppm\nhunger 20 20\nlaufe 400\nbild testdaten/f3.ppm\nspielart 1\nlaufe 400\nbild testdaten/f4.ppm"; farbe f4 FFD21F nein "im Kreativmodus nichts"; farbe f1 55FF55 ja "Vorschau in Grün"; farbe f2 55FF55 nein "ohne Essen keine Vorschau"; nicht log.txt abgeschaltet
+lauf "warte 4500\nspielt 1\n$O\ndabei an\nhunger 13 5\nhand cooked_beef\nlaufe 600\nbild testdaten/f1.ppm\nhand diamond\nlaufe 400\nbild testdaten/f2.ppm\nhunger 20 20\nlaufe 400\nbild testdaten/f3.ppm\nspielart 1\nlaufe 400\nbild testdaten/f4.ppm\nspielart 5\nweltart 1\nlaufe 400\nbild testdaten/f5.ppm\nweltart 0\nlaufe 400\nbild testdaten/f6.ppm"; farbe f4 FFD21F nein "im Kreativmodus nichts"; farbe f5 FFD21F nein "Standard der Welt = Kreativ: nichts"; farbe f6 FFD21F ja "Standard der Welt = Überleben: da"; farbe f1 55FF55 ja "Vorschau in Grün"; farbe f2 55FF55 nein "ohne Essen keine Vorschau"; nicht log.txt abgeschaltet
 echo "== VSync"; zeitmass() { python - testdaten/aus.txt "$1" <<'P' || F=1
 import re,sys
 z=[float(x) for x in re.findall(r"Bildzeit ([\d.]+)",open(sys.argv[1],errors="replace").read())]; print("   Bildzeiten mit vsync 0, 3:",z); raise SystemExit(len(z)!=2)
@@ -59,12 +59,12 @@ neu vsync; lauf "warte 4500\nvsync 0\nbildzeit\nvsync 3\nbildzeit"; zeitmass
 echo "== Ausfälle: nur das eine Teil"; neu chunks,hitboxes,food
 lauf "warte 4500\nspielt 1\n$W\n$O\nwesen kaputt\nlaufe 2500"; soll log.txt "Teil hitboxes abgeschaltet"; nicht log.txt "Teil \(chunks\|food\) abgeschaltet"
 echo "== World Map: M öffnet, ziehen, zoomen, Waypoint, nach Neustart noch da"; neu worldmap,waypoints
-lauf "warte 4500\nspielt 1\nweltname Karte 320 -64\n$O\nlaufe 4000\ntaste 4D\nlaufe 1500\nbild testdaten/w1.ppm\nmaus 900 500\nrad 2\nlaufe 600\nbild testdaten/w2.ppm\nrechts 1000 450\nlaufe 400\nzieh 900 500 700 400\nlaufe 600\nbild testdaten/w3.ppm\ntaste 4D\nwarte 500\nbild testdaten/w4.ppm\nlaufe 16500"
+lauf "warte 4500\nspielt 1\nweltname Karte 320 -64\n$O\nlaufe 4000\ntaste 4D\nlaufe 1500\nbild testdaten/w1.ppm\nmaus 900 500\nrad 2\nlaufe 600\nbild testdaten/w2.ppm\nlinks 1000 450\nlinks 1000 450\nlaufe 400\nzieh 900 500 700 400\nlaufe 600\nbild testdaten/w3.ppm\ntaste 4D\nwarte 500\nbild testdaten/w4.ppm\nlaufe 16500"
 nicht log.txt abgeschaltet; soll waypoints.json "Waypoint 1"; ls "$D"/karten/*/0/*.karte > /dev/null && echo "   ok: gespeichert" || { echo "   FEHLER: nichts gespeichert"; F=1; }
 lauf "warte 4500\nspielt 1\nweltname Karte 320 -64\nort 900 90 900 0 plains\nlaufe 1500\ntaste 4D\nlaufe 500\nzieh 300 300 1500 900\nlaufe 100\nzieh 300 300 1500 900\nlaufe 1500\nbild testdaten/w5.ppm"
 echo "== World Map defekt: schließt, Spiel läuft"; neu worldmap '{"entwickler":{"kaputt":{"worldmap":"betrieb"}}}'; lauf "warte 4500\nspielt 1\nweltname Karte 320 -64\n$O\nlaufe 500\ntaste 4D\nwarte 500\nspielt 1\nrunter 57\nspielsoll 57 1"; soll log.txt "Teil worldmap abgeschaltet"
 echo "== Notes: schreiben, umbrechen, anheften"; neu notes
-lauf "warte 4500\nspielt 1\n$O\nlaufe 300\ntaste 4E\nwarte 500\nlinks 630 430\nwarte 200\ntext Diamonds~at~-120~11~340|Bring~more~torches,~food~and~a~bed~for~the~night~because~it~is~a~long~way~home\nwarte 200\nbild testdaten/z1.ppm\ntaste 1B\nlinks 1340 472\nwarte 300\nbild testdaten/z2.ppm\ntaste 1B\ntaste 1B\nspielt 1\nlaufe 500\nbild testdaten/z3.ppm"; soll notes.json "Diamonds at -120 11 340.nBring more torches"
+lauf "warte 4500\nspielt 1\n$O\nlaufe 300\ntaste 4E\nwarte 500\nlinks 630 347\nwarte 200\ntext Diamonds~at~-120~11~340|Bring~more~torches,~food~and~a~bed~for~the~night~because~it~is~a~long~way~home\nwarte 200\nbild testdaten/z1.ppm\ntaste 1B\nlinks 1285 409\nwarte 300\nbild testdaten/z2.ppm\ntaste 1B\nspielt 1\nlaufe 500\nbild testdaten/z3.ppm"; soll notes.json "Diamonds at -120 11 340.nBring more torches"; soll notes.json '"fest": true'
 echo "== Armor Trims"; neu ''
 lauf "warte 4500\ntaste A1\nwarte 400\nlinks 1250 256\ntext trims\nwarte 300\nlinks 700 380\nwarte 2500\nbild testdaten/t1.ppm\nzieh 650 600 750 620\nwarte 600\nbild testdaten/t2.ppm"; nicht log.txt abgeschaltet
 echo "== Mouse Tweaks: Umschalt + ziehen klickt je Feld, ohne Umschalt und beim Spielen nicht"; neu mousetweaks
@@ -76,8 +76,8 @@ echo "== Locked Trades: nur in erlaubten Welten"; neu trades
 lauf "warte 4500\nhandelsoll 0\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 1\nspielt 0\nlaufe 500\nhandelsoll 1\nweltname Fremder_Server 320 -64\nlaufe 800\nhandelsoll 0\nweltname Meine_[Trades] 320 -64\nlaufe 800\nhandelsoll 1\nwarte 100\nhandelsoll 2\nhandelsoll 0\nlaufe 500\nhandelsoll 0"; soll log.txt "Locked Trades gesperrt"; soll log.txt "Locked Trades erlaubt"; soll log.txt "trades.*abgeschaltet"
 neu ''; lauf "warte 4500\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 0"
 neu trades '{"serverSicher":true}'; lauf "warte 4500\nspielt 1\nweltname Meine_[Trades] 320 -64\n$O\nlaufe 500\nhandelsoll 0"
-echo "== Auswahllisten, Food lässt sich im HUD-Editor nicht verschieben"; neu armor,food
-lauf "warte 4500\ntaste A1\nwarte 400\nlinks 1250 256\ntext armor\nwarte 300\nrechts 700 380\nwarte 400\nlinks 1280 645\nwarte 300\nbild testdaten/l1.ppm\nlinks 1280 715\nwarte 300\ntaste 1B\nlinks 830 256\nwarte 600\nbild testdaten/l2.ppm\nzieh 1100 935 900 700\nwarte 400\nbild testdaten/l3.ppm"; nicht einstellungen.json '"balken"'
+echo "== Auswahllisten, Food steht nicht im HUD-Editor"; neu armor,food
+lauf "warte 4500\ntaste A1\nwarte 400\nlinks 1250 256\ntext armor\nwarte 300\nrechts 700 380\nwarte 400\nlinks 1280 645\nwarte 300\nbild testdaten/l1.ppm\nlinks 1280 715\nwarte 300\ntaste 1B\nlinks 830 256\nwarte 600\nbild testdaten/l2.ppm\nzieh 1100 935 900 700\nwarte 400\nbild testdaten/l3.ppm"; nicht einstellungen.json '"balken"'; farbe l2 FFD21F nein "Food nicht im HUD-Editor"
 echo "== Einstellungen"; neu chunks,hitboxes,food,vsync
 lauf "warte 4500\ntaste A1\nwarte 500\nbild testdaten/e1.ppm\nmaus 1000 600\nrad -30\nwarte 300\nbild testdaten/e2.ppm"; png n1 n2 n3 n4 n5 n6 f1 f2 f3 f4 w1 w2 w3 w4 w5 z1 z2 z3 t1 t2 l1 l2 l3 e1 e2
 [ $F = 0 ] && echo "NEUN BESTANDEN" || { echo "NEUN FEHLERHAFT"; tail -20 "$D/log.txt"; }

@@ -20,6 +20,13 @@ constexpr const char* kKreuz =
     "48 8B 08 48 8B 91 ?? ?? ?? ?? 48 89 C1 48 89 D0 FF 15 ?? ?? ?? ?? 84 C0 75 ?? 48 8B 06 48 8B 80 ?? ?? ?? ?? 48 89 F1 FF 15 ?? ?? ?? ?? 84 C0 74";
 constexpr const char* kKreuzLaden = "0F 10 05";  // erste Stelle dahinter lädt den Namen des Bildes, zur Kontrolle
 constexpr const char* kKreuzBild = "textures/ui/cross_hair";
+// Weiter hinten in derselben Funktion: Minecraft fragt nach den Maßen seiner Oberfläche und setzt das Bild (16 x 16) auf abgerundet(Maß / 2 - 8)
+constexpr const char* kKreuzMass = "48 8B 06 48 8B 80 ?? ?? ?? ?? 48 8D 95 ?? ?? ?? ?? 48 89 F1 FF 15 ?? ?? ?? ?? 48 8B 06 48 8B 80";
+constexpr int kKreuzMassPlatz = 6;  // Stelle der Abfrage in der Tabelle des Spiels
+constexpr const char* kKreuzOrt = "F2 0F 10 50 ?? 0F 59 D1 0F 5C D0 F3 0F 5B C2";
+constexpr int kKreuzOrtFeld = 4;    // hier stehen Breite und Höhe (zwei Kommazahlen)
+constexpr const char* kKreuzAbfrage = "56 57 53 48 83 EC 20 48 8B B9 ?? ?? ?? ?? 48 85 FF";  // Anfang der Abfrage. Sie wird nicht gerufen, nur gelesen
+constexpr int kKreuzAbfrageFeld = 10;
 
 // --- Koordinaten: alle Stellen in 1.26.71.1 gefunden. Zahlen dahinter = Stelle im Muster, an der der gesuchte Wert steht ---
 // Anfang von Kamera::sichtfeld(): Zeiger auf das Spiel (Client)
@@ -114,6 +121,33 @@ constexpr int kKameraFeld = 11;
 // Umriss eines Blocks (Funktion der Blockart) und Name der Blockart
 constexpr const char* kForm = "49 8B 48 ?? 48 8B 01 48 8B 40 ?? 48 8D 95 ?? ?? ?? ?? 48 89 54 24 20 4C 89 C2 4D 89 C8 4D 89 E1 FF 15";
 constexpr int kFormArt = 3, kFormPlatz = 10;
+// Alle Teile eines Blocks (Treppe, Zaun ...): reicht nur an die Funktion weiter, die sie in eine Liste schreibt, daher der Platz
+constexpr const char* kTeile = "48 83 EC 38 0F 28 44 24 60 48 8B 01 48 8B 40 ?? 0F 11 44 24 20 FF 15 ?? ?? ?? ?? B0 01 48 83 C4 38 C3";
+constexpr int kTeilePlatz = 15;
+// Zeichner der Blütenbeete (Pink Petals, Wildflowers, Leaf Litter): liest Richtung und Anzahl aus den Bits des Blocks. Die Beschreibung der Bits liegt in der Blockart
+constexpr const char* kBeetRichtung = "4D 8B 40 ?? 48 8B 35 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 0F B7 90 ?? ?? ?? ?? 49 8B 80 ?? ?? ?? ?? 4C 8B 50 08 45 0F B6 5A 19 48 89 C7";
+constexpr const char* kBeetAnzahl = "41 0F B6 F9 F3 0F 2A F7 4C 8B 0D ?? ?? ?? ?? 48 89 C1 45 84 DB 75";
+constexpr int kBeetRichtungNr = 7, kBeetBits = 21, kBeetListe = 28, kBeetAnzahlNr = 11;
+// Einstellung „Outline Selection“ (Option 0x13): 1 = Rahmen. Führt zu den Funktionstabellen der Einstellungen. kRahmenFrage: Minecraft fragt sie vor seinem Rahmen
+constexpr const char* kRahmenWert = "41 B8 13 00 00 00 FF 15 ?? ?? ?? ?? 48 8B 44 24 30 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 89 C1 48 8B 40 08 48 8B 80 38 02 00 00 48 85 C0 75 ?? B8 02 00 00 00 80 79 10 01";
+constexpr const char* kRahmenFrage = "48 8B 08 48 8B 91 ?? ?? ?? ?? 48 89 C1 48 89 D0 FF 15 ?? ?? ?? ?? 40 84 FF 0F 84 ?? ?? ?? ?? 83 F8 01 40 0F 94 C7";
+constexpr int kRahmenZurueck = 22, kRahmenFragePlatz = 6;  // hierhin kehrt die Abfrage zurück, Platz in der Tabelle
+// Block Outline (weltrahmen.cpp). „Hat dieser Block einen Rahmen?“ fragt zuerst eine Einstellung, rdi = Maler der Welt
+constexpr const char* kWeltFrage = "48 8B 89 ?? ?? ?? ?? 48 8B 01 48 8B 80 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 48 8B 08 48 8B 91 ?? ?? ?? ?? 48 89 C1 48 89 D0 FF 15 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 4C 8D B7 ?? ?? ?? ?? 48 8D 4C 24 ?? 4C 89 F2 E8";
+constexpr int kWeltFragePlatz = 29, kWeltFrageZurueck = 45;
+// Ihr Aufrufer ruft danach die Funktion, die den Rahmen zeichnet, rdi = Zeichenkontext
+constexpr const char* kWeltKontext = "4C 89 74 24 20 48 89 D9 48 89 FA 4D 89 F8 49 89 F1 E8";
+constexpr int kWeltKontextSprung = 18;
+// Darin: Bild im Kontext, Stift und Farbe im Bild, Ort der Kamera im Maler, ein Punkt, Material und Ausgabe
+constexpr const char* kWeltBild = "48 8B 7A ?? 48 8B 05";
+constexpr int kWeltBildFeld = 3;
+constexpr const char* kWeltKamera = "48 8B 9F ?? ?? ?? ?? 4C 8D A3 ?? ?? ?? ?? F2 0F 10 86 ?? ?? ?? ?? 0F 57 05";
+constexpr int kWeltStift = 3, kWeltVersatz = 10, kWeltKameraFeld = 18;
+constexpr const char* kWeltPunkt = "F3 0F 10 8D ?? ?? ?? ?? 48 89 D9 E8";
+constexpr int kWeltPunktSprung = 12;
+constexpr const char* kWeltAus = "48 8B 47 ?? 0F 10 05 ?? ?? ?? ?? 0F 11 00 C6 40 10 01 C6 85 ?? ?? ?? ?? 00 48 81 C6 ?? ?? ?? ?? 4C 8D 8D ?? ?? ?? ?? 48 89 F9 48 89 DA 49 89 F0 E8";
+constexpr int kWeltFarbe = 3, kWeltMaterial = 28, kWeltAusSprung = 49;
+constexpr const char* kWeltBeginn = "56 57 55 53 48 83 EC 38 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 80 B9 ?? ?? ?? ?? 00 0F 85 ?? ?? ?? ?? 48 89 CE 80 B9 ?? ?? ?? ?? 00 0F 85 ?? ?? ?? ?? 44 89 CF 44 89 C3 0F B6 AC 24 80 00 00 00";
 constexpr const char* kBlockName = "48 8B 43 ?? 48 8D B0 ?? ?? ?? ?? 0F B6 88 ?? ?? ?? ?? 85 C9 4C 8D 8D";
 constexpr int kBlockNameFeld = 7;
 // Spieler -> Level -> Liste aller Spieler. Kommt mehrmals vor, alle Treffer müssen dasselbe ergeben
@@ -160,6 +194,9 @@ constexpr const char* kWesenArt = "41 83 E0 7F 42 81 3C 80 3F 01 00 00";
 constexpr const char* kWerte = "4D 89 C1 49 C1 E1 05 4F 8D 04 41 4C 03 41 18";
 constexpr const char* kWertJetzt = "C7 43 78 00 00 A0 41 66 0F 6F 05 ?? ?? ?? ?? F3 0F 7F 43 68 F3 0F 10 4B ?? 48 89 D9";
 constexpr int kWertFeld = 24;
+// Spielart des Spielers: 5 heißt „Standard der Welt“, dann fragt Minecraft das Level
+constexpr const char* kWeltArt = "83 F8 05 75 1C 48 8B 89 ?? ?? 00 00 48 8B 01 48 8B 80 ?? ?? 00 00 48 8B 15";
+constexpr int kWeltArtLevel = 8, kWeltArtPlatz = 18;
 // Rolle eines Spielers (Visitor, Member, Operator, Custom): zweites Byte seiner Rechte. Die Zahl im Muster ist deren Größe
 constexpr const char* kRolle = "81 E2 FF FF 03 00 83 E2 7F 48 69 CA ?? ?? ?? ?? 0F B6 44 08 01 48 83 C4 28 C3";
 constexpr int kRolleGroesse = 12;

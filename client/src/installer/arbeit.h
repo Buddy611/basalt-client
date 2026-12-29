@@ -41,8 +41,8 @@ std::wstring optionen();                       // options.txt des zuletzt benutz
 std::wstring skinPack();                       // Ordner unseres Skin-Packs
 void mussZuSein();                             // wirft, solange Minecraft läuft
 std::string spielerName();                     // Name im Spiel, vor der ersten Welt der Xbox-Name. Nur zum Anzeigen auf diesem PC. Leer = nicht angemeldet
-struct Aussehen { std::string thema; unsigned farbe; };
-Aussehen aussehen();                           // Farbthema der Mod
+struct Aussehen { std::string thema = "basalt"; unsigned farbe = 0xA6A3A0; bool bewegung = true; };
+Aussehen aussehen();                           // Farbthema und Animationen der Mod
 void thema(const std::string& id, unsigned farbe);
 struct ProfilInhalt { json::Wert client; bool ui = false, minecraft = false; };  // client = Einstellungen der Mod, minecraft = Minecrafts Einstellungen gehören dazu
 struct Profile { std::string an; std::vector<std::string> namen; std::vector<ProfilInhalt> inhalt; };  // an = aktives Profil, leer = keins. inhalt[0] = wie es gerade eingestellt ist, dann je Profil einer

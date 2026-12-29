@@ -29,11 +29,11 @@ void Zeichner::einrichten(IDXGISwapChain3* kette, ID3D12CommandQueue* schlange) 
     DXGI_SWAP_CHAIN_DESC1 d; pruefe(kette->GetDesc1(&d), "Swap chain");
     format_ = d.Format;
 
-    D3D12_DESCRIPTOR_RANGE bereich[3]{};
-    for (UINT i = 0; i < 3; ++i) bereich[i] = {D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, i, 0, 0};
-    D3D12_ROOT_PARAMETER p[4]{};
+    D3D12_DESCRIPTOR_RANGE bereich[4]{};
+    for (UINT i = 0; i < 4; ++i) bereich[i] = {D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, i, 0, 0};
+    D3D12_ROOT_PARAMETER p[5]{};
     p[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS; p[0].Constants = {0, 0, 4};
-    for (int i = 0; i < 3; ++i) { p[i + 1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[i + 1].DescriptorTable = {1, &bereich[i]}; p[i + 1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL; }
+    for (int i = 0; i < 4; ++i) { p[i + 1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; p[i + 1].DescriptorTable = {1, &bereich[i]}; p[i + 1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL; }
     D3D12_STATIC_SAMPLER_DESC s[2]{};
     for (UINT i = 0; i < 2; ++i) {
         s[i].Filter = i ? D3D12_FILTER_MIN_MAG_MIP_LINEAR : D3D12_FILTER_MIN_MAG_MIP_POINT;
@@ -41,7 +41,7 @@ void Zeichner::einrichten(IDXGISwapChain3* kette, ID3D12CommandQueue* schlange) 
         s[i].MaxLOD = D3D12_FLOAT32_MAX; s[i].ShaderRegister = i; s[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
         s[i].ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
     }
-    D3D12_ROOT_SIGNATURE_DESC w{4, p, 2, s, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
+    D3D12_ROOT_SIGNATURE_DESC w{5, p, 2, s, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
     using Fn = HRESULT(WINAPI*)(const D3D12_ROOT_SIGNATURE_DESC*, D3D_ROOT_SIGNATURE_VERSION, ID3DBlob**, ID3DBlob**);
     auto f = reinterpret_cast<Fn>(GetProcAddress(GetModuleHandleW(L"d3d12.dll"), "D3D12SerializeRootSignature"));
     if (!f) throw std::runtime_error("d3d12.dll incomplete");
@@ -68,7 +68,7 @@ void Zeichner::einrichten(IDXGISwapChain3* kette, ID3D12CommandQueue* schlange) 
     g.VS = {g_vsVoll, sizeof g_vsVoll}; g.PS = {g_psUnscharf, sizeof g_psUnscharf}; g.InputLayout = {}; m.BlendEnable = FALSE;
     pruefe(geraet_->CreateGraphicsPipelineState(&g, IID_PPV_ARGS(&psoUnscharf_)), "Blur");
 
-    D3D12_DESCRIPTOR_HEAP_DESC h{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 5, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0};
+    D3D12_DESCRIPTOR_HEAP_DESC h{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 6, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0};
     pruefe(geraet_->CreateDescriptorHeap(&h, IID_PPV_ARGS(&srv_)), "Memory");
     h = {D3D12_DESCRIPTOR_HEAP_TYPE_RTV, kBilder + 2, D3D12_DESCRIPTOR_HEAP_FLAG_NONE, 0};
     pruefe(geraet_->CreateDescriptorHeap(&h, IID_PPV_ARGS(&rtv_)), "Memory");
@@ -93,6 +93,10 @@ void Zeichner::einrichten(IDXGISwapChain3* kette, ID3D12CommandQueue* schlange) 
     pruefe(geraet_->CreateCommittedResource(&hk, D3D12_HEAP_FLAG_NONE, &kd, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&karte_)), "Map");
     auto platz = srv_->GetCPUDescriptorHandleForHeapStart(); platz.ptr += static_cast<SIZE_T>(srvSchritt_) * 4;
     geraet_->CreateShaderResourceView(karte_.Get(), nullptr, platz);
+    kd.Width = kd.Height = kDarunter; kd.Format = format_;
+    pruefe(geraet_->CreateCommittedResource(&hk, D3D12_HEAP_FLAG_NONE, &kd, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&darunter_)), "Crosshair");
+    platz.ptr += srvSchritt_;
+    geraet_->CreateShaderResourceView(darunter_.Get(), nullptr, platz);
     pso_ = haupt;
 }
 
@@ -199,6 +203,7 @@ void Zeichner::zeichnen(IDXGISwapChain3* kette, const Leinwand& l, bool unscharf
     liste_->SetDescriptorHeaps(1, heaps); liste_->SetGraphicsRootSignature(wurzel_.Get());
     liste_->SetGraphicsRootDescriptorTable(1, srv(0));
     liste_->SetGraphicsRootDescriptorTable(3, srv(4));
+    liste_->SetGraphicsRootDescriptorTable(4, srv(5));
     auto hochladen = [&](const std::uint32_t* bild, unsigned nr, unsigned& schon, UINT ab, UINT w, UINT h, UINT x, UINT y) {
         if (!bild || nr == schon) return;
         std::memcpy(static_cast<char*>(b.karteZiel) + ab, bild, static_cast<size_t>(w) * h * 4);
@@ -253,10 +258,22 @@ void Zeichner::zeichnen(IDXGISwapChain3* kette, const Leinwand& l, bool unscharf
         barriere(ziel.Get(), D3D12_RESOURCE_STATE_PRESENT, kRT);
         liste_->SetGraphicsRootDescriptorTable(2, srv(0));
     }
+    UINT dx = 0, dy = 0;
+    if (l.darunter.b > 0) {  // das Spielbild unter dem Fadenkreuz merken, bevor wir selbst etwas zeichnen
+        auto von = [](float v, UINT64 ende) { return static_cast<UINT>(std::clamp(v, 0.f, static_cast<float>(ende))); };
+        dx = von(l.darunter.x, d.Width); dy = von(l.darunter.y, d.Height);
+        const D3D12_BOX stelle{dx, dy, 0, std::min(dx + kDarunter, von(l.darunter.x + l.darunter.b, d.Width)), std::min(dy + kDarunter, von(l.darunter.y + l.darunter.h, d.Height)), 1};
+        if (stelle.right > dx && stelle.bottom > dy) {
+            barriere(ziel.Get(), kRT, D3D12_RESOURCE_STATE_COPY_SOURCE); barriere(darunter_.Get(), kLesen, D3D12_RESOURCE_STATE_COPY_DEST);
+            const D3D12_TEXTURE_COPY_LOCATION her{ziel.Get(), D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX, {}}, hin{darunter_.Get(), D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX, {}};
+            liste_->CopyTextureRegion(&hin, 0, 0, 0, &her, &stelle);
+            barriere(darunter_.Get(), D3D12_RESOURCE_STATE_COPY_DEST, kLesen); barriere(ziel.Get(), D3D12_RESOURCE_STATE_COPY_SOURCE, kRT);
+        }
+    }
     geraet_->CreateRenderTargetView(ziel.Get(), nullptr, rtv(nr_));
     auto r = rtv(nr_); liste_->OMSetRenderTargets(1, &r, FALSE, nullptr);
     flaeche(static_cast<UINT>(d.Width), d.Height);
-    const float k[4]{static_cast<float>(d.Width), static_cast<float>(d.Height), 0, 0};
+    const float k[4]{static_cast<float>(d.Width), static_cast<float>(d.Height), static_cast<float>(dx), static_cast<float>(dy)};
     liste_->SetGraphicsRoot32BitConstants(0, 4, k, 0);
     liste_->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
     D3D12_VERTEX_BUFFER_VIEW v{b.daten->GetGPUVirtualAddress(), n * static_cast<UINT>(sizeof(Leinwand::Stueck)), sizeof(Leinwand::Stueck)};

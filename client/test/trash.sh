@@ -30,7 +30,13 @@ lauf "warte 4500\nspielt 1\n$O\nspielt 0\nlaufe 300\n$KLICK\nlaufe 9000\ninventa
 neu ''; lauf "warte 4500\nspielt 1\n$O\nfelder -75\nspielt 0\nlaufe 300\n$KLICK\nlaufe 10000\ninventarsoll 0"; soll log.txt "Inventar leeren: fertig"
 echo "== Ohne Umschalt, andere Ansicht, Server Safe: nichts wird gelöscht. Maus bewegt: hört nach dem ersten auf"
 neu ''; lauf "warte 4500\nspielt 1\n$O\nspielt 0\nlaufe 300\nlinks 1680 812\nlaufe 3000\ninventarsoll $VOLL"; nicht log.txt "Inventar leeren"
-neu ''; lauf "warte 4500\nspielt 1\n$O\nfelder 500\nspielt 0\nlaufe 300\n$KLICK\nlaufe 4000\ninventarsoll $VOLL"; soll log.txt "Felder nicht gefunden"
+neu ''; lauf "warte 4500\nspielt 1\n$O\nfelder 500\nspielt 0\nlaufe 300\n$KLICK\nlaufe 6000\ninventarsoll $VOLL"; soll log.txt "Felder nicht gefunden"
 neu ''; lauf "warte 4500\nspielt 1\n$O\nspielt 0\nlaufe 300\n$KLICK\nlaufe 1000\nmaus 300 300\nlaufe 3000\ninventarsoll 3"; soll log.txt "Maus bewegt"
 neu '' '{"serverSicher":true}'; lauf "warte 4500\nspielt 1\n$O\nspielt 0\nlaufe 300\n$KLICK\nlaufe 3000\ninventarsoll $VOLL"; nicht log.txt "Inventar leeren"
+RECHTS="rechts 1680 812"
+echo "== Großes Kreativ-Inventar: alles weg und danach wieder dieselbe Ansicht"
+neu ''; lauf "warte 4500\nspielt 1\n$O\nkreativ 1\nspielt 0\nlaufe 300\n$KLICK\nlaufe 9000\ninventarsoll 0\nkreativsoll 1"; soll log.txt "Inventar leeren: fertig"
+echo "== Rechtsklick: nur die Schnellleiste, in allen drei Ansichten"
+for a in "felder 0" "felder -75" "kreativ 1"; do neu ''; lauf "warte 4500\nspielt 1\n$O\n$a\nspielt 0\nlaufe 300\n$RECHTS\nlaufe 6000\ninventarsoll 2"; soll log.txt "Hotbar fertig"; done
+neu ''; lauf "warte 4500\nspielt 1\n$O\nspielt 0\nlaufe 300\nrechts 300 300\nlaufe 2000\ninventarsoll $VOLL"; nicht log.txt "Inventar leeren"
 [ $F = 0 ] && echo "TRASH BESTANDEN" || { echo "TRASH FEHLERHAFT"; exit 1; }

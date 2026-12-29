@@ -27,14 +27,7 @@ e=json.load(open(sys.argv[1])); e["serverSicher"]=True; json.dump(e,open(sys.arg
 P
 echo "== Freelook mit Server Safe"; lauf "warte 4500\nspielt 1\n$O\nrunter 56\nwarte 100\nansichtsoll 0\nfigursoll 1"
 echo "== Rahmen, F3, Spielerliste"; neu
-lauf "warte 4500\nspielt 1\nneigung 25\n$O\nzeigt 6 67 7 1 1\nlaufe 600\nbild testdaten/s1.ppm\nzeigt 6 67 8 1 0.5\ntaste 72\nlaufe 600\nbild testdaten/s2.ppm\ntaste 72\nspieler Zoe alex Buddy611 Steve\nrunter 09\nlaufe 600\nbild testdaten/s3.ppm\nhoch 09\nansicht 1 4\nlaufe 300\nbild testdaten/s4.ppm\nzeigt weg\nlaufe 300\nbild testdaten/s5.ppm"; png s1 s2 s3 s4 s5; nicht log.txt abgeschaltet
-python - <<'P' || F=1
-from PIL import Image, ImageChops
-a, e = Image.open("testdaten/s1.ppm"), Image.open("testdaten/s5.ppm")
-r = ImageChops.difference(a.crop((300, 0, 1920, 1080)), e.crop((300, 0, 1920, 1080))).getbbox()  # links stehen die Anzeigen mit wechselnder FPS-Zahl
-ok = r is not None and r[0] > 100 and r[2] < 1200
-print("   %s: Rahmen bei %s, ohne Ziel weg" % ("ok" if ok else "FEHLER", r)); raise SystemExit(not ok)
-P
+lauf "warte 4500\nspielt 1\nneigung 25\nhaus 1\n$O\nzeigt 6 67 7 1 1\nlaufe 600\nbild testdaten/s1.ppm\nrahmensoll 0\nzeigt 6 67 8 1 0.5\ntaste 72\nlaufe 600\nbild testdaten/s2.ppm\ntaste 72\nspieler Zoe alex Buddy611 Steve\nrunter 09\nlaufe 600\nbild testdaten/s3.ppm\nhoch 09\nansicht 1 4\nlaufe 300\nbild testdaten/s4.ppm\nzeigt weg\nlaufe 700\nrahmensoll 1\nbild testdaten/s5.ppm"; png s1 s2 s3 s4 s5; nicht log.txt abgeschaltet
 echo "== Shulkerkiste"; neu
 K="kiste diamond 64 golden_apple 12 enchanted_golden_apple 3 arrow 64 oak_planks 64 grass_block 32 stone 64 torch 16 glass 8 oak_stairs 20 stone_slab 40 sea_lantern 4 wooden_pickaxe 1 cooked_beef 33 redstone 64 totem_of_undying 1 firework_rocket 64 iron_chain 7 oak_leaves 9 black_dye 5 water_bucket 1 gibt_es_nicht 2 ender_pearl 16 slime_ball 5 shulker_box 1 cobblestone 64 oak_log 64"
 lauf "warte 4500\nmaus 900 700\n$K\nwarte 6000\nbild testdaten/k1.ppm\nmaus 1800 60\nwarte 200\nbild testdaten/k2.ppm\nkiste weg\nwarte 500\nbild testdaten/k3.ppm\nspielt 1\n$K\nwarte 300\nbild testdaten/k4.ppm"; png k1 k2 k3 k4; nicht log.txt abgeschaltet

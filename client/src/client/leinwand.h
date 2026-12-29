@@ -22,8 +22,9 @@ public:
     unsigned karteNr = 0;
     const std::uint32_t* gross = nullptr;  // großes Bild (1024 x 640): Weltkarte oder Rüstung, gleiche Regel
     unsigned grossNr = 0;
+    Rechteck darunter;  // Bildpunkte, die durchsichtige Flächen vom Spielbild brauchen
 
-    void beginnen(float b, float h) { stuecke.clear(); karte = kacheln = gross = nullptr; bildB = b; bildH = h; faktor = 1; ox = oy = 0; deck = 1; schnitt = {0, 0, b, h}; }
+    void beginnen(float b, float h) { stuecke.clear(); karte = kacheln = gross = nullptr; darunter = {}; bildB = b; bildH = h; faktor = 1; ox = oy = 0; deck = 1; schnitt = {0, 0, b, h}; }
     void flaeche(Rechteck r, design::Farbe f, design::Farbe rand = {}, float breite = 0, float ecken = 0);
     // Java-Anteil des Stils: schwarzer Rand, oben und links Licht, unten Schatten. tief = eingedrückt (Felder, ausgeschaltet)
     void platte(Rechteck r, design::Farbe f, bool ueber, bool tief = false, float ecken = 0);
@@ -33,6 +34,8 @@ public:
     void kartenbild(Rechteck r, float u, float v, float halb, float drehung, design::Farbe leer, design::Farbe rand, float breite, float ecken);
     void kachel(Rechteck r, int platz, Rechteck teil = {0, 0, 32, 32}, design::Farbe f = design::kWeiss);  // eins der 64 Itembilder, teil = Ausschnitt in Punkten
     void grossbild(Rechteck r, Rechteck teil, design::Farbe leer);  // Ausschnitt des großen Bildes in Punkten
+    void farbrad(Rechteck r, float hell, design::Farbe rand, float breite);  // Kreis mit allen Farben, nur in der Mod
+    void durchsichtig(Rechteck r, design::Farbe f);  // kehrt das Spielbild dahinter um, nur in der Mod
     void linie(float x0, float y0, float x1, float y1, float dick, design::Farbe f, bool kappe = true);  // kappe = halbe Dicke über die Enden hinaus, damit Ecken schließen
     void pfeil(Rechteck r, float drehung, design::Farbe f, design::Farbe rand);
     void symbol(const atlas::Bild& b, float x, float y, float mal, design::Farbe f);  // mit Schatten
@@ -47,6 +50,7 @@ private:
 
 // Bausteine, die Menü und Installer gleich zeichnen
 void mitte(Leinwand& l, const std::string& s, Rechteck r, bool titel, float mal, design::Farbe f, bool schatten = true);
+std::string einzeile(const Leinwand& l, const std::string& s, float breit, float stufe = 2);  // zu lang: hinten abgeschnitten mit „…“
 std::vector<std::string> umbruch(const Leinwand& l, const std::string& s, float breit, size_t zeilen);
 void absatz(Leinwand& l, const std::string& s, float x, float y, float breit, size_t zeilen, design::Farbe f);
 void kreuz(Leinwand& l, Rechteck knopf, design::Farbe f);  // das X zum Schließen, aus Pixeln wie die Schrift

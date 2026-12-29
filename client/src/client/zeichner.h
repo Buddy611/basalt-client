@@ -39,7 +39,8 @@ private:
     struct { bool offen; int x, y; } frage_{};
     Ptr<ID3D12Resource> probe_;
     UINT64 probeMarke_ = 0;
-    Ptr<ID3D12Resource> atlas_, kopie_, weich_[2], karte_;
+    Ptr<ID3D12Resource> atlas_, kopie_, weich_[2], karte_, darunter_;
+    static constexpr UINT kDarunter = 512;  // Kantenlänge, reicht für das größte Fadenkreuz
     static constexpr UINT kKarte = 256, kGrossB = 1024, kGrossH = 640;  // oben links Minimap, daneben Itembilder, darunter das große Bild
     unsigned karteNr_ = 0, kachelnNr_ = 0, grossNr_ = 0;  // zuletzt hochgeladen
 };

@@ -18,6 +18,8 @@ Stand textur(const std::string& pfad, Textur& aus);
 void niedrigesFeuer(const std::wstring& pack, bool an);
 // Nebel unter Wasser und in Lava weit weg, Wasseroberfläche durchsichtiger. Ebenso im Hintergrund und nach einem Neustart
 void klareSicht(const std::wstring& pack, bool wasser, bool lava);
+// Beine der eigenen Figur schwingen beim Springen mit gehaltener Taste weiter. Ebenso
+void beinschwung(const std::wstring& pack, bool an);
 std::string diagnose();
 
 }  // namespace itembilder

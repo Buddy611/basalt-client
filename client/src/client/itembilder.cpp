@@ -27,7 +27,7 @@ std::vector<std::wstring> g_spielpacks;                  // „vanilla…“, ä
 ComPtr<IWICImagingFactory> g_wic;
 
 // Gemeinsam mit dem Zeichnen. Nie abgebaut: der Faden läuft bis zum Ende des Spiels
-struct Lager { std::mutex sperre; std::unordered_map<std::string, Kachel> kacheln; std::unordered_map<std::string, std::pair<Stand, Textur>> texturen; std::deque<std::string> offen; HANDLE da = CreateEventW(nullptr, FALSE, FALSE, nullptr); std::string fehler; bool laeuft = false; std::wstring feuerPack, klarPack; bool feuerTief = false, wasser = false, lava = false; };
+struct Lager { std::mutex sperre; std::unordered_map<std::string, Kachel> kacheln; std::unordered_map<std::string, std::pair<Stand, Textur>> texturen; std::deque<std::string> offen; HANDLE da = CreateEventW(nullptr, FALSE, FALSE, nullptr); std::string fehler; bool laeuft = false; std::wstring feuerPack, klarPack, beinPack; bool beine = false, feuerTief = false, wasser = false, lava = false; };
 Lager& lager() { static auto* l = new Lager; return *l; }
 
 // ---------- Dateien des Spiels ----------
@@ -483,6 +483,63 @@ void klar(const std::wstring& pack, bool wasser, bool lava) {
     dateien::log(dateien::datenOrdner(), gut ? std::string("Klar ins Pack gelegt:") + (wasser ? " Wasser" : "") + (lava ? " Lava" : "") : "Klares Wasser, klare Lava: Dateien nicht erzeugt " + grund);
 }
 
+// ---------- Beine beim Springen ----------
+// Minecraft hält den Beinschwung der eigenen Figur an, solange man die Sprungtaste hält (MCPE-31931). Unsere Fassung der Spieler-Datei rechnet den Schwung
+// dann aus der wirklichen Bewegung weiter. Wo Minecraft selbst richtig rechnet, also bei anderen Spielern, kommt nichts dazu
+constexpr const wchar_t* kBeinDatei = L"\\entity\\player.entity.json";
+bool beineBauen(const std::wstring& pack) {
+    json::Wert neueste;
+    bool da = false;
+    for (auto& p : g_spielpacks) {
+        const std::wstring datei = p + L"\\__brarchive\\entity.brarchive";
+        if (dateien::gibtEs(datei)) eintraege(datei, [&](const std::string&, unsigned von, unsigned laenge) {
+            const std::string t = stueck(datei, von, laenge);
+            if (t.find("\"minecraft:player\"") == std::string::npos) return;
+            json::Wert w = jsonFrei(t);
+            const json::Wert* s = w.finde("minecraft:client_entity");
+            const json::Wert* b = s ? s->finde("description") : nullptr;
+            if (b && b->text("identifier") == "minecraft:player") { neueste = std::move(w); da = true; }
+        });
+    }
+    if (!da) return false;
+    auto& skripte = neueste["minecraft:client_entity"]["description"]["scripts"];
+    auto &anfang = skripte["initialize"].liste, &vorher = skripte["pre_animation"].liste;
+    const std::string weg = "query.modified_distance_moved", tempo = "query.modified_move_speed";
+    for (size_t i = 0; i < vorher.size(); ++i) {
+        std::string z = vorher[i].t;
+        const size_t a = z.find(weg), b = z.find(tempo);
+        if (z.find(".tcos0") == std::string::npos || a == std::string::npos || b == std::string::npos || b < a) continue;
+        z.replace(b, tempo.size(), "(" + tempo + " + v.basalt_mehr)");
+        z.replace(a, weg.size(), "(" + weg + " + v.basalt_weg)");
+        vorher[i] = json::Wert(z);
+        const char* dazu[]{
+            "v.basalt_soll = (query.is_riding || query.is_gliding || query.is_swimming || query.is_sleeping || !query.is_alive) ? 0.0 : math.min(4.0 * math.sqrt(math.pow(query.position_delta(0), 2.0) + math.pow(query.position_delta(2), 2.0)), 1.0);",
+            "v.basalt_tempo = v.basalt_tempo + (v.basalt_soll - v.basalt_tempo) * math.min(query.delta_time * 8.0, 1.0);",
+            "v.basalt_mehr = math.max(v.basalt_tempo - 0.1 - query.modified_move_speed, 0.0);",
+            "v.basalt_weg = v.basalt_weg + v.basalt_mehr * query.delta_time * 20.0;"};
+        size_t wo = i;
+        for (auto* d : dazu) vorher.insert(vorher.begin() + static_cast<std::ptrdiff_t>(wo++), json::Wert(d));
+        for (auto* d : {"v.basalt_tempo = 0.0;", "v.basalt_mehr = 0.0;", "v.basalt_weg = 0.0;"}) anfang.push_back(json::Wert(d));
+        CreateDirectoryW((pack + L"\\entity").c_str(), nullptr);
+        return dateien::jsonSchreiben(pack + kBeinDatei, neueste);
+    }
+    return false;  // Minecraft rechnet anders als erwartet
+}
+void beine(const std::wstring& pack, bool an) {
+    const std::wstring merker = pack + L"\\beine.txt";
+    const std::string soll = "1 " + dateien::kennung(dateien::modulPfad(nullptr));
+    std::string ist, grund;
+    if (an && dateien::gibtEs(pack + kBeinDatei) && dateien::lesen(merker, ist) && ist == soll) return;
+    auto weg = [&] { DeleteFileW(merker.c_str()); DeleteFileW((pack + kBeinDatei).c_str()); };
+    weg();
+    if (!an) return;
+    bool gut = false;
+    if (!teile::geschuetzt([&] { gut = beineBauen(pack); }, grund)) gut = false;
+    if (gut) gut = dateien::schreiben(merker, soll);
+    if (!gut) weg();
+    dateien::log(dateien::datenOrdner(), gut ? "Beine beim Springen: Spieler-Datei ins Pack gelegt" : "Beine beim Springen: Datei nicht erzeugt " + grund);
+}
+
 DWORD WINAPI faden(void*) {
     auto& l = lager();
     std::string grund;
@@ -495,11 +552,12 @@ DWORD WINAPI faden(void*) {
     { std::lock_guard s(l.sperre); l.fehler = grund; }
     for (;;) {
         std::string n;
-        std::wstring pack, klarPack;
-        bool tief = false, wasser = false, lava = false;
-        { std::lock_guard s(l.sperre); pack.swap(l.feuerPack); klarPack.swap(l.klarPack); tief = l.feuerTief; wasser = l.wasser; lava = l.lava; }
+        std::wstring pack, klarPack, beinPack;
+        bool schwung = false, tief = false, wasser = false, lava = false;
+        { std::lock_guard s(l.sperre); pack.swap(l.feuerPack); klarPack.swap(l.klarPack); beinPack.swap(l.beinPack); schwung = l.beine; tief = l.feuerTief; wasser = l.wasser; lava = l.lava; }
         if (!pack.empty()) feuer(pack, tief);
         if (!klarPack.empty()) klar(klarPack, wasser, lava);
+        if (!beinPack.empty()) beine(beinPack, schwung);
         { std::lock_guard s(l.sperre); if (!l.offen.empty()) { n = l.offen.front(); l.offen.pop_front(); } }
         if (n.empty()) { WaitForSingleObject(l.da, INFINITE); continue; }
         Kachel k;
@@ -536,6 +594,14 @@ void klareSicht(const std::wstring& pack, bool wasser, bool lava) {
     std::lock_guard s(l.sperre);
     if (pack.empty() || (!wasser && !lava && !l.laeuft && !dateien::gibtEs(pack + L"\\klar.txt"))) return;  // nichts zu tun
     l.klarPack = pack; l.wasser = wasser; l.lava = lava;
+    starte(l);
+    SetEvent(l.da);
+}
+void beinschwung(const std::wstring& pack, bool an) {
+    auto& l = lager();
+    std::lock_guard s(l.sperre);
+    if (pack.empty() || (!an && !l.laeuft && !dateien::gibtEs(pack + L"\\beine.txt"))) return;  // nichts zu tun
+    l.beinPack = pack; l.beine = an;
     starte(l);
     SetEvent(l.da);
 }
