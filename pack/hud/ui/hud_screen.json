@@ -1,43 +1,25 @@
 {
   "namespace": "hud",
 
-  // Java: Chat höchstens 10 Zeilen hoch, wenn er nicht geöffnet ist
-  "chat_panel": {
-    "max_size": [ "100%", 90 ]
-  },
-
   // Minecrafts eigene Koordinaten: Das Mod-Menü stellt die Variable um (packs.cpp)
   "player_position": { "ignored": "$basalt_ohne_koordinaten" },
 
-  // Koordinaten, Tage und Tipps bleiben oben links (Bedrock-Funktionen), nur der Chat zieht um
-  "root_panel/chat_stack": {
-    "modifications": [
-      {
-        "array_name": "controls",
-        "operation": "remove",
-        "control_name": "chat_panel"
-      }
-    ]
+  // Chat unten links, 320 breit, 40 über dem unteren Rand. Koordinaten, Tage und Tipps bleiben oben links.
+  // Es bleibt Minecrafts eigener Chat, nur größer gezogen: Server mit eigenem Chat blenden ihn aus. Ein zusätzlicher Chat stünde dort doppelt
+  "root_panel/chat_stack/chat_panel": {
+    "size": [ 320, "fill" ],
+    "max_size": [ 320, "100%" ]
   },
-
-  // Java: unten links, 320 breit, 40 über dem unteren Rand
-  "root_panel": {
+  "root_panel/chat_stack": {
     "modifications": [
       {
         "array_name": "controls",
         "operation": "insert_back",
         "value": [
           {
-            "java_chat_stack": {
-              "type": "stack_panel",
-              "orientation": "vertical",
-              "size": [ 320, "100%c" ],
-              "anchor_from": "bottom_left",
-              "anchor_to": "bottom_left",
-              "offset": [ 0, -40 ],
-              "controls": [
-                { "chat_panel@hud.chat_panel": {} }
-              ]
+            "basalt_chat_unten": {
+              "type": "panel",
+              "size": [ "100%", 40 ]
             }
           }
         ]
