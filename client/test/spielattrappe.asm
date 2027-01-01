@@ -2,9 +2,9 @@
 EXTERN attrappeRichtung:QWORD, attrappeAnzahl:QWORD
 EXTERN attrappeBiom:PROC, attrappeGueltig:PROC, attrappeSchaden:PROC, attrappeFest:PROC, attrappeTon:PROC
 EXTERN kisteText:PROC, kisteHinweis:PROC, kisteByte:PROC, kisteName:PROC, kisteListe:PROC
-EXTERN handelEintrag:PROC, itemText:PROC, itemAnhang:PROC, itemHoechstens:PROC
+EXTERN handelEintrag:PROC, chatEintrag:PROC, chatOrtEintrag:PROC, itemText:PROC, itemAnhang:PROC, itemHoechstens:PROC
 PUBLIC tabelleItem
-PUBLIC tabelleHandel
+PUBLIC tabelleHandel, tabelleHud
 PUBLIC frageRahmen, rufeRahmen, dingRahmen
 EXTERN stiftBeginn:PROC, stiftPunkt:PROC, stiftAus:PROC
 EXTERN kameraOrt:PROC, kameraStrahl:PROC
@@ -26,6 +26,7 @@ DQ 0
 DQ attrappeHell
 tabelleItem DQ 35 DUP(0), itemHoechstens, 17 DUP(0), attrappeItemText, 45 DUP(0)
 tabelleHandel DQ attrappeHandel
+tabelleHud DQ attrappeHud
 tabelleAnsicht DQ attrappeAnsicht
 tabelleFigur DQ attrappeFigur
 DQ 0
@@ -87,6 +88,24 @@ attrappeHandel PROC FRAME
     call handelEintrag
     ret
 attrappeHandel ENDP
+attrappeHud PROC FRAME
+    .endprolog
+    mov rax, QWORD PTR [rsp+28h]
+    mov DWORD PTR [rax], 2
+    mov al, 1
+    ret
+    DB 041h,081h,0F8h,0DBh,0C3h,0D9h,001h,00Fh,084h,0,0,0,0
+    DB 041h,081h,0F8h,0ACh,0E5h,033h,059h,00Fh,084h
+    DD hudOrt - ($ + 4)
+    DB 04Ch,08Dh,085h,0,0,0,0,048h,089h,0F1h
+    call chatEintrag
+    DB 0B0h,001h
+    ret
+hudOrt:
+    DB 048h,08Dh,095h,080h,0,0,0,048h,089h,0F1h,049h,089h,0D8h
+    call chatOrtEintrag
+    DB 0E9h,0,0,0,0
+attrappeHud ENDP
 attrappeKreuz PROC FRAME
     .endprolog
     inc zaehlKreuz

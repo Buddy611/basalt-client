@@ -7,7 +7,7 @@
 
 **A free mod menu and clean gray menus for Minecraft Bedrock on Windows**
 
-[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-2.1.0-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
+[![Download](https://img.shields.io/badge/Download-Installer-A6A3A0?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest/download/Basalt.Client.Installer.exe) [![Latest version](https://img.shields.io/badge/Version-2.2.0-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/releases/latest) [![Report a problem](https://img.shields.io/badge/Report-a_problem-6F6F6F?style=for-the-badge&labelColor=313233)](https://github.com/Buddy611/basalt-client/issues)
 
 <img src="teilen/images/menu.png" alt="The Basalt mod menu" width="760">
 
@@ -35,6 +35,7 @@
 | **Clock** | Shows the time and how long you play |
 | **Crosshair** | Minecraft's crosshair or one you draw yourself, solid or see-through, with its own color when you can hit something |
 | **Toggle Keys** | Press once to keep sprinting, sneaking, hitting or using |
+| **Chat** | Drag the chat anywhere, hide it with a key, or make it smaller |
 | **Quick Leave** | Press a key twice to leave the world or server at once |
 | **Calculator** | Do the math with your items and coordinates, results in stacks and shulker boxes |
 | **Own Name** | See your own name above your head in F5, Freelook and Freecam |
@@ -60,7 +61,7 @@
 | **Low Fire** | Less fire in front of your eyes when you burn |
 | **Low Shield** | Holds the shield in your off hand lower |
 
-- **HUD editor:** drag every display to where you want it and change its size and colors.
+- **HUD editor:** drag every display to where you want it, pull its corner to resize it and change its colors.
 - **Hotkeys:** turn modules on and off with a key, and see all keys on one page.
 - **Reset arrows:** put a setting or a whole group back to default.
 - **Server Safe:** one switch turns all risky modules off.
@@ -157,6 +158,7 @@ The launcher also **updates, repairs and removes** the mod. Without it, open the
 | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Minimap and World Map one block higher or lower, when they show a height |
 | <kbd>N</kbd> | Notes, when Notes is on |
 | <kbd>K</kbd> | Calculator, when Calculator is on |
+| <kbd>H</kbd> | Hide or show the chat, when Chat is on |
 | <kbd>End</kbd> twice | Leave the world or server, when Quick Leave is on |
 | <kbd>F3</kbd> + <kbd>G</kbd> | Chunk borders on / off |
 | <kbd>F3</kbd> + <kbd>B</kbd> | Hitboxes on / off |

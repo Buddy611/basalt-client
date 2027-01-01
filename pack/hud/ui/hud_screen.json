@@ -7,6 +7,16 @@
   // Minecrafts eigene Effekt-Symbole, ebenso
   "mob_effects_renderer": { "ignored": "$basalt_ohne_effekte" },
 
+  // Größe der Chat-Schrift und Breite des Chats: Das Mod-Menü schreibt die nächste Zeile und die beiden 320 um (packs.cpp)
+  "chat_label": {},
+
+  // Im HUD-Editor verschieben: Minecraft verschiebt sonst den ganzen Stapel mit Koordinaten und Tipps, hier nur den Chat (spiel.cpp, chatOrt)
+  "chat_panel/stack_panel": {
+    "bindings": [
+      { "binding_name": "#editor_chat_offset", "binding_name_override": "#offset", "binding_condition": "always" }
+    ]
+  },
+
   // Chat unten links, 320 breit, 40 über dem unteren Rand. Koordinaten, Tage und Tipps bleiben oben links.
   // Es bleibt Minecrafts eigener Chat, nur größer gezogen: Server mit eigenem Chat blenden ihn aus. Ein zusätzlicher Chat stünde dort doppelt
   "root_panel/chat_stack/chat_panel": {
@@ -14,6 +24,7 @@
     "max_size": [ 320, "100%" ]
   },
   "root_panel/chat_stack": {
+    "bindings": [],
     "modifications": [
       {
         "array_name": "controls",

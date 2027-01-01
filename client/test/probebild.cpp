@@ -164,7 +164,9 @@ extern "C" void kisteText(void*, const void*, void*, std::string* aus, bool) { *
 extern "C" int kisteHinweis(void*, void*, void*, void*) { return 1; }
 struct HandelName { const char* t; size_t n; };
 extern "C" void handelEintrag(int* ablage, const HandelName* n, const bool* ja) { *ablage = std::string_view(n->t, n->n) == "#trade_toggle_enabled" && *ja ? 1 : -1; }
-extern "C" { extern void* volatile tabelleHandel; }
+extern "C" void chatEintrag(int* ablage, const HandelName* n, const bool* ja) { *ablage = std::string_view(n->t, n->n) == "#editor_chat_visible" && !*ja ? 1 : -1; }
+extern "C" void chatOrtEintrag(float* ablage, const HandelName* n, const float* v) { if (std::string_view(n->t, n->n) == "#editor_chat_offset") { ablage[1] = v[0]; ablage[2] = v[1]; } }
+extern "C" { extern void* volatile tabelleHandel; extern void* volatile tabelleHud; }
 extern "C" { extern void* volatile tabelleAnsicht; extern void* volatile tabelleFigur; extern void* volatile tabelleKiste; extern void* volatile tabelleHinweis; extern int volatile wertAnsicht; extern int volatile zaehlFigur; int frageRahmen(); int rufeRahmen(void*, void*); extern void* dingRahmen; }
 // Minecrafts Zeichenstift für den Rahmen: merkt sich nur, was ankommt
 static unsigned char g_stift[0x300], g_stiftKontext[0x40], g_stiftBild[0xC0]; static float g_stiftFarbe[5]; static std::vector<std::array<float, 3>> g_punkte; static int g_stiftSoll = -1; static bool g_stiftFalsch = false; static std::vector<std::array<float, 16>> g_vierecke;
@@ -282,7 +284,7 @@ static DWORD WINAPI direkt(void*) {
 #pragma comment(lib, "mincore.lib")  // SetProcessValidCallTargets, über GetProcAddress sperrt Windows sie selbst
 extern "C" { void beginnRahmen(); }
 static void wieImSpielGesperrt() {
-    void* alle[]{reinterpret_cast<void*>(stiftPunkt), reinterpret_cast<void*>(stiftAus), reinterpret_cast<void*>(beginnRahmen), reinterpret_cast<void*>(handelEintrag), reinterpret_cast<void*>(itemAnhang), reinterpret_cast<void*>(attrappeSchaden), reinterpret_cast<void*>(attrappeFest), reinterpret_cast<void*>(attrappeTon)};
+    void* alle[]{reinterpret_cast<void*>(stiftPunkt), reinterpret_cast<void*>(stiftAus), reinterpret_cast<void*>(beginnRahmen), reinterpret_cast<void*>(handelEintrag), reinterpret_cast<void*>(chatEintrag), reinterpret_cast<void*>(chatOrtEintrag), reinterpret_cast<void*>(itemAnhang), reinterpret_cast<void*>(attrappeSchaden), reinterpret_cast<void*>(attrappeFest), reinterpret_cast<void*>(attrappeTon)};
     int nr = 0, gut = 0;
     for (void* f : alle) {
         MEMORY_BASIC_INFORMATION m{}; VirtualQuery(f, &m, sizeof m);
@@ -460,6 +462,17 @@ int main(int n, char** arg) {
             int soll, ablage = 0; i >> soll; const std::string name = "#trade_toggle_enabled";
             reinterpret_cast<void (*)(void*, const void*, void*)>(tabelleHandel)(nullptr, soll == 2 ? reinterpret_cast<const void*>(16) : &name, &ablage);
             std::printf("%s: Trade %s (soll %d)\n", ablage == (soll == 1 ? 1 : 2) ? "ok" : "FEHLER", ablage == 1 ? "frei" : "gesperrt", soll);
+        }
+        else if (b == "chatsoll") {  // 1 = Chat ausgeblendet, 0 = Minecrafts eigene Antwort, 2 = Ablage nicht lesbar. Andere Angaben des HUD bleiben immer original
+            int soll, ablage = 0, andere[3]{}; i >> soll; const std::string name = "#editor_chat_visible";
+            const auto hud = reinterpret_cast<char (*)(void*, void*, unsigned, const void*, void*)>(tabelleHud);
+            const bool ja = hud(nullptr, nullptr, 0x01D9C3DB, soll == 2 ? reinterpret_cast<const void*>(16) : &name, &ablage) == 1 && hud(nullptr, nullptr, 0x12345678, &name, andere) == 1;
+            std::printf("%s: Chat %s (soll %d)\n", ja && andere[0] == 2 && ablage == (soll == 1 ? 1 : 2) ? "ok" : "FEHLER", ablage == 1 ? "aus" : "original", soll);
+        }
+        else if (b == "chatort") {  // so weit soll der Chat verschoben sein, in GUI-Punkten
+            float dx, dy, a[3]{}; i >> dx >> dy; const std::string name = "#editor_chat_offset";
+            reinterpret_cast<char (*)(void*, void*, unsigned, const void*, void*)>(tabelleHud)(nullptr, nullptr, 0x5933E5AC, &name, a);
+            std::printf("%s: Chat verschoben %.2f %.2f (soll %.2f %.2f)\n", std::abs(a[1] - dx) < .3f && std::abs(a[2] - dy) < .3f ? "ok" : "FEHLER", a[1], a[2], dx, dy);
         }
         else if (b == "figursoll") { int soll; i >> soll; zaehlFigur = 0; reinterpret_cast<void (*)(void*, void*)>(tabelleFigur)(nullptr, reinterpret_cast<void*>(0x4321)); std::printf("%s: Figur dreht %s\n", zaehlFigur == soll ? "ok" : "FEHLER", zaehlFigur ? "mit" : "nicht mit"); }
         else if (b == "kiste") {  // "kiste name zahl name zahl ...", "kiste weg", "kiste kaputt": Hinweistext einer Shulkerkiste

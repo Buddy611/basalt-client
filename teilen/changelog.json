@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.2.0",
+  "date": "2027-01-01",
+  "changes": [
+   "#New",
+   "Chat: drag the chat anywhere, make it smaller or hide it with a key",
+   "HUD editor: pull the corner of a display to make it bigger or smaller"
+  ]
+ },
+ {
   "version": "2.1.0",
   "date": "2026-12-29",
   "changes": [

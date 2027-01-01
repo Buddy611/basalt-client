@@ -38,6 +38,7 @@ constexpr ModulName kModule[]{
     {"quickleave", "Quick Leave", &atlas::raus_klein, false},
     {"calculator", "Calculator", &atlas::rechner_klein, false},
     {"infobox", "Info Box", &atlas::info_klein, false},
+    {"chat", "Chat", &atlas::chat_klein, false},
 };
 // Schalter der Seite „Client“, stehen im Profil unter „aussehen“ und wirken nur mit Basalt UI
 constexpr ModulName kPackSchalter[]{

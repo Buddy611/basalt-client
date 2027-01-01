@@ -122,6 +122,7 @@ extern "C" __declspec(dllexport) int __cdecl ClientStart(const StartInfo* i) {
     teil("quickleave", "Quick Leave", false, overlayLaeuft, nichts);
     teil("mousetweaks", "Mouse Tweaks", false, overlayLaeuft, nichts);
     teil("trades", "Locked Trades", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::handelDa(g) && (g = welt::fehler(welt::Sicht)).empty(); }, spiel::handelEinhaengen);
+    teil("chat", "Chat", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::chatDa(g); }, spiel::chatEinhaengen);
     teil("durability", "Item Durability", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && itemtext::da(g); }, itemtext::einhaengen);
     teil("shulker", "Shulker Preview", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && shulker::da(g); }, shulker::einhaengen);
     teil("crosshair", "Crosshair", false, [overlayLaeuft](std::string& g) { return overlayLaeuft(g) && spiel::kreuzDa(g); }, [lesbar] { spiel::kreuzEinhaengen(); if (std::string g; lesbar(welt::Wesen)(g)) spiel::ansichtEinhaengen(); });  // Wesen nur für die Trefferfarbe

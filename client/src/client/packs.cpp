@@ -1,4 +1,5 @@
 #include "packs.h"
+#include <algorithm>
 #include "../gemeinsam/packliste.h"
 
 namespace packs {
@@ -166,6 +167,34 @@ bool handelVorschau(bool ja) {  // eigene Datei statt Variable: so steht bei „
 }
 bool ohneKoordinaten(bool ja) { return variablen({{"$basalt_ohne_koordinaten", ja ? "true" : "false"}}); }
 bool ohneEffekte(bool ja) { return variablen({{"$basalt_ohne_effekte", ja ? "true" : "false"}}); }
+// Minecrafts Faktor für die Chat-Schrift in Hundertsteln: nur bei der glatten Schrift zählt die eingestellte Größe (durch 10), sonst immer 1
+int chatFaktor() {
+    std::string s;
+    if (const std::wstring p = optionenDatei(); p.empty() || !dateien::lesen(p, s)) return 100;
+    auto wert = [&](const char* name) { const size_t a = s.starts_with(name) ? 0 : s.find(std::string("\n") + name); return a == std::string::npos ? 0 : std::atoi(s.c_str() + s.find(':', a) + 1); };
+    const int groesse = wert("chat_font_size:");
+    return wert("chat_typeface:") == 1 && groesse > 0 ? std::clamp(groesse, 1, 100) * 10 : 100;
+}
+bool chatMasse(int breite, int schrift) {
+    std::string s;
+    const std::wstring p = ordner() + L"\\ui\\hud_screen.json";
+    if (!dateien::lesen(p, s)) return false;
+    const std::string vorher = s;
+    auto ersetze = [&](size_t ab, const char* von, const char* bis, const std::string& neu) {  // was zwischen den beiden Texten steht
+        const size_t a = ab == std::string::npos ? ab : s.find(von, ab), anfang = a == std::string::npos ? a : a + std::strlen(von), e = a == std::string::npos ? a : s.find(bis, anfang);
+        if (e == std::string::npos) return false;
+        s.replace(anfang, e - anfang, neu);
+        return true;
+    };
+    const int faktor = chatFaktor() * schrift / 10;  // Tausendstel. Eine fertige Zahl: mit einer Rechnung an dieser Stelle zeigt Minecraft den Chat gar nicht
+    char mal[16];
+    std::snprintf(mal, sizeof mal, "%d.%03d", faktor / 1000, faktor % 1000);
+    const std::string b = std::to_string(320 * breite / 100);
+    const char* chat = "\"root_panel/chat_stack/chat_panel\"";
+    if (!ersetze(0, "\"chat_label\": {", "}", schrift == 100 ? "" : std::string(" \"font_scale_factor\": ") + mal + " ") ||
+        !ersetze(s.find(chat), "\"size\": [ ", ",", b) || !ersetze(s.find(chat), "\"max_size\": [ ", ",", b)) return false;
+    return s == vorher || dateien::schreiben(p, s);
+}
 bool meldungenNeben(int prozent) {
     return variablen({{"$basalt_meldung_groesse", "[ \"" + std::to_string(100 - std::abs(prozent)) + "%\", \"100%\" ]"},
                       {"$basalt_meldung_ort", prozent > 0 ? "\"top_left\"" : prozent < 0 ? "\"top_right\"" : "\"top_middle\""}});

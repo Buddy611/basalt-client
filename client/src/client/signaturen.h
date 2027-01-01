@@ -107,6 +107,17 @@ constexpr const char* kFigur =
 // Handeln: ist die Stufe dieses Trades schon freigeschaltet? Vergleicht, dann trägt sie das Ergebnis unter dem Namen der Angabe ein.
 // Direkt hinter dem Muster steht die Sprungweite zur Funktion, die einträgt. Gefunden in 1.26.71.1
 constexpr const char* kHandelFrei = "44 39 F3 0F 9E 45 FF 48 8B 47 10 48 83 7F 18 10 72 03 48 8B 3F 48 89 7D E0 48 89 45 E8 48 8D 55 E0 4C 8D 45 FF 48 89 F1 E8";
+// HUD: eine Funktion beantwortet alle Angaben, gesucht an der FNV-1a-Zahl von „#editor_chat_visible“ (ist der Chat zu sehen?).
+// Angaben: selbst, ungenutzt, Zahl, Name, Ablage. Am Ende derselben Funktion wird ein Ja/Nein eingetragen (kHudEintrag), dort steht die Sprungweite. Gefunden in 1.26.71.1
+constexpr unsigned kChatZahl = 0x01D9C3DB;
+constexpr const char* kHudFrage = "41 81 F8 DB C3 D9 01 0F 84 ?? ?? ?? ??";
+constexpr const char* kHudEintrag = "4C 8D 85 ?? ?? ?? ?? 48 89 F1 E8 ?? ?? ?? ?? B0 01";
+constexpr int kHudEintragWeit = 0x3400, kHudEintragSprung = 11;
+// In derselben Funktion: „#editor_chat_offset“, so weit ist der Chat verschoben (zwei floats in GUI-Punkten). Sprung dorthin, dort wird das Paar eingetragen
+constexpr unsigned kChatOrtZahl = 0x5933E5AC;
+constexpr const char* kHudOrt = "41 81 F8 AC E5 33 59 0F 84 ?? ?? ?? ??";
+constexpr const char* kHudOrtEintrag = "48 89 F1 49 89 D8 E8 ?? ?? ?? ?? E9";
+constexpr int kHudOrtSprung = 9, kHudOrtWeit = 0x80, kHudOrtEintragSprung = 7;
 // Minecraft zeichnet seinen eigenen Rahmen: Spiel -> Level -> Treffer der Blickrichtung. Beide Stellen stehen in derselben Funktion
 constexpr const char* kZielLevel = "48 8B 01 48 8B 80 ?? ?? ?? ?? FF 15 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 49 89 C7 48 8B 86 88 01 00 00";
 constexpr const char* kZiel = "49 8B 07 48 8B 80 ?? ?? ?? ?? 4C 89 F9 FF 15 ?? ?? ?? ?? 90 48 83 C0 ?? 45 84 E4 0F 95 44 24 20";

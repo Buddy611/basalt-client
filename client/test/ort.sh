@@ -13,7 +13,7 @@ P
 }
 A="warte 4500\nspielt 1\nlaufe 500\nspielt 0\ntaste A1\nwarte 400\nlinks 1250 256\ntext fps\nwarte 300\nrechts 700 380\nwarte 400"
 lauf "$A\nbild testdaten/o1.ppm\nzieh 609 455 809 555\nwarte 300\nbild testdaten/o2.ppm\nwarte 1500"; ort 1024 532 "auf dem kleinen Bildschirm gezogen"
-lauf "$A\nlinks 1130 542\nwarte 700\nbild testdaten/o3.ppm\nlinks 960 903\nwarte 700\nbild testdaten/o4.ppm\nlinks 1130 594\nwarte 1500"; ort 24 32 "HUD-Editor, zurück auf die Seite, Reset"
+lauf "$A\nlinks 1130 542\nwarte 700\nbild testdaten/o3.ppm\nlinks 960 633\nwarte 700\nbild testdaten/o4.ppm\nlinks 1130 594\nwarte 1500"; ort 24 32 "HUD-Editor, zurück auf die Seite, Reset"
 python -c "
 from PIL import Image
 for i in '1234': Image.open('testdaten/o%s.ppm'%i).save('testdaten/o%s.png'%i)"

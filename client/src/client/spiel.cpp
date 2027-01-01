@@ -202,7 +202,7 @@ void __fastcall meineFigur(void* selbst, void* spiel) {
 
 // ---------- Gesperrte Trades ----------
 using HandelFn = void(__fastcall*)(void*, void*, void*);               // selbst, Name der Angabe (std::string), Ablage der Angaben
-using EintragFn = void(__fastcall*)(void*, const void*, const bool*);  // Ablage, Name (Zeiger und Länge), Wert
+using EintragFn = void(__fastcall*)(void*, const void*, const void*);  // Ablage, Name (Zeiger und Länge), Wert
 HandelFn g_handel;
 EintragFn g_eintrag;
 std::atomic<ULONGLONG> g_handelZeit{0};
@@ -210,22 +210,47 @@ std::atomic<bool> g_handelKaputt{false};
 std::atomic<unsigned> g_fragenHandel{0};
 
 // nocf: die Funktion steht nicht in der Sprungliste des Spiels, ohne das beendet Windows das Spiel sofort (0xC0000409)
-__declspec(guard(nocf)) __declspec(noinline) void eintragen(void* ablage, const void* name, const bool* wert) { g_eintrag(ablage, name, wert); }
-bool handelSicher(const void* name, void* ablage) {
+__declspec(guard(nocf)) __declspec(noinline) void eintragen(EintragFn f, void* ablage, const void* name, const void* wert) { f(ablage, name, wert); }
+bool eintragenSicher(EintragFn f, const void* name, void* ablage, const void* wert) {
     __try {
         const struct { const void* t; size_t n; } n{lesen<size_t>(name, 24) > 15 ? lesen<const void*>(name, 0) : name, lesen<size_t>(name, 16)};
-        const bool ja = true;
-        eintragen(ablage, &n, &ja);
+        eintragen(f, ablage, &n, wert);
         return true;
     } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) { return false; }
 }
 void __fastcall meinHandel(void* selbst, void* name, void* ablage) {
     ++g_fragenHandel;
+    static const bool ja = true;
     if (g_handelZeit && GetTickCount64() - g_handelZeit < 1000 && !g_handelKaputt) {
-        if (handelSicher(name, ablage)) return;
+        if (eintragenSicher(g_eintrag, name, ablage, &ja)) return;
         g_handelKaputt = true;
     }
     g_handel(selbst, name, ablage);
+}
+
+// ---------- Chat ausblenden ----------
+using HudFn = char(__fastcall*)(void*, void*, unsigned, void*, void*);  // selbst, ungenutzt, Zahl, Name (std::string), Ablage der Angaben
+HudFn g_hud;
+const Byte *g_hudSprung = nullptr, *g_hudOrtSprung = nullptr;
+EintragFn g_hudEintrag, g_hudOrtEintrag;
+std::atomic<ULONGLONG> g_chatZeit{0}, g_chatOrtZeit{0};
+std::atomic<float> g_chatX{0}, g_chatY{0};
+std::atomic<bool> g_chatKaputt{false};
+std::atomic<unsigned> g_fragenChat{0};
+char __fastcall meinHud(void* selbst, void* frei, unsigned zahl, void* name, void* ablage) {
+    if (zahl == signaturen::kChatZahl) {
+        ++g_fragenChat;
+        if (GetTickCount64() - g_chatZeit < 1000 && !g_chatKaputt) {
+            static const bool nein = false;
+            if (eintragenSicher(g_hudEintrag, name, ablage, &nein)) return 1;
+            g_chatKaputt = true;
+        }
+    } else if (zahl == signaturen::kChatOrtZahl && GetTickCount64() - g_chatOrtZeit < 1000 && !g_chatKaputt) {
+        const float ort[2]{g_chatX, g_chatY};
+        if (eintragenSicher(g_hudOrtEintrag, name, ablage, ort)) return 1;
+        g_chatKaputt = true;
+    }
+    return g_hud(selbst, frei, zahl, name, ablage);
 }
 
 // ---------- Freecam ----------
@@ -366,12 +391,23 @@ void einhaengen(const Fund& f, void* neu, void** alt) {
     }
 }
 
+bool hudPruefen(const Byte* p) {
+    const auto t = treffer({p, p + signaturen::kHudEintragWeit}, muster(signaturen::kHudEintrag));
+    g_hudSprung = t.size() == 1 ? t[0] + signaturen::kHudEintragSprung : nullptr;
+    g_hudOrtSprung = nullptr;
+    if (const auto o = treffer({p, p + signaturen::kHudEintragWeit}, muster(signaturen::kHudOrt)); o.size() == 1) {
+        const Byte* z = static_cast<const Byte*>(sprung(o[0] + signaturen::kHudOrtSprung));
+        if (z > p && z < p + signaturen::kHudEintragWeit) if (const auto w = treffer({z, z + signaturen::kHudOrtWeit}, muster(signaturen::kHudOrtEintrag), 1); !w.empty()) g_hudOrtSprung = w[0] + signaturen::kHudOrtEintragSprung;
+    }
+    return g_hudSprung && g_hudOrtSprung;
+}
 Funde suchen(const unsigned char* basis) {
     Funde f{finde(basis, signaturen::kSichtfeld, 1, gradPruefen), finde(basis, signaturen::kHelligkeit, 4, nullptr), finde(basis, signaturen::kKreuz, 1, kreuzPruefen),
             finde(basis, signaturen::kAnsicht, 4, nullptr), finde(basis, signaturen::kFigur, 1, nullptr), {}, {}, finde(basis, signaturen::kHandelFrei, 1, nullptr), {}};
     f.kameraOrt = kameraFinden(basis, f.sichtfeld);
     f.realm = finde(basis, signaturen::kRealm, 2, nullptr);
     welt::realmStelle(f.realm.plaetze);
+    f.hud = finde(basis, signaturen::kHudFrage, 1, hudPruefen);
     f.rahmen = finde(basis, signaturen::kRahmenWert, 4, nullptr);
     if (const auto t = imCode(basis, signaturen::kRahmenFrage, 2); t.size() == 1) f.rahmenStelle = t[0] + signaturen::kRahmenZurueck;
     else if (f.rahmen.fehler.empty()) f.rahmen.fehler = "looks different in this Minecraft version";
@@ -431,6 +467,18 @@ void freelookEinhaengen() {
     einhaengen(g_funde.ansicht, reinterpret_cast<void*>(meineAnsicht), reinterpret_cast<void**>(&g_ansicht));
     einhaengen(g_funde.figur, reinterpret_cast<void*>(meineFigur), reinterpret_cast<void**>(&g_figur));
 }
+bool chatDa(std::string& grund) { return (grund = g_funde.hud.fehler).empty(); }
+void chatEinhaengen() {
+    g_hudEintrag = reinterpret_cast<EintragFn>(sprung(g_hudSprung));
+    g_hudOrtEintrag = reinterpret_cast<EintragFn>(sprung(g_hudOrtSprung));
+    g_chatKaputt = false;
+    einhaengen(g_funde.hud, reinterpret_cast<void*>(meinHud), reinterpret_cast<void**>(&g_hud));
+}
+void chatWeg(bool weg) {
+    if (g_chatKaputt) { g_chatZeit = 0; throw std::exception("hiding the chat failed"); }
+    g_chatZeit = weg ? GetTickCount64() : 0;
+}
+void chatOrt(float x, float y) { g_chatX = x; g_chatY = y; g_chatOrtZeit = GetTickCount64(); }
 bool handelDa(std::string& grund) { return sichtfeldDa(grund) && (grund = g_funde.handel.fehler).empty(); }
 void handelEinhaengen() {
     const auto m = muster(signaturen::kHandelFrei);
@@ -478,8 +526,8 @@ bool kreuzGefragt() { return GetTickCount64() - g_kreuzZeit < 250; }
 void zoom(float f) { g_zeit = GetTickCount64(); g_zoom = f; }
 void helligkeit(float w) { g_hell = w; }
 std::string diagnose() {
-    char b[400];
-    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Kamera %u-mal, Handel %u-mal, Ort %u-mal gelesen, Rahmen %u-mal gezeichnet%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_fragenKamera.load(), g_fragenHandel.load(), g_orte.load(), weltrahmen::gezeichnet(),
+    char b[440];
+    std::snprintf(b, sizeof b, "Spiel: Sichtfeld %u-mal gefragt (zuletzt %.0f Grad), Helligkeit %u-mal, Fadenkreuz %u-mal, Ansicht %u-mal, Figur %u-mal, Kamera %u-mal, Handel %u-mal, Chat %u-mal, Ort %u-mal gelesen, Rahmen %u-mal gezeichnet%s%s", g_fragenSicht.load(), g_letztes * 57.2958f, g_fragenHell.load(), g_fragenKreuz.load(), g_fragenAnsicht.load(), g_fragenFigur.load(), g_fragenKamera.load(), g_fragenHandel.load(), g_fragenChat.load(), g_orte.load(), weltrahmen::gezeichnet(),
                   g_ortKaputt ? " (abgebrochen)" : "", biomDa() ? "" : ", Biom nicht gefunden");
     const Mass m = g_mass;
     return std::string(b) + (m.b > 0 ? ", Oberfläche " + std::to_string(m.b) + " x " + std::to_string(m.h) : ", Oberfläche unbekannt");

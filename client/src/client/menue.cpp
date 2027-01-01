@@ -90,9 +90,10 @@ Modul g_module[]{
     {"quickleave", "Quick Leave", "Press a key twice to leave the world or server", atlas::raus, atlas::raus_klein, 0, false, false},
     {"calculator", "Calculator", "Do the math with your items and coordinates", atlas::rechner, atlas::rechner_klein, 0, false, false},
     {"infobox", "Info Box", "Shows the block, tool, mob or player you look at", atlas::info, atlas::info_klein, 8, false, true, true, 0, kMittig},
+    {"chat", "Chat", "Move the chat, make it smaller or hide it with a key", atlas::chat, atlas::chat_klein, 9000, false, true, false, 0, 0},
 };
-constexpr int kAnzahl = 34, kOrt = 3, kZoom = 4, kHell = 5, kUhr = 6, kKreuz = 7, kRuestung = 8, kZaehler = 9, kEffekte = 10, kWege = 11, kKarte = 12, kFrei = 13, kF3 = 14, kListe = 15, kUmriss = 16, kShulker = 17, kFlug = 18, kChunks = 19, kKaesten = 20, kVsync = 21, kEssen = 22, kWelt = 23, kNotiz = 24, kZieher = 25, kTausch = 26, kHaltText = 27, kIchName = 28, kLeben = 29, kRennen = 30, kRaus = 31, kRechner = 32, kInfo = 33,
-              kAussehen = 34, kMenueTaste = 35, kBesatz = 36, kSicher = 37, kJava = 38, kSpielen = 39, kWerbung = 40, kUpdate = 41, kFeuer = 42, kSchild = 43, kHandel = 44, kEimer = 45, kBeine = 48, kWasser = 46, kLava = 47;
+constexpr int kAnzahl = 35, kOrt = 3, kZoom = 4, kHell = 5, kUhr = 6, kKreuz = 7, kRuestung = 8, kZaehler = 9, kEffekte = 10, kWege = 11, kKarte = 12, kFrei = 13, kF3 = 14, kListe = 15, kUmriss = 16, kShulker = 17, kFlug = 18, kChunks = 19, kKaesten = 20, kVsync = 21, kEssen = 22, kWelt = 23, kNotiz = 24, kZieher = 25, kTausch = 26, kHaltText = 27, kIchName = 28, kLeben = 29, kRennen = 30, kRaus = 31, kRechner = 32, kInfo = 33, kChat = 34,
+              kAussehen = 35, kMenueTaste = 36, kBesatz = 37, kSicher = 38, kJava = 39, kSpielen = 40, kWerbung = 41, kUpdate = 42, kFeuer = 43, kSchild = 44, kHandel = 45, kEimer = 46, kBeine = 49, kWasser = 47, kLava = 48;
 static_assert(std::size(g_module) == kAnzahl);
 
 struct ZoomWerte { int taste = 'C', staerke = 4; bool halten = true, weich = true, ruhig = true; } g_zoom;
@@ -131,6 +132,8 @@ constexpr struct { const char *id, *name; } kKastenGruppe[]{{"self", "Self"}, {"
 struct EssenWerte { bool saettigung = true, vorschau = true, zahlen = false; } g_essen;  // liegt immer genau auf Minecrafts Hungerbalken
 int g_guiVersatz = 0;  // Minecrafts „GUI Scale“
 float guiGroesse(float b, float h) { return std::max(1.f, std::min(std::floor(b / 320), std::floor(h / 240)) + static_cast<float>(g_guiVersatz)); }
+struct ChatWerte { int taste = 'H', breite = 100, schrift = 100; } g_chat;  // Breite und Schrift in Prozent, wirken über das Pack nach einem Neustart
+bool g_chatWeg = false;  // gerade ausgeblendet, wird nicht gespeichert
 struct WeltWerte { int taste = 'M'; bool punkte = true; } g_weltWerte;
 struct RechnerStand {
     std::string text, oben;                 // was gerade getippt ist, Rechnung zum Ergebnis
@@ -190,7 +193,7 @@ struct Aussehen {
 } g_aus;
 
 // Was erst nach einem Neustart wirkt. Vergleich mit dem Stand beim Start: zurückgestellt = kein Neustart nötig
-struct Neustart { bool spielen = true, werbung = true, pack = false, ohneOrt = false, ohneEffekte = false, feuer = false, schild = false, wasser = false, lava = false, handel = false, eimer = false, beine = false; int thema = 0; std::string packThema; bool operator==(const Neustart&) const = default; } g_beimStart;
+struct Neustart { bool spielen = true, werbung = true, pack = false, ohneOrt = false, ohneEffekte = false, feuer = false, schild = false, wasser = false, lava = false, handel = false, eimer = false, beine = false; int chat = 0, thema = 0; std::string packThema; bool operator==(const Neustart&) const = default; } g_beimStart;
 bool g_optionenOffen = false;  // Minecraft-Einstellungen eines Profils warten auf das Beenden
 ULONGLONG g_schliessen = 0;    // dann Minecraft schließen
 
@@ -256,6 +259,8 @@ bool g_hatFeld = false;
 int* g_zieh = nullptr;
 int g_punktFarbe = -1;  // Waypoint, dessen Farbrad offen ist
 int g_ziehModul = -1;
+struct Ecke { int nr = -1; float x = 0, y = 0, b = 0, h = 0, vx = 0, vy = 0; int groesse = 100, schrift = 100; } g_ecke;  // im HUD-Editor an der Ecke gezogen: Stand am Anfang, vx/vy = Abstand der Maus zur Ecke
+float g_unten = 0;  // so weit über dem unteren Rand sitzt der Chat, wenn er nicht verschoben ist
 float g_ziehX = 0, g_ziehY = 0;
 
 bool ueber(Rechteck r) { return r.drin(m.x, m.y) && (!g_hatFeld || g_feld.drin(m.x, m.y)); }
@@ -286,8 +291,9 @@ int g_meldungen = 0;  // Anteil der Breite in Prozent, den Minecrafts Meldungen 
 Zustand zustand(const Modul& q);
 // Zeigt die Mod die Effekte, sind Minecrafts eigene Symbole weg, ohne eigenen Schalter. Ist das Modul defekt, kommen sie zurück
 bool effekteStattOriginal() { return g_module[kEffekte].an && zustand(g_module[kEffekte]) != Zustand::Defekt; }
+int chatMasse() { const bool an = g_module[kChat].an && zustand(g_module[kChat]) != Zustand::Defekt; return an ? g_chat.breite * 1000 + g_chat.schrift : 100100; }
 void wuenscheImPack() {
-    static int meldungen = -1000, ort = -1, effekte = -1, feuer = -1, schild = -1, klar = -1, handel = -1, eimer = -1, beine = -1;
+    static int meldungen = -1000, ort = -1, effekte = -1, feuer = -1, schild = -1, klar = -1, handel = -1, eimer = -1, beine = -1, chat = -1;
     if (g_javaUi == packs::Stand::Fehlt) return;
     auto neu = [](int& zuletzt, int soll) { const bool n = zuletzt != soll; zuletzt = soll; return n; };
     if (neu(ort, g_ortWerte.ohneOriginal) && !packs::ohneKoordinaten(g_ortWerte.ohneOriginal)) dateien::log(dateien::datenOrdner(), "Minecrafts Koordinaten: Pack nicht beschreibbar");
@@ -298,6 +304,7 @@ void wuenscheImPack() {
     if (neu(eimer, g_aus.eimer) && !packs::loeschfeld(g_aus.eimer)) dateien::log(dateien::datenOrdner(), "Löschfeld: Pack nicht beschreibbar");
     const bool wasser = g_aus.wasser && !g_serverSicher, lava = g_aus.lava && !g_serverSicher;  // ein Vorteil, den Server verbieten können
     if (neu(klar, wasser + 2 * lava)) itembilder::klareSicht(packs::ordner(), wasser, lava);
+    if (neu(chat, chatMasse()) && !packs::chatMasse(chat / 1000, chat % 1000)) dateien::log(dateien::datenOrdner(), "Größe des Chats: Pack nicht beschreibbar");
     if (neu(beine, g_aus.beine)) itembilder::beinschwung(packs::ordner(), g_aus.beine);
     if (neu(feuer, g_aus.feuer)) itembilder::niedrigesFeuer(packs::ordner(), g_aus.feuer);
 }
@@ -432,6 +439,10 @@ void merken() {
     wk["punkte"] = json::Wert(g_weltWerte.punkte);
     g_einst["teile"]["calculator"]["rechnertaste"] = json::Wert(g_rechnerTaste);
     g_einst["teile"]["quickleave"]["raustaste"] = json::Wert(g_rausTaste);
+    auto& chatJson = g_einst["teile"]["chat"];
+    chatJson["chattaste"] = json::Wert(g_chat.taste);
+    chatJson["breite"] = json::Wert(g_chat.breite);
+    chatJson["schrift"] = json::Wert(g_chat.schrift);
     g_einst["teile"]["notes"]["notiztaste"] = json::Wert(g_notizTaste);
     for (int i = 0; i < 4; ++i) g_einst["teile"]["trims"][kRuestungTeile[i].id] = json::Wert(g_besatz[i].material * 10000 + g_besatz[i].muster * 100 + g_besatz[i].farbe);
     auto& k = g_einst["teile"]["crosshair"];
@@ -532,7 +543,7 @@ void nachNeustart(bool& wert, const char* name, const Bild& b) {
 }
 Neustart neustartStand() {
     const bool an = g_javaUi == packs::Stand::An;
-    return {g_spielen, g_ohneWerbung, an, an && g_ortWerte.ohneOriginal, an && effekteStattOriginal(), an && g_aus.feuer, an && g_aus.schild, an && g_aus.wasser && !g_serverSicher, an && g_aus.lava && !g_serverSicher, an && g_aus.handel, an && g_aus.eimer, an && g_aus.beine, g_aus.thema, an ? kThemen[g_aus.thema].id : ""};
+    return {g_spielen, g_ohneWerbung, an, an && g_ortWerte.ohneOriginal, an && effekteStattOriginal(), an && g_aus.feuer, an && g_aus.schild, an && g_aus.wasser && !g_serverSicher, an && g_aus.lava && !g_serverSicher, an && g_aus.handel, an && g_aus.eimer, an && g_aus.beine, an ? chatMasse() : 0, g_aus.thema, an ? kThemen[g_aus.thema].id : ""};
 }
 bool neustartNoetig() { return g_optionenOffen || neustartStand() != g_beimStart; }
 void setzeThema(int nr) {
@@ -789,7 +800,7 @@ void geheZu(Szene s) {
     g_sucheAktiv = false;
     g_zieh = nullptr;
     g_malt = 0;
-    g_ziehModul = -1; g_miniZieh = false;
+    g_ziehModul = g_ecke.nr = -1; g_miniZieh = false;
     eingabe::offen(s != Szene::Spiel);
 }
 void geheZu(Seite s) {
@@ -1850,6 +1861,13 @@ void shulkerMalen(Leinwand& l, float B, float H) {
     }
 }
 
+// Nur im HUD-Editor: so breit ist der Chat, die neueste Zeile sitzt unten
+void hudChat(Leinwand& l, const Modul& q) {
+    l.flaeche({0, 0, q.b, q.h}, grau(0, .5f));
+    const float zeile = q.h / 5, mal = zeile / 14;
+    const char* t[]{"<Steve> Hello!", "<Alex> Nice house", "<Steve> Thanks", "<Alex> Where are you?", "Your chat"};
+    for (int i = 0; i < 5; ++i) l.text(t[i], zeile * .25f, (static_cast<float>(i) + .75f) * zeile, false, mal, kText);
+}
 void hudInhalt(Leinwand& l, int nr, bool bearbeiten) {
     auto& q = g_module[nr];
     if (nr == 0) hudText(l, q, std::to_string(std::lround(overlay::fps())) + " FPS", "000 FPS");
@@ -1863,6 +1881,7 @@ void hudInhalt(Leinwand& l, int nr, bool bearbeiten) {
     else if (nr == kEssen) hudEssen(l, q);
     else if (nr == kNotiz) hudNotiz(l, q, bearbeiten);
     else if (nr == kInfo) hudInfo(l, q, bearbeiten);
+    else if (nr == kChat) hudChat(l, q);
     else if (nr == kRennen) {
         std::string t;
         for (int i = 0; g_umschalterZeigen && i < eingabe::kHalten; ++i) if (eingabe::gehalten(i)) t += (t.empty() ? "" : ", ") + std::string(g_umschalter[i].an);
@@ -1970,6 +1989,32 @@ void meldungenPruefen(float B) {
     g_meldungen = soll;
     merken();
 }
+// Linke obere Ecke einer Anzeige. 9000 = rechts bzw. Minecrafts Platz für den Chat
+float hudX(const Modul& q, float b, float B) { return std::clamp(q.s.x > 8000 ? B - b - 8 : q.s.x == kMittig ? (B - b) / 2 : q.s.x, 0.f, std::max(0.f, B - b)); }
+float hudY(const Modul& q, float h, float H) { return std::clamp(q.s.y > 8000 ? H - h - g_unten : q.s.y, 0.f, std::max(0.f, H - h)); }
+bool chatBeweglich() { return g_beimStart.pack && g_javaUi == packs::Stand::An; }  // ohne unser Pack sitzt der Chat woanders
+// Der Chat gehört Minecraft, wir sagen ihm nur jedes Bild, wie weit er verschoben ist
+void chatBild(const Leinwand& l, float S, float B, float H) {
+    auto& q = g_module[kChat];
+    const float gui = guiGroesse(l.bildB, l.bildH), k = gui / S;
+    q.b = 320 * k * static_cast<float>(g_chat.breite) / 100; q.h = 54 * k * static_cast<float>(g_chat.schrift) / 100;
+    g_unten = 40 * k;
+    if (zustand(q) != Zustand::An) { g_chatWeg = false; return; }
+    if (chatBeweglich()) spiel::chatOrt(std::round(hudX(q, q.b, B) * S) / gui, std::round((hudY(q, q.h, H) + q.h + g_unten - H) * S) / gui);
+    spiel::chatWeg(g_chatWeg);
+}
+// An der Ecke ziehen: gleiches Verhältnis, in Schritten von 5 %
+void eckeZiehen(Modul& q, int nr, float B) {
+    auto& e = g_ecke;
+    const float vx = (q.s.x == kMittig ? 2 * (m.x - B / 2) : m.x - e.x) - e.vx, vy = m.y - e.y - e.vy;
+    const float f = nr == kChat ? vx / e.b : (vx * e.b + vy * e.h) / (e.b * e.b + e.h * e.h);  // der Chat wächst nach oben, da zählt nur die Breite
+    auto neu = [&](int alt, int hoechstens) { return std::clamp(static_cast<int>(std::lround(static_cast<float>(alt) * f / 5)) * 5, 50, hoechstens); };
+    if (nr != kChat) { q.s.groesse = neu(e.groesse, 200); return; }
+    g_chat.breite = neu(e.groesse, 150);
+    g_chat.schrift = neu(e.schrift, 100);
+    if (q.s.y <= 8000) q.s.y = std::max(0.f, e.y + e.h * (1 - static_cast<float>(g_chat.schrift) / static_cast<float>(e.schrift)));  // unten bleibt unten
+}
+Rechteck fertigKnopf(float B, float H) { return {std::round(B / 2) - 131, std::round(H / 2) + 70, 262, 46}; }  // unter dem Fadenkreuz, über Minecrafts Chat
 void hud(Leinwand& l, float S, float B, float H, bool bearbeiten) {
     g_schirmB = B; g_schirmH = H;
     if (!bearbeiten) meldungenPruefen(B);
@@ -1979,9 +2024,10 @@ void hud(Leinwand& l, float S, float B, float H, bool bearbeiten) {
         // „Food“ auf Minecrafts Hungerbalken: 10 Punkte rechts der Mitte, 40 über dem unteren Rand, in der Größe von Minecrafts Oberfläche
         const bool fest = i == kEssen;
         if (fest && bearbeiten) continue;  // lässt sich nicht verschieben, gehört also nicht in den Editor
+        if (i == kChat && (!bearbeiten || !chatBeweglich())) continue;  // den echten zeichnet Minecraft
         const float gui = guiGroesse(l.bildB, l.bildH);
         const float g = fest ? gui / kKeuleMal / S : q.s.groesse / 100.f;
-        const float x = fest ? (std::floor(l.bildB / 2) + gui * 10) / S : std::clamp(q.s.x > 8000 ? B - q.b * g - 8 : q.s.x == kMittig ? (B - q.b * g) / 2 : q.s.x, 0.f, std::max(0.f, B - q.b * g)), y = fest ? (std::floor(l.bildH / gui) - 40) * gui / S : std::clamp(q.s.y, 0.f, std::max(0.f, H - q.h * g));
+        const float x = fest ? (std::floor(l.bildB / 2) + gui * 10) / S : hudX(q, q.b * g, B), y = fest ? (std::floor(l.bildH / gui) - 40) * gui / S : hudY(q, q.h * g, H);
         const size_t vorher = l.stuecke.size();
         const float da = bearbeiten || !g_aus.bewegung ? 1.f : weich(q.da);
         q.da = std::min(1.f, q.da + g_dt / kZeit);
@@ -2001,13 +2047,30 @@ void hud(Leinwand& l, float S, float B, float H, bool bearbeiten) {
         if (!bearbeiten) continue;
         const Rechteck r{x, y, q.b * g, q.h * g};
         const float oben = y >= 22 ? y - 20 : y + r.h + 3;
-        const Rechteck stift{x - 2, oben, 20, 20}, weg{x + r.b - 16, oben, 20, 20};
-        if (ueber(r) || g_ziehModul == i) l.flaeche(r, {}, grau(1, .7f), 2);
-        if (klick(stift) || rechts(r)) oeffne(i);
+        const Rechteck stift{std::max(2.f, x - 2), oben, 20, 20}, weg{x + r.b - 16, oben, 20, 20}, ecke{x + r.b - 10, y + r.h - 10, 12, 12};
+        if (ueber(r) || g_ziehModul == i || g_ecke.nr == i) l.flaeche(r, {}, grau(1, .7f), 2);
+        if (fertigKnopf(B, H).drin(m.x, m.y) && g_ziehModul < 0 && g_ecke.nr < 0) {}  // der Knopf geht vor, sonst käme man unter einer großen Anzeige nicht mehr heraus
+        else if (klick(stift) || rechts(r)) oeffne(i);
         else if (klick(weg)) schalte(q);
+        else if (klick(ecke)) {
+            if (q.s.x > 8000) q.s.x = x;  // klebt sonst rechts und liefe der Maus davon
+            g_ecke = {i, x, y, r.b, r.h, 0, 0, i == kChat ? g_chat.breite : q.s.groesse, g_chat.schrift};
+            g_ecke.vx = (q.s.x == kMittig ? 2 * (m.x - B / 2) : m.x - x) - r.b; g_ecke.vy = m.y - y - r.h;
+        }
         else if (klick(r)) { g_ziehModul = i; g_ziehX = m.x - x; g_ziehY = m.y - y; }
         l.symbol(atlas::stift, stift.x, stift.y, 1, kText);
         l.text("X", weg.x + 4, weg.y + 16, true, 2, kWeg);
+        l.flaeche(ecke, ueber(ecke) || g_ecke.nr == i ? kWeiss : grau(1, .6f), grau(0, .7f), 2);
+        if (g_ecke.nr == i) {
+            eckeZiehen(q, i, B);
+            const std::string t = std::to_string(i == kChat ? g_chat.breite : q.s.groesse) + " %";
+            const Rechteck schild{std::clamp(ecke.x - 26, 0.f, B - 64), std::max(0.f, ecke.y - 34), 64, 26};
+            l.flaeche(schild, grau(0, .8f)); mitte(l, t, schild, false, 2, kWeiss);
+            if (!m.links) {
+                if (i == kChat && (g_chat.breite != g_ecke.groesse || g_chat.schrift != g_ecke.schrift)) melde("Chat", "New size after a restart", &q.klein);
+                g_ecke.nr = -1; merken();
+            }
+        }
         if (g_ziehModul == i) {
             auto raster = [](float v) { return std::round(v / kRaster) * kRaster; };
             q.s.x = std::clamp(raster(m.x - g_ziehX), 0.f, std::max(0.f, B - r.b));
@@ -2024,9 +2087,9 @@ void editorZu() {
     if (nr >= 0) oeffne(nr); else geheZu(Seite::Alle);
 }
 void editor(Leinwand& l, float B, float H) {
-    const float mx = std::round(B / 2), y = std::round(H - 250);  // über Minecrafts Hungerbalken
-    mitte(l, "Drag to move    Pen: settings    X: turn off", {mx - 262, y, 524, 20}, true, 1, kText);
-    if (knopf(l, "Done", {mx - 131, y + 30, 262, 46})) editorZu();
+    const Rechteck k = fertigKnopf(B, H);
+    mitte(l, "Drag to move    Corner: resize    Pen: settings    X: turn off", {k.x - 189, k.y - 30, 640, 20}, true, 1, kText);
+    if (knopf(l, "Done", k)) editorZu();
 }
 
 // ---------- Trash Slot: ganzes Inventar leeren ----------
@@ -2323,7 +2386,7 @@ const void* standardVon(const void* p) {
     if (p == &g_aus.taste) return nullptr;  // die Menütaste hat ihren eigenen Weg
     static unsigned akzent;
     if (p == &g_aus.farbe) { akzent = kThemen[g_aus.thema].akzent; return &akzent; }
-    alle(g_zoom, g_ortWerte, g_effektWerte, g_uhr, g_kreuz, g_ruestung, g_zaehler, g_wege, g_karte, g_frei, g_f3, g_liste, g_namen, g_leben, g_info, g_umriss, g_chunks, g_kaesten, g_essen, g_weltWerte, g_flug, g_aus);
+    alle(g_zoom, g_ortWerte, g_effektWerte, g_uhr, g_kreuz, g_ruestung, g_zaehler, g_wege, g_karte, g_frei, g_f3, g_liste, g_namen, g_leben, g_info, g_umriss, g_chunks, g_kaesten, g_essen, g_weltWerte, g_flug, g_chat, g_aus);
     static const int hundert = 100, notiz = 'N', raus = VK_END, rechner = 'K', keine = 0;
     static const bool ja = true;
     in(g_hellStaerke, hundert); in(g_shulkerGroesse, hundert); in(g_notizTaste, notiz); in(g_rausTaste, raus); in(g_rechnerTaste, rechner); in(g_umschalterZeigen, ja);
@@ -3111,7 +3174,7 @@ float schirmMini(Leinwand& l, int nr, float x, float y, float b) {
     l.platte({f.x - 2, f.y - 2, f.b + 4, f.h + 4}, kGrube, false, true);
     auto ort = [&](const Modul& w) {
         const float g = w.s.groesse / 100.f, wb = std::max(w.b, 60.f) * g, wh = std::max(w.h, 28.f) * g;  // noch nie gezeichnet: ungefähr
-        return Rechteck{std::clamp(w.s.x > 8000 ? g_schirmB - wb - 8 : w.s.x == kMittig ? (g_schirmB - wb) / 2 : w.s.x, 0.f, std::max(0.f, g_schirmB - wb)), std::clamp(w.s.y, 0.f, std::max(0.f, g_schirmH - wh)), wb, wh};
+        return Rechteck{hudX(w, wb, g_schirmB), hudY(w, wh, g_schirmH), wb, wh};
     };
     auto klein = [&](const Rechteck& r) { return Rechteck{std::round(f.x + r.x * k), std::round(f.y + r.y * k), std::max(6.f, std::round(r.b * k)), std::max(5.f, std::round(r.h * k))}; };
     l.flaeche({f.x + f.b / 2 - 44, f.y + f.h - 8, 88, 6}, grau(1, .18f));  // Schnellleiste, zum Zurechtfinden
@@ -3306,6 +3369,18 @@ float einstellungen(Leinwand& l, float x, float y, float b) {
         z.titel("Control");
         z.taste("Leave Key (press twice)", g_rausTaste, false);
         if (g_javaUi != packs::Stand::An) { l.text("Needs Basalt UI", x + 12, z.y + 22, false, 2, kNeben); z.y += 40; }
+    } else if (g_offen == kChat) {
+        if (chatBeweglich()) { z.titel("Position"); z.y += schirmMini(l, g_offen, x, z.y, b); }
+        z.titel("Hide");
+        z.taste("Hide or Show Key", g_chat.taste, false);
+        z.hinweis("You can still open the chat and read everything");
+        z.titel("Size");
+        if (g_javaUi != packs::Stand::An) z.hinweis("Needs Basalt UI");  // ohne unser Pack hätten die Regler keine Wirkung
+        else {
+            z.regler("Width", g_chat.breite, 50, 150, 10, 100);
+            z.regler("Text Size", g_chat.schrift, 50, 100, 5, 100);
+            z.hinweis("Applies after a restart");
+        }
     } else if (g_offen == kVsync || g_offen == kZieher || g_offen == kTausch || g_offen == kHaltText) {  // nur die Taste
     } else if (g_offen < kAussehen) {
         auto& s = g_module[g_offen].s;
@@ -3435,7 +3510,7 @@ float tastenSeite(Leinwand& l, float x, float y, float b) {
     struct Zeile { std::string name; int* wert; bool leer; int modul; };
     std::vector<Zeile> alle{{"Open Menu", &g_aus.taste, false, -1}, {"Zoom", &g_zoom.taste, false, kZoom}, {"Waypoints", &g_wege.taste, true, kWege}, {"Add Waypoint Here", &g_wege.schnell, true, kWege}, {"World Map", &g_weltWerte.taste, false, kWelt}, {"Map Higher", &g_karte.hoeher, false, kKarte},
                             {"Map Lower", &g_karte.tiefer, false, kKarte}, {"Freelook", &g_frei.taste, false, kFrei}, {"Freecam", &g_flug.taste, false, kFlug}, {"F3 Screen", &g_f3.taste, false, kF3}, {"Player List", &g_liste.taste, false, kListe},
-                            {"Notes", &g_notizTaste, true, kNotiz}, {"Calculator", &g_rechnerTaste, false, kRechner}, {"Quick Leave (Twice)", &g_rausTaste, false, kRaus}};
+                            {"Notes", &g_notizTaste, true, kNotiz}, {"Calculator", &g_rechnerTaste, false, kRechner}, {"Quick Leave (Twice)", &g_rausTaste, false, kRaus}, {"Hide or Show Chat", &g_chat.taste, false, kChat}};
     const size_t feste = alle.size();
     for (int i = 0; i < kAnzahl; ++i) if (i != kTausch) alle.push_back({g_module[i].name, &g_module[i].taste, true, i});
     auto wirkt = [&](const Zeile& q) { return *q.wert && (q.modul < 0 || &q - alle.data() >= static_cast<std::ptrdiff_t>(feste) || zustand(g_module[q.modul]) == Zustand::An); };  // eine Taste zum Einschalten geht immer
@@ -3600,6 +3675,7 @@ void zuruecksetzen() {
         if (g_offen == kEssen) g_essen = {};
         if (g_offen == kWelt) g_weltWerte = {};
         if (g_offen == kRaus) g_rausTaste = VK_END;
+        if (g_offen == kChat) g_chat = {};
         if (g_offen == kRechner) g_rechnerTaste = 'K';
         if (g_offen == kNotiz) g_notizTaste = 'N';  // die Notizen selbst bleiben
         if (g_offen == kIchName) g_namen = {};
@@ -3895,6 +3971,10 @@ void spielTaste(int vk, bool runter) {  // vk 0 = Fenster verlassen, alles losge
     if (runter && vk == g_weltWerte.taste && zustand(g_module[kWelt]) == Zustand::An) { karteAuf(); return; }
     if (runter && vk && vk == g_notizTaste && zustand(g_module[kNotiz]) == Zustand::An) { extraAuf(kNotiz, false); return; }
     if (runter && vk == g_rechnerTaste && zustand(g_module[kRechner]) == Zustand::An) { extraAuf(kRechner, false); return; }
+    if (runter && vk == g_chat.taste && zustand(g_module[kChat]) == Zustand::An) {
+        g_chatWeg = !g_chatWeg;
+        melde("Chat", g_chatWeg ? "Hidden, " + tastenName(g_chat.taste) + " shows it again" : "Shown", &atlas::chat_klein, !g_chatWeg);
+    }
     if (runter && vk == g_rausTaste && zustand(g_module[kRaus]) == Zustand::An) rausTaste();
     if (runter) for (auto& q : g_module) if (vk == q.taste) schalte(q);
 }
@@ -4077,6 +4157,8 @@ void einlesen(const json::Wert& e) {
     g_weltWerte = {}; g_notizTaste = 'N'; g_rausTaste = VK_END; g_rechnerTaste = 'K';
     if (auto* w = t ? t->finde("calculator") : nullptr) g_rechnerTaste = std::clamp(w->zahl("rechnertaste", 'K'), 1, 254);
     if (auto* w = t ? t->finde("quickleave") : nullptr) g_rausTaste = std::clamp(w->zahl("raustaste", VK_END), 1, 254);
+    g_chat = {};
+    if (auto* w = t ? t->finde("chat") : nullptr) g_chat = {std::clamp(w->zahl("chattaste", 'H'), 1, 254), std::clamp(w->zahl("breite", 100), 50, 150), std::clamp(w->zahl("schrift", 100), 50, 100)};
     if (auto* w = t ? t->finde("worldmap") : nullptr) g_weltWerte = {std::clamp(w->zahl("kartentaste", 'M'), 1, 254), w->wahr("punkte", true)};
     if (auto* w = t ? t->finde("notes") : nullptr) g_notizTaste = std::clamp(w->zahl("notiztaste", 'N'), 0, 254);
     for (int i = 0; i < 4; ++i) {
@@ -4244,6 +4326,10 @@ bool zeichne(Leinwand& l) {
     if (!g_listeAn) g_lauf[lauf("liste", 6)] = 0;
     frei(l, kFlug, true, [&] { if (const std::string e = spiel::freecamEnde(); !e.empty()) { g_flugAn = false; melde("Freecam", e, &atlas::flug_klein); } });
     frei(l, kTausch, true, tausch);
+    if (std::string warum; !teile::geschuetzt([&] {  // auch im Menü und im HUD-Editor, dort soll er beim Ziehen gleich mitwandern
+        if (zustand(g_module[kChat]) == Zustand::An && teile::kaputtSchalter(g_einst, "chat") == "betrieb") RaiseException(EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr);
+        chatBild(l, S, B, H);
+    }, warum)) { g_v->defekt("chat", warum); melde("Chat", "Error, turned off", &atlas::chat_klein); }
     frei(l, kHaltText, true, itemtext::an);
     frei(l, kShulker, !draussen, [&] { shulkerMalen(l, B, H); });
 

@@ -11,7 +11,7 @@ namespace spiel {
 struct Fund { std::vector<void**> plaetze; std::string fehler = "not searched yet"; };  // Tabellenplätze, die auf die Funktion zeigen
 // Abstände und Plätze, um vom Spiel zum Spieler und zum Biom zu kommen. biom = nullptr: Biom nicht gefunden
 struct Wege { int klient, spieler, drehung, koerper, dimension, welt, biomName; void* biom; std::string fehler, biomFehler; };
-struct Funde { Fund sichtfeld, helligkeit, kreuz, ansicht, figur, kameraOrt, realm, handel; Wege wege; Fund rahmen; const void* rahmenStelle = nullptr; };
+struct Funde { Fund sichtfeld, helligkeit, kreuz, ansicht, figur, kameraOrt, realm, handel, hud; Wege wege; Fund rahmen; const void* rahmenStelle = nullptr; };
 // Funktion mit diesem Muster und alle Tabellenplätze, die auf sie zeigen. pruefe bekommt die Fundstelle
 Fund finde(const unsigned char* basis, const char* sig, size_t hoechstens, bool (*pruefe)(const unsigned char*));
 void einhaengen(const Fund& f, void* neu, void** alt);  // bleibt eingehängt, ausgeschaltet reicht sie nur durch
@@ -34,6 +34,10 @@ void freelookEinhaengen();
 bool freecamDa(std::string& grund);
 void freecamEinhaengen();
 void ortEinhaengen();
+bool chatDa(std::string& grund);
+void chatEinhaengen();
+void chatWeg(bool weg);  // jedes Bild; true = Minecraft zeigt den Chat beim Spielen nicht. Bleibt der Aufruf aus, ist er nach 1 s wieder da. Wirft, wenn es fehlschlug
+void chatOrt(float x, float y);  // jedes Bild; so weit ist der Chat verschoben, in Punkten von Minecrafts Oberfläche. Nach 1 s ohne Aufruf gilt das Original
 bool handelDa(std::string& grund);
 void handelEinhaengen();
 

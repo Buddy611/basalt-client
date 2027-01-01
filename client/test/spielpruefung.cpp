@@ -22,7 +22,7 @@ int main(int n, char** a) {
     const auto r = spiel::suchen(basis);
     const auto& sh = shulker::suchen(basis);
     int fehler = 0;
-    const struct { const char* n; const spiel::Fund& f; } alle[]{{"Sichtfeld (Zoom)", r.sichtfeld}, {"Helligkeit (Fullbright)", r.helligkeit}, {"Fadenkreuz (Crosshair)", r.kreuz}, {"Ansicht (Freelook)", r.ansicht}, {"Figur drehen (Freelook)", r.figur}, {"Kamera (Freecam)", r.kameraOrt}, {"Realm erkennen (Freecam)", r.realm}, {"Trade freigeschaltet (Locked Trades)", r.handel}, {"Eigener Rahmen (Block Outline)", r.rahmen}, {"Kistentext (Shulker Preview)", sh.text}, {"Hinweis (Shulker Preview)", sh.hinweis}};
+    const struct { const char* n; const spiel::Fund& f; } alle[]{{"Sichtfeld (Zoom)", r.sichtfeld}, {"Helligkeit (Fullbright)", r.helligkeit}, {"Fadenkreuz (Crosshair)", r.kreuz}, {"Ansicht (Freelook)", r.ansicht}, {"Figur drehen (Freelook)", r.figur}, {"Kamera (Freecam)", r.kameraOrt}, {"Realm erkennen (Freecam)", r.realm}, {"Trade freigeschaltet (Locked Trades)", r.handel}, {"HUD-Angaben (Chat)", r.hud}, {"Eigener Rahmen (Block Outline)", r.rahmen}, {"Kistentext (Shulker Preview)", sh.text}, {"Hinweis (Shulker Preview)", sh.hinweis}};
     for (auto& e : alle) {
         std::printf("%s %s: %s", e.f.fehler.empty() ? "ok    " : "FEHLT ", e.n, e.f.fehler.empty() ? "Tabellenplaetze" : e.f.fehler.c_str());
         for (auto* p : e.f.plaetze) std::printf(" +0x%llX", static_cast<unsigned long long>(reinterpret_cast<const unsigned char*>(p) - basis));
